@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>élan · A cozy nail salon game</title>
+  <title>élan · A nail salon management game</title>
   <meta name="description" content="Step inside élan, a cozy nail salon management game set in Vietnam. Try a nail design in the lookbook and follow the game's development.">
-  <meta name="theme-color" content="#fff8ed">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23e87781'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffdf8a'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#29271f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23b49067'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4ead6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./landing/style.css">
 </head>
 <body id="home">
   <header>
     <div class="wrap bar">
-      <a class="brand" href="#home" aria-label="élan home">élan<span class="flower" aria-hidden="true"></span></a>
+      <a class="brand" href="#home" aria-label="élan home">élan</a>
       <nav aria-label="Main" id="navigation">
         <a href="#home" aria-current="location">Home</a>
         <a href="#game">The game</a>
@@ -35,89 +35,133 @@
   <main>
     <section class="hero" aria-labelledby="headline">
       <div class="scene">
-        <img src="./landing/images/salon.webp" width="1536" height="1024" fetchpriority="high" alt="A sunny manicure desk by a flower-filled street in Vietnam. An orange cat naps beside the shelves of polish.">
+        <img src="./landing/images/opening-day.webp" width="1536" height="1024" alt="A simple wooden manicure desk with a towel and three polishes beside a rainy street in Vietnam." fetchpriority="high" data-title="Opening Day">
+        <img src="./landing/images/after-rain.webp" width="1536" height="1024" alt="The salon furnished in walnut, dusty rose and brass." data-title="After the Rain" hidden>
+        <img src="./landing/images/black-and-gold.webp" width="1536" height="1024" alt="The same room with a matte black desk, sculpted seating and gold lighting." data-title="Noir" hidden>
         <button class="pet" type="button" aria-label="Pet the sleeping cat">
-          <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M12 21C10 19 2 14 2 8a5.4 5.4 0 0 1 10-3 5.4 5.4 0 0 1 10 3c0 6-8 11-10 13Z"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21C10 19 2 14 2 8a5.4 5.4 0 0 1 10-3 5.4 5.4 0 0 1 10 3c0 6-8 11-10 13Z"/></svg>
         </button>
         <span role="status" class="purr"></span>
       </div>
       <div class="wrap intro">
-        <div class="eyebrow"><span class="flower" aria-hidden="true"></span>A cozy nail salon game</div>
-        <h1 id="headline">A little salon,<br><em>a lot of heart.</em>
-          <svg class="heart" viewBox="0 0 66 68" aria-hidden="true">
-            <path d="M18 59C15 48-2 13 10 8c9-5 15 12 16 23C36 9 57 3 59 16c2 14-26 31-41 43Z"/>
-          </svg>
-        </h1>
-        <p>Paint tiny masterpieces, meet your neighbors, and grow your own nail salon on a sunny street in Vietnam.</p>
-        <div class="actions">
-          <a class="cta" href="#game">Explore the game
-            <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
-          </a>
-          <a class="status" href="#updates"><span></span>In development</a>
+        <a class="status eyebrow" href="#updates">In development</a>
+        <h1 id="headline">A salon of<br><em>your own.</em></h1>
+        <p>Open a nail salon on a quiet street in Vietnam. Start with one desk, learn your guests’ tastes, and build a team you trust.</p>
+        <a class="cta" href="#game">Explore the game
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+        </a>
+      </div>
+      <div class="gallery" role="group" aria-label="Preview salon styles">
+        <div>
+          <span class="eyebrow" id="style-label">Salon style</span>
+          <span id="style-name" aria-live="polite">Opening Day</span>
         </div>
+        <button type="button" aria-label="Previous salon style">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m7-7-7 7 7 7"/></svg>
+        </button>
+        <button type="button" aria-label="Next salon style">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+        </button>
       </div>
     </section>
 
     <section class="wrap day" id="game" aria-labelledby="day-title">
-      <h2 id="day-title" class="ornament">A day at <em>élan</em></h2>
-      <div class="features">
-        <article>
-          <div class="illustration polish"></div>
-          <h3>Paint a little joy</h3>
-          <p>Pick a polish your guest loves, then make it yours with a daisy, a heart, or a dusting of glitter.</p>
-        </article>
-        <article>
-          <div class="illustration book"></div>
-          <h3>Fill your lookbook</h3>
-          <p>Save a favorite set for the next guest who asks for it. Your technicians can use your designs, too.</p>
-        </article>
-        <article>
-          <div class="illustration shop"></div>
-          <h3>Grow your salon</h3>
-          <p>Turn your tips into a second desk, hire a helping hand, and give the salon your own style.</p>
-        </article>
+      <div>
+        <div class="eyebrow">The game</div>
+        <h2 id="day-title">From nail artist<br>to <em>salon owner</em></h2>
+        <p>Every finished appointment earns coins and reputation. Spend your coins on the shop. As your reputation grows, new styles, services and rooms become available.</p>
+      </div>
+      <div class="levels">
+        <details open>
+          <summary><span>Level 1</span>Welcome your first guest</summary>
+          <p>Seat each guest yourself. Linh wants rose pink, so pick her shade, finish the manicure and earn 20 coins plus a 5-coin tip before bonuses. Save the design in your lookbook.</p>
+        </details>
+        <details>
+          <summary><span>Levels 2–3</span>Find your style</summary>
+          <p>Try glitter, daisies and hearts, then learn gel manicures. Mix and match tables, chairs, lamps, tools and décor, or furnish the room with a complete collection.</p>
+        </details>
+        <details>
+          <summary><span>Level 4</span>Hire a technician</summary>
+          <p>Hire your first technician for 150 coins. They’ll take requests that match your lookbook. You can still pick up a brush when a guest asks for something new.</p>
+        </details>
+        <details>
+          <summary><span>Level 5</span>Open the room next door</summary>
+          <p>Spend 120 coins to open a second room with its own desk. Serve two guests at once, each with a dedicated nail artist.</p>
+        </details>
+        <details>
+          <summary><span>Level 6+</span>Run the whole salon</summary>
+          <p>Train your staff to handle new designs, hire a second artist and choose who works in each room. Manage the queue, plan your next makeover or save up for a pedicure lounge.</p>
+        </details>
       </div>
     </section>
 
     <section id="lookbook" aria-labelledby="look-title">
       <div class="wrap studio">
         <div>
-          <div class="eyebrow"><span class="flower" aria-hidden="true"></span>Lookbook preview</div>
-          <h2 id="look-title">Try a <em>nail design</em></h2>
+          <div class="eyebrow">Lookbook preview</div>
+          <h2 id="look-title">Price a <em>request</em></h2>
+          <p>Try a guest’s order and see what a perfect match would earn. You’ll collect the coins when the appointment is complete.</p>
           <form>
+            <fieldset class="services">
+              <legend>Service</legend>
+              <label><input type="radio" name="service" value="classic" data-fee="20" data-tip="5" checked>Classic polish</label>
+              <label><input type="radio" name="service" value="gel" data-fee="35" data-tip="10">Gel manicure</label>
+            </fieldset>
             <fieldset class="colors">
               <legend>Polish</legend>
-              <label style="--paint:#e96f91"><input type="radio" name="polish" value="Rose pink" checked><span>Rose pink</span></label>
-              <label style="--paint:#ffab78"><input type="radio" name="polish" value="Peach"><span>Peach</span></label>
-              <label style="--paint:#ab90dc"><input type="radio" name="polish" value="Lavender"><span>Lavender</span></label>
-              <label style="--paint:#69baa4"><input type="radio" name="polish" value="Jade"><span>Jade</span></label>
-              <label style="--paint:#c83650"><input type="radio" name="polish" value="Cherry"><span>Cherry</span></label>
-              <label style="--paint:#82bced"><input type="radio" name="polish" value="Sky blue"><span>Sky blue</span></label>
+              <label style="--paint:#c68387"><input type="radio" name="polish" value="Rose pink" checked><span>Rose pink</span></label>
+              <label style="--paint:#d79974"><input type="radio" name="polish" value="Peach"><span>Peach</span></label>
+              <label style="--paint:#9683a4"><input type="radio" name="polish" value="Lavender"><span>Lavender</span></label>
+              <label style="--paint:#5f8c7a"><input type="radio" name="polish" value="Jade"><span>Jade</span></label>
+              <label style="--paint:#933f4a"><input type="radio" name="polish" value="Cherry"><span>Cherry</span></label>
+              <label style="--paint:#819cac"><input type="radio" name="polish" value="Sky blue"><span>Sky blue</span></label>
             </fieldset>
             <fieldset class="accents">
               <legend>Accent</legend>
-              <label><input type="radio" name="accent" value="Plain">Plain</label>
-              <label><input type="radio" name="accent" value="Glitter">Glitter</label>
-              <label><input type="radio" name="accent" value="Daisy" checked>Daisy</label>
-              <label><input type="radio" name="accent" value="Hearts">Hearts</label>
+              <label><input type="radio" name="accent" value="Plain" data-fee="0">Plain</label>
+              <label><input type="radio" name="accent" value="Glitter" data-fee="10">Glitter</label>
+              <label><input type="radio" name="accent" value="Daisy" data-fee="15" checked>Daisy</label>
+              <label><input type="radio" name="accent" value="Hearts" data-fee="15">Hearts</label>
             </fieldset>
           </form>
+          <div class="trend">
+            <h3>Trending Decoration</h3>
+              <p>Use all five pieces from <strong id="trend-name"></strong> to earn 20% more on services and nail art. The featured collection changes every Monday at 00:00 UTC.</p>
+            <details>
+              <summary>Mix furniture <span id="matches"></span></summary>
+              <div class="pieces"></div>
+              <button type="button" id="match-room">Apply featured collection</button>
+            </details>
+          </div>
         </div>
         <div class="sample">
           <div class="nails" data-accent="Daisy" aria-hidden="true">
             <i></i><i></i><i></i><i></i><i></i>
           </div>
           <output aria-live="polite">Rose pink · Daisy</output>
+          <dl aria-live="polite">
+            <div><dt>Service</dt><dd id="fee">20</dd></div>
+            <div><dt>Requested art</dt><dd id="art">15</dd></div>
+            <div><dt>Trending Decoration</dt><dd id="bonus">0</dd></div>
+            <div><dt>Matching tip</dt><dd id="tip">5</dd></div>
+            <div><dt>Total</dt><dd id="total">40 coins</dd></div>
+          </dl>
         </div>
       </div>
     </section>
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
-      <h2 class="ornament" id="news-title">Salon updates</h2>
+      <h2 id="news-title">Salon <em>updates</em></h2>
       <article>
-        <div class="portraits" role="img" aria-label="Concept portraits of Linh, Mai, and An"><i></i><i></i><i></i></div>
+        <time datetime="2026-12-16">December 16, 2026</time>
         <div>
-          <time datetime="2026-12-16">December 16, 2026</time>
+          <h3>Opening Day, our first room</h3>
+          <p>We’ve settled on a wooden desk, a reading lamp and a rainy view for your first day. You can now <a href="#home">preview three salon styles</a> and <a href="#lookbook">try the weekly Trending Decoration bonus</a> on a request. We’re planning level rewards, staff training and room expansions for the game.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-16">December 16, 2026</time>
+        <div>
           <h3>Meet our first guests</h3>
           <p>Linh likes rose pink, Mai asks for peach, and An loves lavender. We’re testing their first appointments, from choosing a color to earning a tip. While the game is in development, you can try all 24 designs in the <a href="#lookbook">lookbook preview</a>.</p>
         </div>
@@ -126,7 +170,7 @@
   </main>
   <footer>
     <div class="wrap">
-      <a class="brand" href="#home" aria-label="élan home">élan<span class="flower" aria-hidden="true"></span></a>
+      <a class="brand" href="#home" aria-label="élan home">élan</a>
       <a href="#home">Back to top ↑</a>
     </div>
   </footer>
@@ -149,6 +193,7 @@
       }
     })
     function updateNavigation() {
+      document.querySelector('header').classList.toggle('scrolled', scrollY > 30)
       const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
       const active = atBottom ? links.at(-1) : links.findLast(link =>
         document.querySelector(link.hash).getBoundingClientRect().top <= innerHeight * 0.35
@@ -161,17 +206,69 @@
     window.addEventListener('scroll', updateNavigation, { passive: true })
     updateNavigation()
 
+    const rooms = [...document.querySelectorAll('.scene img')]
+    const [previousRoom, nextRoom] = document.querySelectorAll('.gallery button')
+    let roomIndex = 0
+    const pieces = document.querySelector('.pieces')
+    const slots = ['Table', 'Chair', 'Tools', 'Lamp', 'Décor'].map(name => {
+      const label = document.createElement('label')
+      label.textContent = name
+      const select = document.createElement('select')
+      for (const room of rooms) select.add(new Option(room.dataset.title))
+      label.append(select)
+      pieces.append(label)
+      return select
+    })
+    let featured
+    // Opening Day starts the rotation on Monday, December 14, 2026 (UTC).
+    function updateTrend() {
+      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 14)) / (7 * 24 * 60 * 60 * 1000))
+      featured = (week % rooms.length + rooms.length) % rooms.length
+      document.querySelector('#trend-name').textContent = rooms[featured].dataset.title
+      document.querySelector('#style-label').textContent =
+        roomIndex === featured ? 'Trending Decoration' : 'Salon style'
+      preview()
+    }
+    function showRoom(index) {
+      rooms[roomIndex].hidden = true
+      roomIndex = index
+      const room = rooms[roomIndex]
+      room.hidden = false
+      document.querySelector('#style-name').textContent = room.dataset.title
+      for (const select of slots) select.selectedIndex = roomIndex
+      updateTrend()
+    }
+    previousRoom.addEventListener('click', () => showRoom((roomIndex + rooms.length - 1) % rooms.length))
+    nextRoom.addEventListener('click', () => showRoom((roomIndex + 1) % rooms.length))
+    document.querySelector('#match-room').addEventListener('click', () => showRoom(featured))
+
     const form = document.querySelector('form')
     const nails = document.querySelector('.nails')
     function preview() {
       const polish = form.querySelector('[name=polish]:checked')
-      const accent = form.elements.accent.value
+      const service = form.querySelector('[name=service]:checked')
+      const request = form.querySelector('[name=accent]:checked')
+      const accent = request.value
+      const fee = Number(service.dataset.fee)
+      const art = Number(request.dataset.fee)
+      const tip = Number(service.dataset.tip)
+      const matches = slots.filter(select => select.selectedIndex === featured).length
+      const bonus = matches === slots.length ? Math.floor((fee + art) * 0.2) : 0
+      document.querySelector('#matches').textContent = matches + ' of ' + slots.length + ' matched'
+      document.querySelector('#fee').textContent = fee
+      document.querySelector('#art').textContent = art
+      document.querySelector('#tip').textContent = tip
+      document.querySelector('#bonus').textContent = bonus
+      document.querySelector('#total').textContent = (fee + art + bonus + tip) + ' coins'
       nails.style.setProperty('--paint', polish.parentElement.style.getPropertyValue('--paint'))
       nails.dataset.accent = accent
       document.querySelector('output').textContent = polish.value + ' · ' + accent
     }
     form.addEventListener('change', preview)
-    window.addEventListener('pageshow', preview)
+    pieces.addEventListener('change', preview)
+    updateTrend()
+    window.addEventListener('pageshow', updateTrend)
+    setInterval(updateTrend, 60000)
 
     const pet = document.querySelector('.pet')
     const purr = document.querySelector('.purr')

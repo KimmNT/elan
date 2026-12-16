@@ -1,0 +1,95 @@
+/** import { Salon, shop } from './game/salon.ts'
+ *  const game = new Salon() // loads localStorage, auto-saves actions + clock
+ *  game.tick(deltaSeconds); const s = game.state // read only, re-read after actions
+ *  import type { Guest, Offer, Design, Item } from './game/api.ts'
+ *  No travel callbacks. Greet -> station (or wait -> station), finish -> till.
+ *  Animate toward the current location. Remove the guest on checkout.
+ */
+export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech'
+export type Service = 'classic' | 'gel'
+export interface Design {
+  id: string
+  name: string
+  color: string // CSS hex
+  shade: string // color label
+  accent: string // Plain, Glitter, Daisies, Hearts or seasonal art
+  tags: string[]
+  event?: string // event that enables the seasonal premium
+}
+export interface Offer {
+  kind: 'Direct' | 'Favorite' | 'Wild card' | 'Seasonal'
+  service: Service
+  design: Design
+  price: number // includes art + seasonal, excludes tip + room bonus
+  tip: number // potential
+  bonus: number // potential room bonus
+  base: number
+  art: number
+  seasonal: number
+}
+export interface Bill extends Offer {
+  guestId: number
+  name: string
+  quality: number
+  fit: number
+  score: number
+  stars: number // review, 1-5
+  reputation: number // earned at checkout
+  comment: string
+  staff: boolean
+  total: number // price + actual tip + bonus
+}
+export interface Guest {
+  id: number
+  name: string
+  favorites: string[]
+  location: 'entrance' | 'wait' | 'station' | 'till'
+  station: 0 | 1 | null
+  patience: number // seconds remaining, -1 for tutorial
+  offers: Offer[] // one direct or three recommendations
+  order: Offer | null // confirmed, resume painting after reload
+  staff: boolean
+  remaining: number // staff seconds
+  bill: Bill | null
+}
+export interface State {
+  day: number // 1-based
+  elapsed: number // seconds
+  duration: number
+  phase: 'open' | 'closing' | 'closed'
+  expected: number
+  arrived: number
+  missed: number
+  guests: Guest[]
+  till: number[] // guest ids in checkout order
+  receipts: Bill[] // paid today
+  spent: number
+  cash: number
+  reputation: number
+  level: number
+  owned: Item[] // 'desk' adds station 1, 'decor' and 'lamp' auto-equip
+  lookbook: Design[]
+  history: Record<string, Bill[]> // last four paid visits per guest
+  forecast: number // next shift guest count
+  trend: string // featured room collection
+  season: string // current UTC season, e.g. Christmas
+  display: string | null // indoor display; null = everyday, non-null unequal to season = expired
+}
+export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
+// export const shop: ShopItem[] from salon.ts
+export interface SalonGame {
+  readonly state: State
+  tick(seconds: number): void // paused automatically during manual orders
+  greet(id: number): boolean
+  // Use guest.offers[index]. Optional lookbook design id to reuse. Staff auto-serves matching requests.
+  start(id: number, index?: number, designId?: string): boolean
+  finish(id: number, quality: number): Bill | null
+  saveDesign(id: number): boolean // guest id, accepts pending or paid bills today
+  checkout(id: number): Bill | null // only front id can pay
+  buy(item: Item): boolean
+  setDisplay(seasonal: boolean): boolean // after buying decor, free switch: true = current season, false = everyday
+  closeEarly(): boolean // stop arrivals and finish welcomed guests
+  nextDay(): boolean // only when closed
+  save(): boolean // explicit flush, e.g. pagehide
+  reset(): void
+}

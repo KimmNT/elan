@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>élan · My salon</title>
+  <meta name="theme-color" content="#282823">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/assets/manicure.webp" as="image">
+  <link rel="stylesheet" href="./src/ui/salon.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Salon floor. Move with WASD and click to interact."></canvas>
+  <main id="floor" hidden>
+    <div class="upper left glass row"><span id="day"></span><b id="clock"></b></div>
+    <div class="upper right row">
+      <div class="glass row"><span id="stars" title="Reputation"></span><b id="cash"></b></div>
+      <button class="glass" id="menu" aria-label="Salon menu and pause" title="Menu (Esc)">☰</button>
+    </div>
+    <div id="targets"></div>
+    <div class="lower left glass row controls"><kbd>WASD</kbd> Move <kbd>Click</kbd> Interact</div>
+    <div class="lower right glass row"><span id="task" role="status"></span><button id="skip" hidden>Skip wait</button></div>
+  </main>
+  <section id="work" aria-label="Manicure" hidden>
+    <canvas id="polish" width="1672" height="941" aria-label="Drag down each nail to paint"></canvas>
+    <div class="upper left glass row" id="client"></div>
+    <div class="upper right glass" id="quality" role="status"></div>
+    <div class="lower left row">
+      <button class="glass" id="undo">↶ Undo</button>
+      <button class="glass" id="clean">Clean nail</button>
+    </div>
+    <div class="lower glass" id="guide">Drag from base to tip ↓</div>
+    <button class="lower right primary" id="finish" disabled>Finish set</button>
+  </section>
+  <div id="notice" class="glass" role="status" hidden></div>
+  <dialog aria-labelledby="title"></dialog>
+  <div id="loading" class="glass">Opening élan…</div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('loading').innerHTML = 'Open élan through the local web server. Run <code>npm run dev</code> from the project folder. <a href="./index.html">Back to preview</a>'
+    }
+  </script>
+  <aside id="small">Play élan on a wider screen with a keyboard and mouse.<a href="./index.html">Visit the salon preview</a></aside>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

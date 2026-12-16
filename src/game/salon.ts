@@ -1,0 +1,290 @@
+import { balance, people, polish, recommendations, season, services, shop } from '../content/salon.ts'
+import type { Guest, Item, SalonGame, State } from './api.ts'
+import { collection, invoice, quote } from './orders.ts'
+import { browserStore, load, persist, type Store } from '../storage/progress.ts'
+
+export { shop }
+
+export class Salon implements SalonGame {
+  state: State
+  private now: () => number
+  private store: Store | null
+  private autosave = 0
+
+  constructor(storage: Store | null = browserStore(), now = Date.now) {
+    this.now = now
+    this.store = storage
+    this.state = load(storage, this.fresh())
+    this.state.level = balance.thresholds.filter(n => n <= this.state.reputation).length
+    this.calendar()
+    this.forecast()
+    if (!this.state.arrived) this.arrive()
+  }
+
+  private fresh(): State {
+    const now = this.now()
+    return {
+      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
+      guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
+      level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
+    }
+  }
+
+  save() {
+    this.autosave = 0
+    return persist(this.store, this.state)
+  }
+
+  reset() {
+    this.state = this.fresh()
+    this.arrive()
+    this.save()
+  }
+
+  private arrive() {
+    const s = this.state
+    const index = s.arrived++
+    const profile = people[index]
+    const advice = s.day === 1 ? index === 3 : (index + s.day - 2) % 3 === 0
+    const featured = this.featured()
+    const service = s.level >= 3 && (index % 2 === 1 || s.day % 2 === 1) ? 'gel' : 'classic'
+    const accent = s.level >= 3 && index % 4 === 2 ? (s.day % 2 ? 2 : 3) : s.level >= 2 && index % 3 === 2 ? 1 : 0
+    const kinds = ['Favorite', 'Wild card', 'Seasonal'] as const
+    // Give a new hire a familiar request on the next walk-in, without changing an existing order.
+    const repeat = s.owned.includes('tech') && s.lookbook.length &&
+      !s.guests.some(g => g.staff) && !Object.values(s.history).some(visits => visits.some(b => b.staff))
+    const offers = repeat ? [quote(service, s.lookbook[0], featured, s.season)] : advice
+      ? recommendations(profile.favorites, s.season).map((d, i) => quote(service, d, featured, s.season, kinds[i]))
+      : [quote(service, polish(index % 6, accent), featured, s.season)]
+    s.guests.push({
+      id: (s.day - 1) * 10 + index + 1, ...profile, location: 'entrance', station: null,
+      patience: s.day === 1 && index === 0 ? -1 : balance.patience,
+      offers,
+      order: null, staff: false, remaining: 0, bill: null
+    })
+  }
+
+  private guest(id: number) { return this.state.guests.find(g => g.id === id) }
+
+  private featured() {
+    const s = this.state
+    return s.trend === 'Opening Day' && !s.owned.includes('lamp') && !s.owned.includes('decor')
+  }
+
+  private refreshOffers() {
+    for (const g of this.state.guests) {
+      if (g.order) continue
+      g.offers = g.offers.map(o => quote(o.service, o.design, this.featured(), this.state.season, o.kind))
+    }
+  }
+
+  private calendar() {
+    const s = this.state
+    const time = this.now()
+    const trend = collection(time)
+    const event = season(time)
+    if (trend === s.trend && event === s.season) return
+    s.trend = trend
+    s.season = event
+    this.refreshOffers()
+    this.forecast()
+  }
+
+  buy(item: Item) {
+    const s = this.state
+    const entry = shop.find(e => e.id === item)
+    if (!entry || s.owned.includes(item) || entry.level > s.level || entry.price > s.cash) return false
+    this.calendar()
+    s.cash -= entry.price
+    s.spent += entry.price
+    s.owned.push(item)
+    if (item === 'decor') s.display = s.season
+    this.refreshOffers()
+    this.forecast()
+    this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  setDisplay(seasonal: boolean) {
+    if (!this.state.owned.includes('decor')) return false
+    this.calendar()
+    this.state.display = seasonal ? this.state.season : null
+    this.forecast()
+    this.save()
+    return true
+  }
+
+  greet(id: number) {
+    this.calendar()
+    const guest = this.guest(id)
+    if (guest?.location !== 'entrance') return false
+    guest.location = 'wait'
+    this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  private seatWaiting() {
+    const { guests, owned } = this.state
+    const free = (station: number) => !guests.some(g => g.station === station)
+    // A hire, a newly saved set or a finished job can make a seated request eligible.
+    for (const guest of guests) {
+      if (guest.location === 'station' && !guest.order) this.delegate(guest)
+    }
+    for (const guest of guests) {
+      if (guest.location !== 'wait') continue
+      const second = owned.includes('desk') && free(1)
+      if (!second && !free(0)) break
+      guest.station = second && (!free(0) || this.canDelegate(guest)) ? 1 : 0
+      guest.location = 'station'
+      this.delegate(guest)
+    }
+  }
+
+  private canDelegate(g: Guest) {
+    const s = this.state
+    return s.owned.includes('tech') && !s.guests.some(other => other.staff && other.location === 'station')
+      && g.offers[0].kind === 'Direct' && s.lookbook.some(d => d.id === g.offers[0].design.id)
+  }
+
+  private delegate(g: Guest) {
+    if (!this.canDelegate(g)) return
+    g.order = g.offers[0]
+    g.staff = true
+    const speed = this.state.owned.includes('speed') ? balance.speed : 1
+    g.remaining = Math.ceil(services[g.order.service].seconds * speed)
+  }
+
+  saveDesign(id: number) {
+    const s = this.state
+    const bill = this.guest(id)?.bill ?? s.receipts.find(r => r.guestId === id)
+    if (!bill || s.lookbook.some(d => d.id === bill.design.id)) return false
+    s.lookbook.unshift(bill.design)
+    this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  start(id: number, index = 0, designId?: string) {
+    this.calendar()
+    const guest = this.guest(id)
+    if (guest?.location !== 'station' || guest.order || !Number.isInteger(index) || this.painting()) return false
+    const offer = guest.offers[index]
+    if (!offer) return false
+    const design = designId === undefined ? offer.design : this.state.lookbook.find(d => d.id === designId)
+    if (!design || (offer.kind !== 'Direct' && design.id !== offer.design.id)) return false
+    guest.order = { ...offer, design }
+    this.save()
+    return true
+  }
+
+  private painting() {
+    return this.state.guests.some(g => g.location === 'station' && g.order && !g.staff)
+  }
+
+  tick(seconds: number) {
+    const s = this.state
+    this.calendar()
+    if (!Number.isFinite(seconds) || seconds <= 0 || this.painting() ||
+      s.guests.some(g => g.location === 'entrance' && g.patience < 0)) return
+    // Split long frames at arrivals so brand-new guests only age after entering.
+    const previousCount = s.arrived + s.missed
+    while (seconds > 0 && s.phase !== 'closed') {
+      const staff = s.guests.find(g => g.staff && g.location === 'station')
+      if (s.phase === 'closing' && !staff) break
+      const boundary = s.duration * s.arrived / s.expected
+      const dt = Math.min(seconds, s.phase === 'open' ? boundary - s.elapsed : Infinity, staff?.remaining ?? Infinity)
+      seconds -= dt
+      this.autosave += dt
+      if (s.phase === 'open') {
+        s.elapsed += dt
+        s.guests = s.guests.filter(g => {
+          if (g.location !== 'wait' && g.location !== 'entrance') return true
+          g.patience -= dt
+          if (g.patience > 0) return true
+          s.missed++
+          return false
+        })
+        if (s.elapsed >= s.duration) this.closeEarly()
+        else if (s.elapsed >= boundary) this.arrive()
+      }
+      if (staff) {
+        staff.remaining -= dt
+        if (staff.remaining <= 0) this.complete(staff, balance.staffQuality)
+      }
+      this.checkClosed()
+    }
+    if (this.autosave >= 1 || previousCount !== s.arrived + s.missed) this.save()
+  }
+
+  closeEarly() {
+    const s = this.state
+    if (s.phase !== 'open' || this.painting()) return false
+    s.phase = 'closing'
+    s.missed += s.guests.filter(g => g.location === 'entrance').length
+    s.guests = s.guests.filter(g => g.location !== 'entrance')
+    this.checkClosed()
+    this.save()
+    return true
+  }
+
+  private checkClosed() {
+    const s = this.state
+    if (!s.guests.length && (s.phase === 'closing' || s.arrived === s.expected)) s.phase = 'closed'
+  }
+
+  private forecast() {
+    const s = this.state
+    const average = s.receipts.length ? s.receipts.reduce((total, b) => total + b.stars, 0) / s.receipts.length : 3
+    const baseline = s.owned.includes('tech') && s.owned.includes('desk') ? 6 : 4
+    const display = s.display === null ? 0 : s.display === s.season ? 1 : -1
+    s.forecast = Math.min(baseline + 3, Math.max(2, baseline + Math.round(average) - 3 + display))
+  }
+
+  nextDay() {
+    const s = this.state
+    if (s.phase !== 'closed') return false
+    this.calendar()
+    this.forecast()
+    Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast, arrived: 0,
+      missed: 0, receipts: [], spent: 0, trend: collection(this.now()) })
+    this.forecast()
+    this.arrive()
+    this.save()
+    return true
+  }
+
+  finish(id: number, quality: number) {
+    const guest = this.guest(id)
+    if (guest?.location !== 'station' || !guest.order || guest.staff || !Number.isFinite(quality)) return null
+    return this.complete(guest, quality)
+  }
+
+  private complete(guest: Guest, quality: number) {
+    guest.bill = invoice(guest, Math.max(0, Math.min(100, Math.round(quality))))
+    guest.station = null
+    guest.location = 'till'
+    this.state.till.push(guest.id)
+    this.seatWaiting()
+    this.save()
+    return guest.bill
+  }
+
+  checkout(id: number) {
+    const s = this.state
+    const guest = this.guest(id)
+    if (s.till[0] !== id || !guest?.bill) return null
+    s.till.shift()
+    s.guests = s.guests.filter(g => g !== guest)
+    s.receipts.push(guest.bill)
+    s.history[guest.name] = [guest.bill, ...(s.history[guest.name] ?? [])].slice(0, 4)
+    s.cash += guest.bill.total
+    s.reputation += guest.bill.reputation
+    s.level = balance.thresholds.filter(n => n <= s.reputation).length
+    this.forecast()
+    this.checkClosed()
+    this.save()
+    return guest.bill
+  }
+}

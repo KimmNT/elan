@@ -1,0 +1,94 @@
+import { accents, colors, people, polish, shop } from '../content/salon.ts'
+import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
+
+export type Store = Pick<Storage, 'getItem' | 'setItem'>
+const key = 'elan.salon'
+
+export function browserStore(): Store | null {
+  try { return typeof window === 'undefined' ? null : window.localStorage }
+  catch { return null }
+}
+
+const count = (n: number) => Number.isSafeInteger(n) && n >= 0
+const text = (value: string) => typeof value === 'string' && value.length <= 256 && !/[<>]/.test(value)
+const known = (name: string) => people.some(p => p.name === name)
+const unique = (values: unknown[]) => new Set(values).size === values.length
+const wallet = (s: State) => count(s.cash) && count(s.reputation) && Array.isArray(s.owned) &&
+  unique(s.owned) && s.owned.every(id => shop.some(item => item.id === id))
+
+function design(d: Design) {
+  return d && [d.id, d.name, d.shade, d.accent].every(text) && /^#[0-9a-f]{6}$/i.test(d.color)
+    && Array.isArray(d.tags) && d.tags.every(text)
+}
+
+function offer(o: Offer) {
+  return o && ['Direct', 'Favorite', 'Wild card', 'Seasonal'].includes(o.kind) &&
+    ['classic', 'gel'].includes(o.service) && design(o.design) &&
+    [o.base, o.tip, o.bonus, o.art, o.seasonal, o.price].every(count) && o.price === o.base + o.art + o.seasonal
+}
+
+function bill(b: Bill) {
+  return offer(b) && known(b.name) && text(b.comment) && typeof b.staff === 'boolean' &&
+    [b.guestId, b.reputation, b.stars, b.score, b.quality, b.fit, b.total].every(count) &&
+    b.stars >= 1 && b.stars <= 5 && b.total === b.price + b.bonus + b.tip
+}
+
+function guest(g: Guest) {
+  if (!g || !count(g.id) || !known(g.name) || !Array.isArray(g.favorites) || !g.favorites.every(text)
+    || !Array.isArray(g.offers) || ![1, 3].includes(g.offers.length) || !g.offers.every(offer)
+    || !Number.isFinite(g.patience) || !Number.isFinite(g.remaining) || typeof g.staff !== 'boolean'
+    || (g.order !== null && !offer(g.order))) return false
+  if (g.location === 'till') return g.station === null && !!g.order && !!g.bill && bill(g.bill) && g.bill.guestId === g.id
+  if (g.bill !== null) return false
+  if (g.location === 'station') return (g.station === 0 || g.station === 1) && (!g.staff || (!!g.order && g.remaining > 0))
+  return (g.location === 'entrance' || g.location === 'wait') && g.station === null && !g.order && !g.staff
+}
+
+function valid(s: State) {
+  if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.spent, s.duration].every(count)
+    || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > people.length
+    || s.arrived < 1 || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
+    || s.elapsed > s.duration * s.arrived / s.expected || !['open', 'closing', 'closed'].includes(s.phase)
+    || (s.display !== null && !text(s.display)) || !Array.isArray(s.lookbook) || !s.lookbook.every(design)
+    || !Array.isArray(s.guests) || !s.guests.every(guest) || !Array.isArray(s.till)
+    || !Array.isArray(s.receipts) || !s.receipts.every(bill) || !s.history || Array.isArray(s.history)
+    || typeof s.history !== 'object' || !Object.entries(s.history).every(([name, visits]) =>
+      known(name) && Array.isArray(visits) && visits.every(bill))) return false
+
+  const seated = s.guests.filter(g => g.station !== null)
+  const unpaid = s.guests.filter(g => g.location === 'till')
+  return (s.phase !== 'closed' || s.guests.length === 0)
+    && unique([...s.guests.map(g => g.id), ...s.receipts.map(r => r.guestId)])
+    && unique(seated.map(g => g.station)) && seated.every(g => g.station === 0 || s.owned.includes('desk'))
+    && seated.filter(g => g.staff).length <= 1 && seated.filter(g => g.order && !g.staff).length <= 1
+    && unique(s.till) && unpaid.length === s.till.length && unpaid.every(g => s.till.includes(g.id))
+    && s.guests.length + s.receipts.length + s.missed === s.arrived
+}
+
+export function load(store: Store | null, initial: State): State {
+  try {
+    const raw = store?.getItem(key)
+    if (!raw) return initial
+    const save = JSON.parse(raw)
+    if (save?.version === 2 && valid(save.state)) return save.state
+    if (save?.version === 1 && wallet(save) && Array.isArray(save.designs)) {
+      const lookbook = save.designs.map(({ color, accent }: {color: number; accent: number}) => {
+        if (!count(color) || color >= colors.length || !count(accent) || accent >= accents.length)
+          throw Error('Unknown polish')
+        return polish(color, accent)
+      })
+      const { cash, reputation, owned } = save
+      return { ...initial, cash, reputation, owned, lookbook, display: owned.includes('decor') ? initial.season : null }
+    }
+  } catch { return initial }
+  return initial
+}
+
+// Keep the ledger, wallet and live appointments in a single localStorage write.
+export function persist(store: Store | null, state: State) {
+  if (!store) return false
+  try {
+    store.setItem(key, JSON.stringify({ version: 2, state }))
+    return true
+  } catch { return false }
+}

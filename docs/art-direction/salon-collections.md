@@ -16,7 +16,7 @@ After three classic appointments, preview the After the Rain lamp and décor. La
 | [After the Rain](../../landing/images/after-rain.webp) | Walnut, dusty rose upholstery, linen, olive plaster and warm brass |
 | [Noir](../../landing/images/black-and-gold.webp) | Matte black stone, sculpted seating, brushed gold, slim lamps and softly lit shelves |
 
-Use five slots for [Trending Decoration](../progression.md#trending-decoration). Pair the stool with the table, and group storage and small decorations under décor. Keep the street view and familiar room proportions across styles.
+Use five slots for [Trending Decoration](../progression.md#trending-decoration). Pair the stool with the table, and group storage and small decorations under décor. Keep the camera inside the shop and preserve familiar room proportions across styles.
 
 ## Ownership and play
 

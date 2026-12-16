@@ -1,6 +1,6 @@
 # élan gameplay plan
 
-The [first playable](first-playable.md) follows one guest from the street to checkout. These rules describe how the salon grows after that first visit. Numbers are initial playtest settings. See [progression and prices](progression.md) for equipment, hires and collections.
+The [first playable](first-playable.md) follows one guest from the salon entrance to checkout. These rules describe how the salon grows after that first visit. Numbers are initial playtest settings. See [progression and prices](progression.md) for equipment, hires and collections.
 
 ## Consultations
 

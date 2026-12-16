@@ -1,12 +1,18 @@
 # élan first playable
 
-Build one complete opening shift in a small Vietnamese nail salon. The first milestone is a desktop browser game with a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. Keep the page at `index.html` as the public preview and give the game a separate entry point. The two images below are concept art for the proposed interaction.
+Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. The public preview lives at `index.html`. Both images below are screenshots from the first build.
+
+## First build scope
+
+Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
+
+Classic and gel use the same five-nail brush. Accent stamps appear automatically. Buying the second station adds a desk to the same interior. A technician can serve direct requests from the lookbook. The starter furniture qualifies during Opening Day weeks. Changing the lamp or décor breaks the matching set. Other complete furniture sets, room geometry expansion, freehand art, magnetic polish, staff specializations and touch controls remain planned.
 
 ## On the salon floor
 
-![Greeting Linh beside the entrance, with the nail station and register visible](../landing/images/salon-floor.webp)
+![Greeting Linh beside the entrance, with the nail station and register visible](../landing/images/opening-floor.webp)
 
-Set the game in a present-day Vietnamese neighborhood. Use a glass storefront, a sidewalk coffee cart, parked scooters and rain on concrete to locate the shop. Dress the artist in a practical apron and guests in everyday clothes. Keep the models softly stylized, with matte materials, simple silhouettes and natural proportions. Use plain charcoal controls, clear white sans-serif labels and a single marker for the player. Carry the sage task lamp and dusty rose towel into the close-up.
+Keep the full playable view inside a present-day Vietnamese salon. Guests arrive just inside the door. Leave the exterior out of the camera view. Dress the artist in a practical apron and guests in everyday clothes. Keep the models softly stylized, with matte materials, simple silhouettes and natural proportions. Use plain charcoal controls, clear white sans-serif labels and a single marker for the player. Carry the sage task lamp and dusty rose towel into the close-up.
 
 Start with an orthographic camera approximately 55° above the floor. Cut away the roof and near walls. Keep the entrance, bench, manicure desk, till and the paths between them visible. Use muted [Opening Day](../landing/images/opening-day.webp) colors and soft lighting. Keep the scene legible when a character stands behind furniture. Use separate 3D models for swappable [room pieces](art-direction/salon-collections.md).
 
@@ -20,7 +26,7 @@ WASD moves relative to the screen. Normalize diagonal speed. Highlight the neare
 
 ## At the desk
 
-![A close-up rose pink manicure in progress](../landing/images/manicure.webp)
+![A close-up rose pink manicure in progress](../landing/images/polish-play.webp)
 
 Start with one hand representing the set. Drag from cuticle to tip on each of five nails. Track coverage inside the nail, overspill outside and the direction of the stroke. Show progress on each nail, a single-nail undo and a visible finish action. Preserve mouse capture when crossing the nail edge. A cancelled drag returns to the last completed stroke. Let players correct a rough edge before committing the service.
 
@@ -35,11 +41,11 @@ Use untimed input. Pause the salon clock and waiting patience while the owner is
 
 ## Acceptance checklist
 
-- [ ] The player can move, greet, consult, complete five nails, walk to the till and collect once. A finished but unpaid service changes neither balance nor reputation.
-- [ ] Two guests cannot reserve one seat. A waiting guest advances when the occupant leaves for checkout. A blocked path is retried without losing the guest or locking a station.
-- [ ] Each recommendation has a distinct price. For the same technique, an incompatible style scores below the favorite. A direct request takes priority over profile tags.
-- [ ] Undo, a cancelled stroke and a second click at the register never duplicate progress or rewards.
-- [ ] Reloading restores a pending bill and the same guest’s order. Reloading after payment cannot pay it again. Persist the receipt, payment and review together.
-- [ ] Reviews and seasonal décor affect the next day. A quiet day always leaves a way to recover.
-- [ ] The player can save and reuse a design, buy an affordable upgrade and unlock gel. A technician and owner can work at different stations.
-- [ ] The desktop build works on static hosting. The public landing page remains usable at phone and desktop widths.
+- [x] The player can move, greet, consult, complete five nails, walk to the till and collect once. A finished but unpaid service changes neither balance nor reputation.
+- [x] Two guests cannot reserve one seat. A waiting guest advances when the occupant leaves for checkout. A blocked path is retried without losing the guest or locking a station.
+- [x] Each recommendation has a distinct price. For the same technique, an incompatible style scores below the favorite. A direct request takes priority over profile tags.
+- [x] Undo, a cancelled stroke and a second click at the register never duplicate progress or rewards.
+- [x] Reloading restores a pending bill and the same guest’s order. Reloading after payment cannot pay it again. Persist the receipt, payment and review together.
+- [x] Reviews and seasonal décor affect the next day. A quiet day always leaves a way to recover.
+- [x] The player can save and reuse a design, buy an affordable upgrade and unlock gel. A technician and owner can work at different stations.
+- [x] The desktop build works on static hosting. The public landing page remains usable at phone and desktop widths.

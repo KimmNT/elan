@@ -1,6 +1,6 @@
 import { Salon } from './game/salon.ts'
 import { people } from './content/salon.ts'
-import type { Guest, SalonGame } from './game/api.ts'
+import type { CareTarget, Guest, SalonGame } from './game/api.ts'
 import { createWorld, type WorldState } from './world/index.ts'
 import { dialog, get, painting, panels } from './ui/panels.ts'
 
@@ -16,6 +16,14 @@ function notify(text:string) {
   messageTimer = window.setTimeout(()=>box.hidden=true,2200)
 }
 const here = { entrance:'door',wait:'bench',station:'desk',till:'till' } as const
+const careLabels:Record<CareTarget,string> = {
+  plant:'Water plant', cat:'Pet cat', dirt0:'Sweep', dirt1:'Sweep', dirt2:'Sweep'
+}
+function isCare(id:string):id is CareTarget { return Object.hasOwn(careLabels,id) }
+function available(id:CareTarget) {
+  const s=game.state
+  return id==='plant' ? s.dry : id==='cat' ? !s.petted : s.dirt.includes(Number(id.slice(-1)))
+}
 function snapshot(): WorldState {
   const s=game.state
   let door = 0, bench = 0
@@ -25,6 +33,7 @@ function snapshot(): WorldState {
       index:g.station??(g.location==='wait'?bench++:g.location==='entrance'?door++:s.till.indexOf(g.id))
     })),
     secondDesk:s.owned.includes('desk'), staff:s.owned.includes('tech'),
+    dry:s.dry, petted:s.petted, dirt:s.dirt,
     technicianDesk:s.guests.find(g=>g.staff && g.location==='station')?.station??undefined,
     lamp:s.owned.includes('lamp'), decor:!!s.display
   }
@@ -47,9 +56,10 @@ function text(el:HTMLElement,value:string) {
 function open() {
   const world=createWorld(get('world') as HTMLCanvasElement,act)
   const pins:Record<string,HTMLButtonElement>={}
-  for (const id of Object.keys(guests())) {
+  for (const id of [...Object.keys(guests()),...Object.keys(careLabels)]) {
     const pin = document.createElement('button')
     pin.className='glass pin'
+    if (isCare(id)) pin.classList.add('chore')
     pin.id=id
     pin.onclick=()=>act(id)
     get('targets').append(pin)
@@ -57,6 +67,16 @@ function open() {
   }
   function act(id:string) {
     if (dialog.open || painting()) return
+    if (isCare(id)) {
+      const subject=id==='cat'?'cat':id==='plant'?'plant':'footprints'
+      if (!world.target(id)?.near) return notify('Walk closer to the '+subject+' with WASD.')
+      if (!available(id)) return notify(id==='cat'?'The cat is happily asleep.':'The soil is still damp.')
+      if (game.care(id)) {
+        const score=' · '+game.state.cleanliness+'% clean'
+        notify(id==='cat'?'A little purr. ♥':(id==='plant'?'Plant watered':'Floor swept')+score)
+      }
+      return
+    }
     const g=guests()[id]
     if (!g) return
     if (id!=='door' && !world.arrived(g.id)) return notify(g.name+' is on the way.')
@@ -70,6 +90,13 @@ function open() {
     else ui.consult(g)
   }
   get('menu').onclick=ui.menu
+  get('report').onclick=ui.report
+  get('decorate').onclick=ui.upgrades
+  get('care').onclick=()=>{
+    const chores=get('chores')
+    chores.hidden=!chores.hidden
+    get('care').setAttribute('aria-expanded',String(!chores.hidden))
+  }
   get('skip').onclick=()=>{
     const s=game.state
     if (!s.guests.length && s.phase==='open') game.tick(s.duration*s.arrived/s.expected-s.elapsed+.001)
@@ -80,9 +107,6 @@ function open() {
       ui.menu()
     }
   })
-  dialog.oncancel=e=>{
-    if (game.state.phase==='closed') {e.preventDefault();ui.report()}
-  }
   let lastFrame=performance.now(), lastWorld=''
   function frame(now:number) {
     const dt=Math.max(0,Math.min(.2,(now-lastFrame)/1000))
@@ -90,28 +114,43 @@ function open() {
     const paused = dialog.open || painting() || small.matches || document.hidden
     if (!paused) game.tick(dt)
     const s=game.state
-    if (!paused && s.phase==='closed') ui.report()
+    if (!paused) ui.showClosingReportOnce()
     const next=snapshot()
     const key=JSON.stringify(next)
     if (key!==lastWorld) {world.sync(next);lastWorld=key}
-    if (!painting()) world.update(dt,paused)
+    if (!painting()) world.update(dt,paused || dialog.open)
     const minutes=540+Math.floor(s.elapsed/s.duration*480)
     const pad=(n:number)=>String(n).padStart(2,'0')
     text(get('clock'),pad(Math.floor(minutes/60))+':'+pad(minutes%60))
     text(get('day'),'Day '+s.day)
+    text(get('hours'),s.phase==='open'?'Open until 17:00':s.phase==='closing'?'Finishing visits':'After hours')
+    text(get('score'),s.cleanliness+'%')
+    get('care').classList.toggle('low',s.cleanliness<80)
+    get('meter').style.width=s.cleanliness+'%'
+    const checklist=[
+      s.dry?'Water the tall plant (+25)':'Plant watered',
+      s.dirt.length?'Sweep '+s.dirt.length+' dirty '+(s.dirt.length===1?'spot':'spots')+' (+15 each)':'Floor clean',
+      s.petted?'Cat happily sleeping':'Pet the cat for a purr',
+      s.cleanliness<80?'Below 80% · booking penalty':'Keep 80% for full bookings'
+    ]
+    text(get('chores'),checklist.join('\n'))
     text(get('cash'),s.cash+' coins')
     text(get('stars'),'★ '+s.reputation)
     const actions=guests()
     for (const [id,pin] of Object.entries(pins)) {
       const g=actions[id]
-      const target=g && world.target(id)
-      pin.hidden=!g || !target
-      if (!g || !target) continue
-      const label=id==='door'?'Welcome '+g.name+(g.patience<0?'':' · '+Math.ceil(g.patience)+'s')
-        :id==='till'?'Check out '+g.name:g.staff?'Technician · '+Math.ceil(g.remaining)+'s':(g.order?'Resume with ':'Consult ')+g.name
-      text(pin,label)
+      const target=world.target(id)
+      const chore=isCare(id) && available(id) && (id!=='cat' || target?.near || !s.guests.length || !get('chores').hidden)
+      pin.hidden=!target || (!g && !chore)
+      if (pin.hidden || !target) continue
+      if (isCare(id)) text(pin,careLabels[id])
+      else if (g) {
+        const label=id==='door'?'Welcome '+g.name+(g.patience<0?'':' · '+Math.ceil(g.patience)+'s')
+          :id==='till'?'Check out '+g.name:g.staff?'Technician · '+Math.ceil(g.remaining)+'s':(g.order?'Resume with ':'Consult ')+g.name
+        text(pin,label)
+      }
       pin.classList.toggle('near',target.near)
-      pin.classList.toggle('travel',id!=='door' && !world.arrived(g.id))
+      pin.classList.toggle('travel',!!g && id!=='door' && !world.arrived(g.id))
       pin.style.left=Math.max(92,Math.min(innerWidth-92,target.x))+'px'
       pin.style.top=Math.max(115,Math.min(innerHeight-86,target.y))+'px'
     }
@@ -119,8 +158,11 @@ function open() {
     const wait=s.guests.find(g=>g.location==='wait')
     const gap=Math.ceil(s.arrived*s.duration/s.expected-s.elapsed)
     get('skip').hidden=!!s.guests.length || s.phase!=='open'
-    let hint=s.phase==='closed'?'Salon closed':actions.till?'Collect payment at the register':guest?'Walk to '+guest.name+'’s desk':actions.door?'Click to welcome '+actions.door.name
-      :s.guests.length?'Technician at work':'Next guest in '+gap+'s'
+    const last=s.arrived>=s.expected
+    text(get('skip'),last?'Skip to close':'Skip wait')
+    get('report').hidden=get('decorate').hidden=s.phase!=='closed'
+    let hint=s.phase==='closed'?'Tomorrow · '+s.forecast+' guests':actions.till?'Collect payment at the register':guest?'Walk to '+guest.name+'’s desk':actions.door?'Click to welcome '+actions.door.name
+      :s.guests.length?'Technician at work':(last?'Closing in ':'Next guest in ')+gap+'s'
     if (wait) hint+=' · '+wait.name+' waiting '+Math.ceil(wait.patience)+'s'
     text(get('task'),hint)
     requestAnimationFrame(frame)

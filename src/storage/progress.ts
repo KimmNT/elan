@@ -1,4 +1,4 @@
-import { accents, colors, people, polish, shop } from '../content/salon.ts'
+import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -46,6 +46,8 @@ function guest(g: Guest) {
 
 function valid(s: State) {
   if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.spent, s.duration].every(count)
+    || typeof s.dry !== 'boolean' || typeof s.petted !== 'boolean' || !Array.isArray(s.dirt)
+    || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
     || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > people.length
     || s.arrived < 1 || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
     || s.elapsed > s.duration * s.arrived / s.expected || !['open', 'closing', 'closed'].includes(s.phase)
@@ -65,12 +67,31 @@ function valid(s: State) {
     && s.guests.length + s.receipts.length + s.missed === s.arrived
 }
 
+function migrateV2(s: State) {
+  const previous = ['Linh', 'Mai', 'An', 'Lan', 'Vy', 'Thảo', 'Hà', 'Chi', 'Ngọc']
+  const rename = (name: string) => people[previous.indexOf(name)]?.name ?? name
+  const renameBill = (b: Bill) => ({ ...b, name: rename(b.name) })
+  for (const g of s.guests) {
+    g.name = rename(g.name)
+    if (g.bill) g.bill = renameBill(g.bill)
+  }
+  s.receipts = s.receipts.map(renameBill)
+  s.history = Object.fromEntries(Object.entries(s.history ?? {}).map(([name, visits]) =>
+    [rename(name), visits.map(renameBill)]))
+  // Start old saves with clean floors. Respect the current hour for the plant.
+  s.dirt = []
+  s.dry = s.elapsed >= balance.noon
+  s.petted = false
+  return s
+}
+
 export function load(store: Store | null, initial: State): State {
   try {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 2 && valid(save.state)) return save.state
+    if (save?.version === 3 && valid(save.state)) return save.state
+    if (save?.version === 2 && valid(migrateV2(save.state))) return save.state
     if (save?.version === 1 && wallet(save) && Array.isArray(save.designs)) {
       const lookbook = save.designs.map(({ color, accent }: {color: number; accent: number}) => {
         if (!count(color) || color >= colors.length || !count(accent) || accent >= accents.length)
@@ -88,7 +109,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 2, state }))
+    store.setItem(key, JSON.stringify({ version: 3, state }))
     return true
   } catch { return false }
 }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { bench, box, builtIns, canvasMaterial, cat, counter, flowers, manicure, plant, wood } from './props.ts'
+import { bench, box, builtIns, canvasMaterial, counter, flowers, manicure, plant, wood } from './props.ts'
+import { buildCare } from './care.ts'
 
 export const width = 9.6
 export const depth = 7.2
@@ -60,7 +61,6 @@ export function buildRoom(scene: T.Scene) {
   box(scene, -4.11, .024, 1.26, 1.17, .035, 1.53, 0x848571, .018)
   for (let i = 0; i < 10; i++) box(scene, -4.11, .044, .67 + i * .13, .98, .009, .015, 0x93947f, .003)
 
-  plant(scene, -4.12, 0, -2.72, 1.34, 0xad8e70)
   plant(scene, -4.37, 0, 2.93, .88)
   plant(scene, 4.24, 0, 2.91, 1.04, 0xc0a27d)
   plant(scene, 4.12, 0, -.34, .65, 0xb3886f)
@@ -69,7 +69,7 @@ export function buildRoom(scene: T.Scene) {
   const secondDesk = manicure(scene, deskX[1], deskZ)
   bench(scene, 4.16, benchZ)
   counter(scene, till.x, till.z)
-  cat(scene, 2.21, -2.91)
+  const care = buildCare(scene)
   const decor = flowers(scene, till.x + .48, 1.02, till.z + .25)
 
   const frames = canvasMaterial(200, 256, ctx => {
@@ -92,5 +92,5 @@ export function buildRoom(scene: T.Scene) {
   box(scene, -3.76, 1.92, -3.53, .61, .82, .066, wood)
   box(scene, -3.76, 1.92, -3.49, .53, .73, .02, frames, .004)
 
-  return { secondDesk: secondDesk.table, decor, lamps: [firstDesk.lamp, secondDesk.lamp] }
+  return { secondDesk: secondDesk.table, decor, care, lamps: [firstDesk.lamp, secondDesk.lamp] }
 }

@@ -13,6 +13,7 @@ const service = (type:string) => type==='gel' ? 'Gel manicure' : 'Classic polish
 type Action = [string,()=>void,string?]
 
 function panel(label:string, title:string, body:string, actions:Action[]) {
+  get('notice').hidden=true
   dialog.innerHTML = '<div class="label">'+label+'</div><h1 id="title">'+title+'</h1>'+body+'<div class="actions"></div>'
   const buttons = dialog.querySelector('.actions')!
   for (const [name,fn,style] of actions) {
@@ -27,6 +28,11 @@ function panel(label:string, title:string, body:string, actions:Action[]) {
 }
 
 export function panels(game:SalonGame) {
+  let reportedDay = 0
+  function showClosingReportOnce() {
+    if (game.state.phase !== 'closed') reportedDay = 0
+    else if (game.state.day !== reportedDay) report()
+  }
   const back = () => dialog.close()
   const resume = () => game.state.phase==='closed' ? report() : back()
   const dismiss:Action = ['Back to salon',back]
@@ -87,18 +93,24 @@ export function panels(game:SalonGame) {
 
   function report() {
     const s=game.state
+    if (s.phase!=='closed') return
+    reportedDay=s.day
     const sum=(key:'total'|'tip'|'seasonal'|'bonus') => s.receipts.reduce((n,b)=>n+b[key],0)
     const next=balance.thresholds[s.level]
     const staff=s.receipts.filter(b=>b.staff).length
-    panel('Day '+s.day+' · Closing report','That’s a wrap',
-      '<p>'+s.receipts.length+' paid · '+s.missed+' missed · '+staff+' by staff</p>'+
-      line('Sales including bonuses',sum('total'))+
+    const count=s.receipts.length
+    const average=count ? (s.receipts.reduce((n,b)=>n+b.stars,0)/count).toFixed(1)+' / 5' : 'No reviews'
+    const clean=s.cleanliness<80?'Bring cleanliness back to 80% to remove the booking penalty.':'No cleanliness penalty.'
+    panel('Day '+s.day+' · Salon closed','Closing report',
+      '<div class="totals"><span>Total income<b>'+sum('total')+' coins</b></span><span>Served<b>'+count+'</b></span><span>Avg. review<b>'+average+'</b></span></div>'+
+      '<p>'+s.missed+' missed · '+staff+' served by staff</p>'+
       '<small>'+sum('tip')+' tips · '+sum('seasonal')+' seasonal · '+sum('bonus')+' room bonus</small>'+
       line('Spent',s.spent)+line('Net change',sum('total')-s.spent)+
       '<p>Level '+s.level+' · '+s.reputation+(next?' / '+next:'')+' reputation</p>'+
       (s.receipts.length?'<details><summary>Guest reviews</summary>'+s.receipts.map(b=>'<p>'+b.name+' '+ '★'.repeat(b.stars)+'<small>'+b.comment+'</small></p>').join('')+'</details>':'')+
-      '<div class="summary">Tomorrow · '+s.forecast+' guests<small>Based on reviews and your '+(s.display??'everyday')+' display.</small></div>',
-      [['Salon upgrades',upgrades],['Open day '+(s.day+1),()=>{game.nextDay();back()},'primary']])
+      '<div class="summary">Tomorrow · '+s.forecast+' guests<small>Cleanliness '+s.cleanliness+'% · '+(s.display??'Everyday')+' display. '+clean+'</small></div>'+
+      '<p>Stay to clean or decorate as long as you like. Open the next day when you’re ready.</p>',
+      [['Stay in salon',back],['Decorate',upgrades],['Open day '+(s.day+1),()=>{if(game.nextDay()) back()},'primary']])
   }
 
   function upgrades() {
@@ -135,12 +147,14 @@ export function panels(game:SalonGame) {
       [['Keep playing',menu],['Erase and restart',()=>{game.reset();back()},'warning']])
     const buttons:Action[]=[['Salon upgrades',upgrades],['Lookbook',lookbook]]
     if (s.phase==='open') buttons.push(['Close early',close])
+    if (s.phase==='closed') buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel('Day '+s.day+' · Paused','élan',
       '<p>Level '+s.level+' · '+s.cash+' coins · '+s.reputation+' reputation</p>'+
       '<p>Move with WASD. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
+      '<p>Hours · 09:00–17:00. Water the tall plant, sweep muddy footprints and pet the cat. Select Cleanliness to see what needs attention.</p>'+
       '<small>'+(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons)
     dialog.querySelector('.actions')!.insertAdjacentHTML('afterbegin','<a href="./index.html">Home</a>')
   }
-  return {menu,consult,checkout,report}
+  return {menu,consult,checkout,report,upgrades,showClosingReportOnce}
 }

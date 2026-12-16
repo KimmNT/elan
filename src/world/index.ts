@@ -7,6 +7,9 @@ export interface WorldState {
   decor: boolean
   lamp?: boolean
   technicianDesk?: number
+  dry?: boolean
+  petted?: boolean
+  dirt?: number[]
 }
 
 export interface SalonWorld {

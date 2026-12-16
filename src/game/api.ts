@@ -6,6 +6,7 @@
  *  Animate toward the current location. Remove the guest on checkout.
  */
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech'
+export type CareTarget = 'plant' | 'cat' | 'dirt0' | 'dirt1' | 'dirt2'
 export type Service = 'classic' | 'gel'
 export interface Design {
   id: string
@@ -57,6 +58,10 @@ export interface State {
   elapsed: number // seconds
   duration: number
   phase: 'open' | 'closing' | 'closed'
+  dry: boolean
+  petted: boolean
+  dirt: number[] // occupied dirt spots, indices 0–2
+  cleanliness: number // below 80 costs one guest tomorrow
   expected: number
   arrived: number
   missed: number
@@ -80,6 +85,7 @@ export interface ShopItem { id: Item; name: string; price: number; level: number
 export interface SalonGame {
   readonly state: State
   tick(seconds: number): void // paused automatically during manual orders
+  care(target: CareTarget): boolean // available through closing, except while painting
   greet(id: number): boolean
   // Use guest.offers[index]. Optional lookbook design id to reuse. Staff auto-serves matching requests.
   start(id: number, index?: number, designId?: string): boolean

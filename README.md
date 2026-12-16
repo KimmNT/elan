@@ -6,9 +6,30 @@
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop browser with WebGL 2. Progress saves locally for that browser and address.
 
-Use WASD to walk. Click Linh, follow her to the manicure desk, and confirm her order. Drag down each nail until all five show check marks. Finish, walk to the register and collect payment. Esc on the salon floor pauses the game and opens upgrades and the lookbook.
+Use WASD to walk. Click Lily, follow her to the manicure desk, and confirm her order. Drag down each nail until all five show check marks. Finish, walk to the register and collect payment. Esc on the salon floor pauses the game and opens upgrades and the lookbook.
+
+The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Walk to muddy footprints to sweep them, water the tall plant when it wilts, or pet the orange cat. After the last checkout, **Stay in salon** gives you unlimited time to tidy up and decorate. Choose **Day report** to check tomorrow’s guest count and open the next day.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
+
+## Continue on another machine
+
+Install Git and Node.js 24. On a new machine, clone [KimmNT/elan](https://github.com/KimmNT/elan) and open the repository root in Codex. For an existing checkout, push any work from your previous machine, then run `git status -sb` and `git pull --ff-only` on a clean `main`. Run `npm ci` on first setup and whenever the lockfile changes. Use `npm run dev` to play.
+
+Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before resuming work. The repository includes the code, assets, instructions, project skills and development notes. Create the sessions below in the same checkout on each machine. Git does not transfer live chats, model selections, installed packages or browser saves. Keep the same local URL to reuse a save in the same browser profile.
+
+### Codex sessions
+
+| Session | Model | Reasoning | Responsibility |
+| --- | --- | --- | --- |
+| élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, integration, review, landing page and project log |
+| élan-complex-implementation | `gpt-6.3-astra` | High | Simulation, progression, storage, migrations and domain tests |
+| élan-implementation | `gpt-6.2-sol` | Medium | 3D room, props, movement, interaction targets and routine implementation |
+| élan-visual-verification | `gpt-6.1-terra` | High | Independent browser playtests, visual checks and reproduction steps |
+
+Start with **élan-planning**. Give each implementation session a distinct file scope and agree on shared types before editing. Send the verification session the URL printed by Vite. Record findings and fixes in the project log so the next session can continue from the checkout.
+
+## Project files
 
 | Path | Purpose |
 | --- | --- |

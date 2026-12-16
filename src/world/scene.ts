@@ -1,9 +1,11 @@
 import * as T from 'three'
+import { careTargets, dirtTargets, type CareTarget } from './care.ts'
 import { Person } from './people.ts'
 import { buildRoom, benchX, benchZ, depth, deskX, deskZ, door, till, width } from './room.ts'
 import type { SalonWorld, WorldState } from './index.ts'
 
 type Point = { x: number; z: number }
+type Anchor = { point: Point; height: number; stand: Point; radius?: number; hitOffset?: number }
 type Guest = WorldState['guests'][number]
 type Actor = { model: Person; guest: Guest; path: Point[]; exiting?: boolean }
 const entrance = { x: -4.22, z: 2.52 }
@@ -29,6 +31,7 @@ export class World implements SalonWorld {
   private ih = 0
   private pointer?: { x: number; y: number }
   private elapsed = 0
+  private petTime = -Infinity
   private paused = false
   private redraw = true
   private settle = 0
@@ -87,6 +90,12 @@ export class World implements SalonWorld {
   sync(state: WorldState) {
     this.redraw = true
     const first = this.actors.size === 0 && this.elapsed === 0
+    if (Boolean(state.dry) !== Boolean(this.state.dry)) this.room.care.setDry(Boolean(state.dry))
+    if (Boolean(state.petted) !== Boolean(this.state.petted)) {
+      this.room.care.setPetted(Boolean(state.petted))
+      this.petTime = state.petted && !first ? this.elapsed : -Infinity
+    }
+    this.room.care.setDirt(state.dirt ?? [])
     this.state = state
     this.room.secondDesk.visible = state.secondDesk
     this.room.decor.visible = state.decor
@@ -266,7 +275,12 @@ export class World implements SalonWorld {
     root.rotation.y += offset * (1 - Math.exp(-14 * dt))
   }
 
-  private anchor(id: string) {
+  private anchor(id: string): Anchor | null {
+    if (Object.hasOwn(careTargets, id)) {
+      const target = id as CareTarget
+      const dirtIndex = dirtTargets.findIndex(dirt => dirt === target)
+      return dirtIndex >= 0 && !this.state.dirt?.includes(dirtIndex) ? null : careTargets[target]
+    }
     if (id === 'door') {
       const guest = [...this.actors.values()].find(actor => actor.guest.place === 'door' && !actor.exiting)
       const point = guest?.model.root.position ?? door
@@ -291,17 +305,24 @@ export class World implements SalonWorld {
   target(id: string) {
     const anchor = this.anchor(id)
     if (!anchor) return null
-    const rect = this.canvas.getBoundingClientRect()
-    const position = new T.Vector3(anchor.point.x, anchor.height, anchor.point.z).project(this.camera)
+    const position = this.project(anchor)
     const player = this.player.root.position
     const desk = id === 'desk0' || id === 'desk1'
     const besideGuest = desk && difference(player, deskSeat(id === 'desk0' ? 0 : 1)) < 1.47
       && player.z < deskZ
     return {
-      x: rect.left + (position.x + 1) * rect.width / 2,
-      y: rect.top + (1 - position.y) * rect.height / 2,
-      near: besideGuest || (difference(player, anchor.stand) <= (id === 'door' ? 1.52 : 1.35)
+      ...position,
+      near: besideGuest || (difference(player, anchor.stand) <= (anchor.radius ?? (id === 'door' ? 1.52 : 1.35))
         && this.clearPath(player, anchor.stand))
+    }
+  }
+
+  private project(anchor: Anchor) {
+    const rect = this.canvas.getBoundingClientRect()
+    const position = new T.Vector3(anchor.point.x, anchor.height, anchor.point.z).project(this.camera)
+    return {
+      x: rect.left + (position.x + 1) * rect.width / 2,
+      y: rect.top + (1 - position.y) * rect.height / 2
     }
   }
 
@@ -309,13 +330,15 @@ export class World implements SalonWorld {
     const radius = Math.max(24, this.ih * .085)
     let closest = radius
     let result: string | undefined
-    for (const id of ['door', 'desk0', 'desk1', 'till']) {
-      if (!this.state.guests.some(g => (g.place === 'desk' ? 'desk' + g.index : g.place) === id)) continue
-      const position = this.target(id)
-      if (!position) continue
-      const center = position.y + radius * .54
+    for (const id of ['door', 'desk0', 'desk1', 'till', 'plant', 'cat', ...dirtTargets]) {
+      const anchor = this.anchor(id)
+      if (!anchor) continue
+      const care = anchor.hitOffset !== undefined
+      if (!care && !this.state.guests.some(g => (g.place === 'desk' ? 'desk' + g.index : g.place) === id)) continue
+      const position = this.project(anchor)
+      const center = position.y + radius * (anchor.hitOffset ?? .54)
       const distance = Math.hypot(x - position.x, y - center)
-      if (distance < closest) {
+      if (distance < closest && (!care || distance < radius * .67)) {
         closest = distance
         result = id
       }
@@ -378,13 +401,14 @@ export class World implements SalonWorld {
       this.employee.pose(step, false, false)
     }
     this.marker.position.y = 1.74 + Math.sin(this.elapsed * 4) * .037
+    const heartChanged = this.room.care.heart(this.camera, (this.elapsed - this.petTime) / .95)
     const hovered = !paused && this.pointer ? this.hit(this.pointer.x, this.pointer.y) : undefined
     const anchor = hovered ? this.anchor(hovered) : null
     this.highlight.visible = Boolean(anchor)
     if (anchor) this.highlight.position.set(anchor.stand.x, .026, anchor.stand.z)
     this.canvas.style.cursor = anchor ? 'pointer' : ''
     // The fixed camera can keep its last frame while the player reads a panel or waits.
-    if (this.redraw || hovered !== this.hoverId || (!paused && this.settle > 0)) {
+    if (this.redraw || hovered !== this.hoverId || (!paused && (this.settle > 0 || heartChanged))) {
       this.renderer.render(this.scene, this.camera)
       this.redraw = false
       this.hoverId = hovered
@@ -402,6 +426,7 @@ export class World implements SalonWorld {
     this.canvas.removeEventListener('pointerup', this.pointerUp)
     this.canvas.removeEventListener('pointercancel', this.pointerLeave)
     this.canvas.style.cursor = ''
+    this.room.care.dispose()
     this.scene.traverse(object => {
       if (object instanceof T.DirectionalLight) object.shadow.dispose()
       if (object instanceof T.Mesh) {

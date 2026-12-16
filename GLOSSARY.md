@@ -29,3 +29,9 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 **Trending Decoration** is a weekly earnings bonus for matching all five furniture slots in a room to the featured collection.
 
 **Seasonal display** is the salon’s event decoration. Its timing affects how many guests visit tomorrow.
+
+**Cleanliness** is the condition of the floor and tall plant. It affects tomorrow’s expected visits separately from guest reviews and seasonal décor.
+
+**Closing** starts when arrivals stop. Welcomed guests still receive service and pay.
+
+**After hours** begins when the salon is closed and all welcomed guests have checked out. The owner can move, clean and decorate with the clock stopped. Opening the next day commits the forecast.

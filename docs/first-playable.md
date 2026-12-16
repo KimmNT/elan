@@ -1,16 +1,18 @@
 # élan first playable
 
-Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. The public preview lives at `index.html`. Both images below are screenshots from the first build.
+Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. The public preview lives at `index.html`. The images below show the current game.
 
-## First build scope
+## Current playable scope
 
 Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
+
+The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Pet the orange cat for a heart once per day.
 
 Classic and gel use the same five-nail brush. Accent stamps appear automatically. Buying the second station adds a desk to the same interior. A technician can serve direct requests from the lookbook. The starter furniture qualifies during Opening Day weeks. Changing the lamp or décor breaks the matching set. Other complete furniture sets, room geometry expansion, freehand art, magnetic polish, staff specializations and touch controls remain planned.
 
 ## On the salon floor
 
-![Greeting Linh beside the entrance, with the nail station and register visible](../landing/images/opening-floor.webp)
+![Greeting Lily beside the entrance, with the nail station and register visible](../landing/images/opening-floor.webp)
 
 Keep the full playable view inside a present-day Vietnamese salon. Guests arrive just inside the door. Leave the exterior out of the camera view. Dress the artist in a practical apron and guests in everyday clothes. Keep the models softly stylized, with matte materials, simple silhouettes and natural proportions. Use plain charcoal controls, clear white sans-serif labels and a single marker for the player. Carry the sage task lamp and dusty rose towel into the close-up.
 
@@ -18,11 +20,13 @@ Start with an orthographic camera approximately 55° above the floor. Cut away t
 
 WASD moves relative to the screen. Normalize diagonal speed. Highlight the nearest usable target under the cursor, show the action on hover, and require a clear path within about 1.5 metres to act. Clicking from too far away shows where to stand. Let the player walk away from a consultation and resume it. Keep cash, time, reputation and the next pending task visible. Add touch movement and tap controls in a later mobile pass.
 
-1. **Welcome.** Linh enters. Approach and click her to greet her. She takes the next open station. Reserve the seat before she starts moving. Other arrivals wait on the bench in arrival order until a station opens. Show waiting patience, pause it for seated guests and never time out an unpaid bill. Keep the first guest patient for the tutorial.
+1. **Welcome.** Lily enters. Approach and click her to greet her. She takes the next open station. Reserve the seat before she starts moving. Other arrivals wait on the bench in arrival order until a station opens. Show waiting patience, pause it for seated guests and never time out an unpaid bill. Keep the first guest patient for the tutorial.
 2. **Consult.** Walk to the occupied desk and click the guest. Reveal either a direct request or three [recommendations](gameplay.md#consultations). Show the requested design, its price, the potential tip and any bonus. Confirm before starting. Keep the confirmed order fixed.
 3. **Work.** Transition to the close-up below. Finishing records the quality, freezes the bill and offers to save the design. A lookbook entry helps choose a design and later trains staff. The owner still paints each manual order.
 4. **Check out.** The guest stands, frees the seat and walks to the till. A new guest can take the station. Queue bills in order of arrival at the till. Approach the register, click it and confirm the front guest’s itemized bill. Collect coins, reputation and feedback exactly once. The guest leaves with a short, specific comment.
-5. **Close.** Stop accepting new guests at closing time. Finish everyone already welcomed, including unpaid checkouts. Show the [closing report and tomorrow’s forecast](gameplay.md#closing-the-salon). Reinvest in furniture, tools, another room or training.
+5. **Close.** Stop arrivals at 17:00 or close early from the menu. Once all welcomed guests have checked out, show the [closing report and tomorrow's forecast](gameplay.md#closing-the-salon). Choose **Stay in salon** to clean and decorate without a timer. Use **Day report** to open the next day.
+
+![After hours with two sets of footprints, a wilted plant and the cat](../landing/images/after-hours.webp)
 
 ## At the desk
 

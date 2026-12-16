@@ -161,7 +161,7 @@ h1 em { color: #efd3a8; font-weight: 330; }
 .purr:not(:empty) { background: var(--paper); color: var(--ink); padding: 6px 14px; border-radius: 3px; pointer-events: none; }
 
 .gameplay { padding-block: clamp(56px, 6vw, 96px); }
-.views { display: flex; gap: 24px; margin: 0 0 22px; }
+.views { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0 0 22px; }
 .views button { padding: 9px 0; border-bottom: 2px solid transparent; font-weight: 740; }
 .views button[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
 .gameplay figure { margin: 0; }
@@ -334,7 +334,7 @@ footer .brand { font-size: 35px; }
 }
 @media (max-width: 920px) {
   .day, .studio, .consultation { grid-template-columns: 1fr; gap: 42px; max-width: 630px; }
-  .views { gap: 18px; font-size: 15px; }
+  .views { gap: 2px 16px; font-size: 15px; }
   figcaption { display: block; margin-top: 18px; }
   figcaption strong { display: block; margin-bottom: 9px; }
   .choices label { padding: 10px; }

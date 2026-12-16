@@ -1,9 +1,10 @@
 import { balance, people, polish, recommendations, season, services, shop } from '../content/salon.ts'
-import type { Guest, Item, SalonGame, State } from './api.ts'
+import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
 
 export { shop }
+const spots = [0, 1, 2]
 
 export class Salon implements SalonGame {
   state: State
@@ -25,6 +26,7 @@ export class Salon implements SalonGame {
     const now = this.now()
     return {
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
+      dry: false, petted: false, dirt: [], cleanliness: 100,
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
     }
@@ -183,6 +185,25 @@ export class Salon implements SalonGame {
     return this.state.guests.some(g => g.location === 'station' && g.order && !g.staff)
   }
 
+  care(target: CareTarget) {
+    const s = this.state
+    if (this.painting()) return false
+    if (target === 'plant') {
+      if (!s.dry) return false
+      s.dry = false
+    } else if (target === 'cat') {
+      if (s.petted) return false
+      s.petted = true
+    } else {
+      const index = s.dirt.findIndex(spot => target === 'dirt' + spot)
+      if (index < 0) return false
+      s.dirt.splice(index, 1)
+    }
+    this.forecast()
+    this.save()
+    return true
+  }
+
   tick(seconds: number) {
     const s = this.state
     this.calendar()
@@ -190,6 +211,7 @@ export class Salon implements SalonGame {
       s.guests.some(g => g.location === 'entrance' && g.patience < 0)) return
     // Split long frames at arrivals so brand-new guests only age after entering.
     const previousCount = s.arrived + s.missed
+    let crossedNoon = false
     while (seconds > 0 && s.phase !== 'closed') {
       const staff = s.guests.find(g => g.staff && g.location === 'station')
       if (s.phase === 'closing' && !staff) break
@@ -198,7 +220,13 @@ export class Salon implements SalonGame {
       seconds -= dt
       this.autosave += dt
       if (s.phase === 'open') {
+        const beforeNoon = s.elapsed < balance.noon
         s.elapsed += dt
+        if (beforeNoon && s.elapsed >= balance.noon) {
+          crossedNoon = true
+          s.dry = true
+          this.forecast()
+        }
         s.guests = s.guests.filter(g => {
           if (g.location !== 'wait' && g.location !== 'entrance') return true
           g.patience -= dt
@@ -213,9 +241,8 @@ export class Salon implements SalonGame {
         staff.remaining -= dt
         if (staff.remaining <= 0) this.complete(staff, balance.staffQuality)
       }
-      this.checkClosed()
     }
-    if (this.autosave >= 1 || previousCount !== s.arrived + s.missed) this.save()
+    if (crossedNoon || this.autosave >= 1 || previousCount !== s.arrived + s.missed) this.save()
   }
 
   closeEarly() {
@@ -231,7 +258,7 @@ export class Salon implements SalonGame {
 
   private checkClosed() {
     const s = this.state
-    if (!s.guests.length && (s.phase === 'closing' || s.arrived === s.expected)) s.phase = 'closed'
+    if (!s.guests.length && s.phase === 'closing') s.phase = 'closed'
   }
 
   private forecast() {
@@ -239,7 +266,9 @@ export class Salon implements SalonGame {
     const average = s.receipts.length ? s.receipts.reduce((total, b) => total + b.stars, 0) / s.receipts.length : 3
     const baseline = s.owned.includes('tech') && s.owned.includes('desk') ? 6 : 4
     const display = s.display === null ? 0 : s.display === s.season ? 1 : -1
-    s.forecast = Math.min(baseline + 3, Math.max(2, baseline + Math.round(average) - 3 + display))
+    s.cleanliness = 100 - 15 * s.dirt.length - (s.dry ? 25 : 0)
+    const penalty = s.cleanliness < 80 ? 1 : 0
+    s.forecast = Math.min(baseline + 3, Math.max(2, baseline + Math.round(average) - 3 + display - penalty))
   }
 
   nextDay() {
@@ -248,7 +277,7 @@ export class Salon implements SalonGame {
     this.calendar()
     this.forecast()
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast, arrived: 0,
-      missed: 0, receipts: [], spent: 0, trend: collection(this.now()) })
+      missed: 0, receipts: [], spent: 0, petted: false, trend: collection(this.now()) })
     this.forecast()
     this.arrive()
     this.save()
@@ -278,6 +307,10 @@ export class Salon implements SalonGame {
     s.till.shift()
     s.guests = s.guests.filter(g => g !== guest)
     s.receipts.push(guest.bill)
+    if (s.receipts.length % 2 === 1) {
+      const spot = spots.find(index => !s.dirt.includes(index))
+      if (spot !== undefined) s.dirt.push(spot)
+    }
     s.history[guest.name] = [guest.bill, ...(s.history[guest.name] ?? [])].slice(0, 4)
     s.cash += guest.bill.total
     s.reputation += guest.bill.reputation

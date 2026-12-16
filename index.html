@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>élan · A nail salon management game</title>
-  <meta name="description" content="Explore élan, a nail salon management game set in Vietnam. Preview the 3D salon, recommend a set to Linh and see how her review changes tomorrow’s bookings.">
+  <meta name="description" content="Explore élan, a nail salon management game set in Vietnam. Preview the 3D salon, recommend a set to Lily and see how her review changes tomorrow’s bookings.">
   <meta name="theme-color" content="#29271f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23b49067'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4ead6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./landing/style.css">
@@ -68,22 +68,29 @@
 
     <section class="wrap gameplay" id="game" aria-labelledby="play-title">
       <div class="eyebrow">First playable · Keyboard and mouse</div>
-      <h2 id="play-title">A morning with <em>Linh</em></h2>
+      <h2 id="play-title">A day at <em>élan</em></h2>
       <div class="views" role="group" aria-label="Gameplay screenshots">
         <button type="button" aria-pressed="true" aria-controls="floor">Salon floor</button>
         <button type="button" aria-pressed="false" aria-controls="bench">Manicure close-up</button>
+        <button type="button" aria-pressed="false" aria-controls="evening">After hours</button>
       </div>
       <figure id="floor">
         <a href="./landing/images/opening-floor.webp" aria-label="Open full-size salon screenshot">
-          <img src="./landing/images/opening-floor.webp" width="1280" height="720" alt="Linh waits just inside the salon. The manicure station is ahead and the register is on the right.">
+          <img src="./landing/images/opening-floor.webp" width="1280" height="720" alt="Lily waits just inside the salon. The manicure station is ahead and the register is on the right.">
         </a>
-        <figcaption><strong>Welcome Linh</strong><span>Walk over with <kbd>WASD</kbd> and click to greet her. She’ll take an open seat. Walk to her desk and click again to hear what she’d like.</span></figcaption>
+        <figcaption><strong>Welcome Lily</strong><span>Walk over with <kbd>WASD</kbd> and click to greet her. She’ll take an open seat. Walk to her desk and click again to hear what she’d like.</span></figcaption>
       </figure>
       <figure id="bench" hidden>
         <a href="./landing/images/polish-play.webp" aria-label="Open full-size manicure screenshot">
-          <img src="./landing/images/polish-play.webp" width="1280" height="720" alt="Two rose pink nails finished, with three nails left to paint for Linh.">
+          <img src="./landing/images/polish-play.webp" width="1280" height="720" alt="Two rose pink nails finished, with three nails left to paint for Lily.">
         </a>
-        <figcaption><strong>Paint her set</strong>Drag from base to tip on all five nails. Undo a stroke or clean one nail, then finish the set and meet Linh at the register. Drawing and magnetic polish are planned for later.</figcaption>
+        <figcaption><strong>Paint her set</strong>Drag from base to tip on all five nails. Undo a stroke or clean one nail, then finish the set and meet Lily at the register. Drawing and magnetic polish are planned for later.</figcaption>
+      </figure>
+      <figure id="evening" hidden>
+        <a href="./landing/images/after-hours.webp" aria-label="Open full-size after-hours screenshot">
+          <img src="./landing/images/after-hours.webp" width="1280" height="720" alt="The salon at 17:00 with footprints to sweep, a thirsty plant and a sleeping ginger cat.">
+        </a>
+        <figcaption><strong>Stay a little longer</strong>The doors close at 17:00. Sweep the floor, water the plant and pet the cat. Check your income and reviews, try a new display and open tomorrow when you’re ready.</figcaption>
       </figure>
     </section>
 
@@ -92,7 +99,7 @@
         <div>
           <div class="eyebrow">Try a recommendation</div>
           <h2 id="guest-title">“What would <em>you</em> pick?”</h2>
-          <p>Some guests know their shade. Today Linh wants your advice. She likes cats, quiet afternoons and sweet treats. Pick a set for her December visit.</p>
+          <p>Some guests know their shade. Today Lily wants your advice. She likes cats, quiet afternoons and sweet treats. Pick a set for her December visit.</p>
           <fieldset class="choices">
             <legend>Design and price before tips</legend>
             <label><input type="radio" name="offer" value="favorite" checked><span>Milk Tea<small>Favorite · Caramel nude</small></span><b>20 coins</b></label>
@@ -110,12 +117,19 @@
             <option value="1">Christmas lights</option>
             <option value="-1">Halloween pumpkins</option>
           </select>
+          <label for="condition">Cleanliness</label>
+          <select id="condition">
+            <option value="100">100% · Clean and watered</option>
+            <option value="85">85% · One muddy spot</option>
+            <option value="75">75% · Dry plant</option>
+            <option value="45">45% · Dry plant and two spots</option>
+          </select>
           <div aria-live="polite">
             <h3 id="rating"></h3>
             <p id="response"></p>
             <div class="forecast">Tomorrow’s guests <b id="visitors"></b></div>
           </div>
-          <small>One review, four expected guests before adjustments. In the game, the whole day’s reviews count.</small>
+          <small>This example starts with four guests. Below 80% cleanliness, you lose one booking. Tidy up before opening to win it back.</small>
         </div>
       </div>
     </section>
@@ -129,7 +143,7 @@
       <div class="levels">
         <details open>
           <summary><span>Level 1</span>Welcome your first guest</summary>
-          <p>Handle each appointment from the door to the register. A careful rose pink manicure for Linh can earn 20 coins plus a 5-coin tip before bonuses. Save her set so you remember it next time.</p>
+          <p>Handle each appointment from the door to the register. A careful rose pink manicure for Lily can earn 20 coins plus a 5-coin tip before bonuses. Save her set so you remember it next time.</p>
         </details>
         <details>
           <summary><span>Levels 2–3</span>Find your style</summary>
@@ -210,15 +224,22 @@
       <article>
         <time datetime="2026-12-16">December 16, 2026</time>
         <div>
+          <h3>A little care before tomorrow</h3>
+          <p><a href="./game.html">Open at 09:00</a> with Lily, Mia and Annie. Between visits, sweep muddy footprints, water the plant or give the cat a pat. After 17:00, see your income, guests served and average rating. Stay to clean and decorate until you choose to open again.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-16">December 16, 2026</time>
+        <div>
           <h3>Your first shift is ready</h3>
-          <p><a href="./game.html">Play élan on desktop</a> with a keyboard and mouse. Welcome Linh, paint her nails, collect her payment and see who comes in next. Your reviews and seasonal display help decide tomorrow’s bookings. Progress saves in this browser.</p>
+          <p><a href="./game.html">Play élan on desktop</a> with a keyboard and mouse. Welcome Lily, paint her nails, collect her payment and see who comes in next. Your reviews and seasonal display help decide tomorrow’s bookings. Progress saves in this browser.</p>
         </div>
       </article>
       <article>
         <time datetime="2026-12-16">December 16, 2026</time>
         <div>
           <h3>From the front door to the register</h3>
-          <p>Explore the <a href="#game">overhead salon and manicure concepts</a>, then <a href="#guests">recommend a set to Linh</a>. Try changing your technique or swapping Christmas lights for pumpkins to see how tomorrow’s guest count changes.</p>
+          <p>Explore the <a href="#game">overhead salon and manicure concepts</a>, then <a href="#guests">recommend a set to Lily</a>. Try changing your technique or swapping Christmas lights for pumpkins to see how tomorrow’s guest count changes.</p>
         </div>
       </article>
       <article>
@@ -232,7 +253,7 @@
         <time datetime="2026-12-16">December 16, 2026</time>
         <div>
           <h3>Meet our first guests</h3>
-          <p>Linh likes rose pink, Mai asks for peach, and An loves lavender. We’re testing their first appointments, from choosing a color to earning a tip. While the game is in development, you can try all 24 designs in the <a href="#lookbook">lookbook preview</a>.</p>
+          <p>Lily likes rose pink, Mia asks for peach, and Annie loves lavender. We’re testing their first appointments, from choosing a color to earning a tip. While the game is in development, you can try all 24 designs in the <a href="#lookbook">lookbook preview</a>.</p>
         </div>
       </article>
     </section>
@@ -340,9 +361,10 @@
       const score = Math.round((55 * success + 45 * offer.fit) / 100)
       const stars = 1 + [40, 60, 75, 90].filter(threshold => score >= threshold).length
       const seasonalDecor = Number(document.querySelector('#holiday').value)
-      const tomorrow = Math.max(2, 4 + stars - 3 + seasonalDecor)
+      const cleanliness = Number(document.querySelector('#condition').value)
+      const tomorrow = Math.max(2, 4 + stars - 3 + seasonalDecor - (cleanliness < 80 ? 1 : 0))
       document.querySelector('#accuracy').textContent = success + '%'
-      document.querySelector('#rating').textContent = 'Linh’s review · ' + stars + '/5'
+      document.querySelector('#rating').textContent = 'Lily’s review · ' + stars + '/5'
       const comment = success < 65 ? 'Could we touch up those uneven edges? ' : ''
       document.querySelector('#response').textContent = '“' + comment + offer.comment + '”'
       document.querySelector('#visitors').textContent = tomorrow + ' guests'

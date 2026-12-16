@@ -39,6 +39,7 @@ function stem(parent: T.Object3D, from: T.Vector3, to: T.Vector3, radius: number
   const mid = from.clone().lerp(to, .5)
   const pole = cylinder(parent, mid.x, mid.y, mid.z, radius, radius, delta.length(), value)
   pole.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize())
+  return pole
 }
 export function group(parent: T.Object3D, x: number, y: number, z: number) {
   const object = new T.Group()
@@ -52,14 +53,35 @@ export function plant(parent: T.Object3D, x: number, y: number, z: number, size:
   cylinder(model, 0, .22, 0, .25, .19, .44, pot)
   cylinder(model, 0, .42, 0, .255, .248, .055, pot)
   cylinder(model, 0, .447, 0, .226, .226, .02, 0x544138)
+  const soil = new T.Vector3(0, .45, 0)
   const leafColors = [0x637649, 0x88945a, 0x899c64, 0x516946]
+  const dryColors = [0xaa843e, 0xc19a50, 0xb59150, 0x926538]
+  const shoots: {
+    stalk: ReturnType<typeof stem>; leaf: ReturnType<typeof oval>
+    tip: T.Vector3; wilt: T.Vector3; angle: number; index: number
+  }[] = []
   for (let i = 0; i < 8; i++) {
     const angle = i * 2.4
     const offset = .25 + (i % 3) * .08
     const tip = new T.Vector3(Math.cos(angle) * offset, .74 + (i % 5) * .14, Math.sin(angle) * offset)
-    stem(model, new T.Vector3(0, .45, 0), tip, .013, 0x657449)
+    const stalk = stem(model, soil, tip, .013, 0x657449)
     const leaf = oval(model, tip.x, tip.y, tip.z, .11, .23, .035, leafColors[i % 4])
     leaf.rotation.set(.48, -angle, -.65)
+    const wilt = new T.Vector3(Math.cos(angle) * (offset + .18), .62 + (i % 5) * .085, Math.sin(angle) * (offset + .18))
+    shoots.push({ stalk, leaf, tip, wilt, angle, index: i % 4 })
+  }
+  return (dry: boolean) => {
+    for (const { stalk, leaf, tip, wilt, angle, index } of shoots) {
+      const end = dry ? wilt : tip
+      const direction = end.clone().sub(soil)
+      stalk.position.copy(soil).lerp(end, .5)
+      stalk.scale.y = direction.length() / tip.distanceTo(soil)
+      stalk.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), direction.normalize())
+      stalk.material = finish(dry ? 0x9b703e : 0x657449)
+      leaf.position.copy(end)
+      leaf.rotation.set(.48, -angle, dry ? -1.97 : -.65)
+      leaf.material = finish((dry ? dryColors : leafColors)[index])
+    }
   }
 }
 function polish(parent: T.Object3D, x: number, y: number, z: number, color: number) {
@@ -163,13 +185,19 @@ export function cat(parent: T.Object3D, x: number, z: number) {
   const base = group(parent, x, 0, z)
   oval(base, 0, .115, 0, .49, .13, .35, 0x939074)
   oval(base, .04, .29, -.01, .33, .16, .23, 0xc48a58)
-  oval(base, -.20, .29, .08, .17, .125, .15, 0xd09c6c)
-  oval(base, -.20, .255, .18, .108, .062, .075, ivory)
-  oval(base, .11, .24, .18, .22, .058, .065, 0xa97148)
+  const head = group(base, -.20, .29, .08)
+  oval(head, 0, 0, 0, .17, .125, .15, 0xd09c6c)
+  oval(head, 0, -.035, .10, .108, .062, .075, ivory)
+  const tail = oval(base, .11, .24, .18, .22, .058, .065, 0xa97148)
   for (const dx of [-.115, .115]) {
-    const ear = mesh(base, shape('cat ear', () => new T.ConeGeometry(.066, .14, 8)), 0xc48a58, -.20 + dx, .398, .073)
+    const ear = mesh(head, shape('cat ear', () => new T.ConeGeometry(.066, .14, 8)), 0xc48a58, dx, .108, -.007)
     ear.rotation.z = dx * -3
-    oval(base, -.20 + dx * .65, .305, .212, .027, .01, .008, iron)
+    oval(head, dx * .65, .015, .132, .027, .01, .008, iron)
+  }
+  return (petted: boolean) => {
+    head.position.y = petted ? .36 : .29
+    head.rotation.set(petted ? -.23 : 0, petted ? .20 : 0, petted ? -.22 : 0)
+    tail.rotation.z = petted ? .22 : 0
   }
 }
 export function flowers(parent: T.Object3D, x: number, y: number, z: number) {

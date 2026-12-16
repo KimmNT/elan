@@ -4,7 +4,7 @@ These are first playtest values. The [landing page](../index.html) previews the 
 
 ## Opening shift
 
-Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD to walk and click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Linh’s rose pink, Mai’s peach and An’s lavender. Offer to save each set to the lookbook. Repeat a saved request soon after the first hire so the player can see how delegation works.
+Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD to walk and click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Lily’s rose pink, Mia’s peach and Annie’s lavender. Offer to save each set to the lookbook. Repeat a saved request soon after the first hire so the player can see how delegation works.
 
 ## Unlocks
 

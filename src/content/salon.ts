@@ -5,7 +5,7 @@ export const services = {
   gel: { base: 35, tip: 10, reputation: 2, seconds: 12 }
 }
 export const balance = {
-  startingCash: 30, duration: 120, patience: 65, speed: 0.625, staffQuality: 90,
+  startingCash: 30, duration: 120, noon: 45, patience: 65, speed: 0.625, staffQuality: 90,
   thresholds: [0, 3, 5, 8, 12, 20, 35]
 }
 export const shop: ShopItem[] = [
@@ -17,15 +17,15 @@ export const shop: ShopItem[] = [
 ]
 
 export const people = [
-  { name: 'Linh', favorites: ['Cats', 'Quiet afternoons', 'Sweet treats'] },
-  { name: 'Mai', favorites: ['Flowers', 'Quiet afternoons', 'Sweet treats'] },
-  { name: 'An', favorites: ['Hearts', 'Quiet afternoons', 'Sweet treats'] },
-  { name: 'Lan', favorites: ['Cats', 'Fresh herbs', 'Rain'] },
-  { name: 'Vy', favorites: ['Flowers', 'Fresh herbs', 'Rain'] },
-  { name: 'Thảo', favorites: ['Hearts', 'Fresh herbs', 'Rain'] },
-  { name: 'Hà', favorites: ['Cats', 'Quiet afternoons', 'Sweet treats'] },
-  { name: 'Chi', favorites: ['Flowers', 'Fresh herbs', 'Rain'] },
-  { name: 'Ngọc', favorites: ['Hearts', 'Quiet afternoons', 'Sweet treats'] }
+  { name: 'Lily', favorites: ['Cats', 'Quiet afternoons', 'Sweet treats'] },
+  { name: 'Mia', favorites: ['Flowers', 'Quiet afternoons', 'Sweet treats'] },
+  { name: 'Annie', favorites: ['Hearts', 'Quiet afternoons', 'Sweet treats'] },
+  { name: 'Lucy', favorites: ['Cats', 'Fresh herbs', 'Rain'] },
+  { name: 'Violet', favorites: ['Flowers', 'Fresh herbs', 'Rain'] },
+  { name: 'Grace', favorites: ['Hearts', 'Fresh herbs', 'Rain'] },
+  { name: 'Hannah', favorites: ['Cats', 'Quiet afternoons', 'Sweet treats'] },
+  { name: 'Chloe', favorites: ['Flowers', 'Fresh herbs', 'Rain'] },
+  { name: 'Nora', favorites: ['Hearts', 'Quiet afternoons', 'Sweet treats'] }
 ]
 
 export const colors = [

@@ -4,11 +4,11 @@ The [first playable](first-playable.md) follows one guest from the salon entranc
 
 ## Consultations
 
-Give each guest a persistent name, three favorite tags and a short visit history. Show the tags during consultation. Linh likes cats, quiet afternoons and sweet treats. She can still order plain rose pink. Always honor an explicit request over guessed preferences.
+Give each guest a persistent name, three favorite tags and a short visit history. Show the tags during consultation. Lily likes cats, quiet afternoons and sweet treats. She can still order plain rose pink. Always honor an explicit request over guessed preferences.
 
 Start with a guided direct order. Once the three choices are available, alternate direct requests and advice, aiming for about one consultation in three asking for advice. Keep the same choices if the player leaves the desk or reloads. Provide all three prices up front. Require the player to select one and confirm it with the guest.
 
-| Offer | Selection rule | Linh’s December example | Price |
+| Offer | Selection rule | Lily’s December example | Price |
 | --- | --- | --- | ---: |
 | Favorite | Use at least two liked tags and a familiar finish | Milk Tea, a calm caramel nude inspired by dessert | 20 |
 | Wild card | Draw a distinct mid-price set from the unlocked catalog | Neon Pop, electric glitter with no matching tags | 30 |
@@ -49,21 +49,36 @@ Three systems affect different decisions.
 
 Use the current UTC calendar for weekly and seasonal changes. Snapshot the active premiums at service confirmation. Show tomorrow’s event at closing so a player can replace expired decorations before opening.
 
+## Salon care
+
+Click the cleanliness meter to see the checklist. Move within reach of a task and click its label or the object itself. These actions are available before and after closing. The clock advances only during open floor play, including skipped waits.
+
+| Event | Effect | Recovery |
+| --- | --- | --- |
+| First, third and subsequent odd-numbered payments each day | A muddy patch appears at the first free spot, up to three. Each costs 15 cleanliness points. | Sweep a patch to restore 15. |
+| Clock reaches noon | The tall plant wilts once and costs 25 points while dry. | Water it to restore 25. |
+| Pet the cat | The cat shows a heart once per day. | Optional, with no cleanliness effect. |
+
+Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next day. A healthy plant and a spotless floor always restore 100. Cleaning changes the booking forecast immediately. Completed guest ratings and payments stay fixed.
+
 ## Closing the salon
 
-At closing, list completed orders, tips, seasonal premiums, room bonuses, spending, net change, guest comments, missed guests, staff performance and progress toward the next level. Let players inspect the effect of changing their display before confirming tomorrow’s bookings.
+Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills before opening the report. After hours the clock stays stopped until the player explicitly opens the next day.
+
+Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, spending, net change, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor and see the forecast change as they clean or decorate.
 
 1. Start with four guests for one room. Add two per extra staffed room. Reputation unlocks the ability to open more rooms and attracts more complex requests. Reserve VIP and returning appointments within the forecast.
 2. Average the day’s checked-out guest reviews, round to the nearest whole star with halves up and subtract three. This gives a change of −2 to +2 guests. With no reviews, use zero change.
 3. Add one guest for a current seasonal display, zero for everyday décor, or subtract one for an expired event display. For example, Halloween pumpkins in December cost one guest. Apply this once per salon.
-4. Add the changes to the baseline and clamp the result between two guests and three above baseline. Spread arrivals over the next shift. Recalculate from baseline each day so a rough shift is recoverable.
+4. Subtract one guest if cleanliness is below 80%. Remove that penalty if the player tidies up before opening.
+5. Add the changes to the baseline and clamp the result between two guests and three above baseline. Spread arrivals over the next shift. Recalculate from baseline each day so a rough shift is recoverable.
 
-For a one-room salon with only Linh’s review, a five-star Milk Tea visit and Christmas lights bring seven guests. Two-star Neon Pop and Halloween pumpkins bring two. Keep a quiet shift playable by offering practice, decorating and early closing.
+For a one-room salon with only Lily’s review, a five-star Milk Tea visit and Christmas lights bring seven guests. Two-star Neon Pop and Halloween pumpkins bring two. Keep a quiet shift playable by offering practice, decorating and early closing.
 
 ## Regulars, staff and new business
 
 - **Loyalty.** After two happy visits, a guest becomes a regular. Remember their last design and preferred artist. After four happy visits they may request an occasion booking. Show one short personal detail on return.
-- **VIP appointments.** From level 5, reserve a time and desk for an occasion such as Linh’s wedding. A preview of the brief lets players prepare supplies. Four or five stars earn a 25-coin bonus and a keepsake pattern. Let players decline without penalty.
+- **VIP appointments.** From level 5, reserve a time and desk for an occasion such as Lily’s wedding. A preview of the brief lets players prepare supplies. Four or five stars earn a 25-coin bonus and a keepsake pattern. Let players decline without penalty.
 - **Specialists.** Give each technician one specialty. Speed shortens staff timers by 15%. Fine detail adds 10 technique points up to 100. Guest care adds 15 seconds of waiting patience to guests they welcome. Keep learned designs and assignments visible in the staff roster.
 - **Supplier deliveries.** Every third in-game morning, offer three optional items from rare shades, alternate tools and limited furniture. Show price and next delivery. Keep basic supplies free and only generate orders the salon can perform.
 - **Offline earnings.** From manager mode, trained staff at equipped stations earn 10 coins per staffed station per full hour away, capped at four hours. Show a single itemized claim on return. Store the claim and new time together, ignore negative elapsed time and preserve partial hours below the cap. Offline credits produce no reviews, VIP rewards or simulated missed customers.

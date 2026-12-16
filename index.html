@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>élan · A cozy nail salon game</title>
+  <meta name="description" content="Step inside élan, a cozy nail salon management game set in Vietnam. Try a nail design in the lookbook and follow the game's development.">
+  <meta name="theme-color" content="#fff8ed">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23e87781'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffdf8a'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./landing/style.css">
+</head>
+<body id="home">
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="élan home">élan<span class="flower" aria-hidden="true"></span></a>
+      <nav aria-label="Main" id="navigation">
+        <a href="#home" aria-current="location">Home</a>
+        <a href="#game">The game</a>
+        <a href="#lookbook">Lookbook</a>
+        <a href="#updates">Updates</a>
+      </nav>
+      <button class="sound" type="button" aria-pressed="false" aria-label="Salon music">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-5v16l-5-5H3z"/>
+          <path class="muted" d="m17 10 5 5m0-5-5 5"/>
+          <path class="playing" d="M16 8q3 4 0 8m3-11q6 7 0 14"/>
+        </svg>
+        <span>Sound off</span>
+      </button>
+      <button class="menu" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="navigation">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <div class="scene">
+        <img src="./landing/images/salon.webp" width="1536" height="1024" fetchpriority="high" alt="A sunny manicure desk by a flower-filled street in Vietnam. An orange cat naps beside the shelves of polish.">
+        <button class="pet" type="button" aria-label="Pet the sleeping cat">
+          <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M12 21C10 19 2 14 2 8a5.4 5.4 0 0 1 10-3 5.4 5.4 0 0 1 10 3c0 6-8 11-10 13Z"/></svg>
+        </button>
+        <span role="status" class="purr"></span>
+      </div>
+      <div class="wrap intro">
+        <div class="eyebrow"><span class="flower" aria-hidden="true"></span>A cozy nail salon game</div>
+        <h1 id="headline">A little salon,<br><em>a lot of heart.</em>
+          <svg class="heart" viewBox="0 0 66 68" aria-hidden="true">
+            <path d="M18 59C15 48-2 13 10 8c9-5 15 12 16 23C36 9 57 3 59 16c2 14-26 31-41 43Z"/>
+          </svg>
+        </h1>
+        <p>Paint tiny masterpieces, meet your neighbors, and grow your own nail salon on a sunny street in Vietnam.</p>
+        <div class="actions">
+          <a class="cta" href="#game">Explore the game
+            <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+          </a>
+          <a class="status" href="#updates"><span></span>In development</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap day" id="game" aria-labelledby="day-title">
+      <h2 id="day-title" class="ornament">A day at <em>élan</em></h2>
+      <div class="features">
+        <article>
+          <div class="illustration polish"></div>
+          <h3>Paint a little joy</h3>
+          <p>Pick a polish your guest loves, then make it yours with a daisy, a heart, or a dusting of glitter.</p>
+        </article>
+        <article>
+          <div class="illustration book"></div>
+          <h3>Fill your lookbook</h3>
+          <p>Save a favorite set for the next guest who asks for it. Your technicians can use your designs, too.</p>
+        </article>
+        <article>
+          <div class="illustration shop"></div>
+          <h3>Grow your salon</h3>
+          <p>Turn your tips into a second desk, hire a helping hand, and give the salon your own style.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="lookbook" aria-labelledby="look-title">
+      <div class="wrap studio">
+        <div>
+          <div class="eyebrow"><span class="flower" aria-hidden="true"></span>Lookbook preview</div>
+          <h2 id="look-title">Try a <em>nail design</em></h2>
+          <form>
+            <fieldset class="colors">
+              <legend>Polish</legend>
+              <label style="--paint:#e96f91"><input type="radio" name="polish" value="Rose pink" checked><span>Rose pink</span></label>
+              <label style="--paint:#ffab78"><input type="radio" name="polish" value="Peach"><span>Peach</span></label>
+              <label style="--paint:#ab90dc"><input type="radio" name="polish" value="Lavender"><span>Lavender</span></label>
+              <label style="--paint:#69baa4"><input type="radio" name="polish" value="Jade"><span>Jade</span></label>
+              <label style="--paint:#c83650"><input type="radio" name="polish" value="Cherry"><span>Cherry</span></label>
+              <label style="--paint:#82bced"><input type="radio" name="polish" value="Sky blue"><span>Sky blue</span></label>
+            </fieldset>
+            <fieldset class="accents">
+              <legend>Accent</legend>
+              <label><input type="radio" name="accent" value="Plain">Plain</label>
+              <label><input type="radio" name="accent" value="Glitter">Glitter</label>
+              <label><input type="radio" name="accent" value="Daisy" checked>Daisy</label>
+              <label><input type="radio" name="accent" value="Hearts">Hearts</label>
+            </fieldset>
+          </form>
+        </div>
+        <div class="sample">
+          <div class="nails" data-accent="Daisy" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <output aria-live="polite">Rose pink · Daisy</output>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap news" id="updates" aria-labelledby="news-title">
+      <h2 class="ornament" id="news-title">Salon updates</h2>
+      <article>
+        <div class="portraits" role="img" aria-label="Concept portraits of Linh, Mai, and An"><i></i><i></i><i></i></div>
+        <div>
+          <time datetime="2026-12-16">December 16, 2026</time>
+          <h3>Meet our first guests</h3>
+          <p>Linh likes rose pink, Mai asks for peach, and An loves lavender. We’re testing their first appointments, from choosing a color to earning a tip. While the game is in development, you can try all 24 designs in the <a href="#lookbook">lookbook preview</a>.</p>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#home" aria-label="élan home">élan<span class="flower" aria-hidden="true"></span></a>
+      <a href="#home">Back to top ↑</a>
+    </div>
+  </footer>
+  <script>
+    const menu = document.querySelector('.menu')
+    const navigation = document.querySelector('nav')
+    const links = [...navigation.querySelectorAll('a')]
+    function setMenu(open) {
+      menu.setAttribute('aria-expanded', open)
+      navigation.classList.toggle('open', open)
+    }
+    menu.addEventListener('click', () => setMenu(!navigation.classList.contains('open')))
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) setMenu(false)
+    })
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && navigation.classList.contains('open')) {
+        setMenu(false)
+        menu.focus()
+      }
+    })
+    function updateNavigation() {
+      const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2
+      const active = atBottom ? links.at(-1) : links.findLast(link =>
+        document.querySelector(link.hash).getBoundingClientRect().top <= innerHeight * 0.35
+      )
+      for (const link of links) {
+        if (link === active) link.setAttribute('aria-current', 'location')
+        else link.removeAttribute('aria-current')
+      }
+    }
+    window.addEventListener('scroll', updateNavigation, { passive: true })
+    updateNavigation()
+
+    const form = document.querySelector('form')
+    const nails = document.querySelector('.nails')
+    function preview() {
+      const polish = form.querySelector('[name=polish]:checked')
+      const accent = form.elements.accent.value
+      nails.style.setProperty('--paint', polish.parentElement.style.getPropertyValue('--paint'))
+      nails.dataset.accent = accent
+      document.querySelector('output').textContent = polish.value + ' · ' + accent
+    }
+    form.addEventListener('change', preview)
+    window.addEventListener('pageshow', preview)
+
+    const pet = document.querySelector('.pet')
+    const purr = document.querySelector('.purr')
+    let timeout
+    pet.addEventListener('click', () => {
+      clearTimeout(timeout)
+      purr.textContent = 'Purrr… ♥'
+      timeout = setTimeout(() => { purr.textContent = '' }, 2100)
+    })
+
+    // A slow music-box phrase, scheduled one bar at a time.
+    const sound = document.querySelector('.sound')
+    sound.hidden = !window.AudioContext
+    const melody = [
+      [50, 57, 66, 69, 73, 69], [47, 54, 62, 66, 69, 66],
+      [43, 50, 59, 66, 71, 69], [45, 52, 61, 64, 69, 64]
+    ]
+    let audio
+    let bar = 0
+    let nextBar = 0
+    function playBar() {
+      if (audio.state !== 'running' || nextBar > audio.currentTime + 0.3) return
+      nextBar = Math.max(nextBar, audio.currentTime)
+      melody[bar].forEach((note, beat) => {
+        const start = nextBar + beat * 0.55
+        const tone = audio.createOscillator()
+        const volume = audio.createGain()
+        tone.frequency.value = 440 * 2 ** ((note - 69) / 12)
+        volume.gain.setValueAtTime(0, start)
+        volume.gain.linearRampToValueAtTime(0.065, start + 0.035)
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + 2.6)
+        tone.connect(volume).connect(audio.destination)
+        tone.start(start)
+        tone.stop(start + 2.7)
+      })
+      bar = (bar + 1) % melody.length
+      nextBar += 3.3
+    }
+    let musicTimer
+    sound.addEventListener('click', async () => {
+      audio ??= new AudioContext()
+      const enabled = sound.getAttribute('aria-pressed') !== 'true'
+      if (enabled) {
+        await audio.resume()
+        playBar()
+        musicTimer = setInterval(playBar, 200)
+      } else {
+        clearInterval(musicTimer)
+        await audio.suspend()
+      }
+      sound.setAttribute('aria-pressed', enabled)
+      sound.querySelector('span').textContent = enabled ? 'Sound on' : 'Sound off'
+    })
+  </script>
+</body>
+</html>

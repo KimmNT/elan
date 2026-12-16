@@ -8,7 +8,9 @@ Day one has three direct requests followed by a recommendation. A shift runs for
 
 The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Pet the orange cat for a heart once per day.
 
-Classic and gel use the same five-nail brush. Accent stamps appear automatically. Buying the second station adds a desk to the same interior. A technician can serve direct requests from the lookbook. The starter furniture qualifies during Opening Day weeks. Changing the lamp or décor breaks the matching set. Other complete furniture sets, room geometry expansion, freehand art, magnetic polish, staff specializations and touch controls remain planned.
+Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For detailed orders, select the shade and build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
+
+Buying the second station adds a desk to the same interior. A technician can serve direct requests from the lookbook. The starter furniture qualifies during Opening Day weeks. Equipping a different lamp or display breaks the matching set. Switch back for free. Other complete furniture sets, room geometry expansion, unrestricted freehand art, staff specializations and touch controls remain planned.
 
 ## On the salon floor
 

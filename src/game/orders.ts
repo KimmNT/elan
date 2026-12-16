@@ -8,7 +8,7 @@ export function collection(now: number) {
 
 export function quote(service: Service, design: Design, featured: boolean, season: string, kind: Offer['kind'] = 'Direct'): Offer {
   const { base, tip } = services[service]
-  const art = design.accent === 'Plain' ? 0 : design.accent === 'Glitter' ? 10 : 15
+  const art = design.id.startsWith('recipe-') ? 15 : design.accent === 'Plain' ? 0 : design.accent === 'Glitter' ? 10 : 15
   const seasonal = design.event === season ? 10 : 0
   return { kind, service, design, price: base + art + seasonal, tip, bonus: featured ? Math.floor((base + art) / 5) : 0,
     base, art, seasonal }

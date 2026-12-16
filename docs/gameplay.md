@@ -19,9 +19,9 @@ These are classic polish prices in coins, before tips and furniture bonuses. Cha
 ## Hands-on techniques
 
 - **Polish.** Drag from base to tip. Score each nail from 0 to 100 using 70% coverage, 20% clean edges and 10% stroke direction. Unpainted nails score zero. Average the five scores.
-- **Drawing.** Trace a small pattern on one accent nail. Compare the covered guide with marks outside its tolerance band. Show a faint guide and let players undo the last line.
-- **Cat-eye.** Move a magnet across wet polish to shift the reflective stripe, use the wheel or on-screen controls to rotate it, then click to set it. Compare the stripe’s position and angle with the requested example. Cat-eye is a magnetic finish. A cat motif is a separate design tag.
-- **Scoring.** For a detailed set, average polish and technique scores. Round once to get the success percentage. Offer a practice mode with wider guides and slower demonstrations. Keep manual service untimed.
+- **Details.** Pick the base shade, paint five nails and open Add details. Choose a tool for each layer, then trace, tap or drag on the enlarged nail. Use Undo to correct a mark. The finished detail repeats on the accent nails or across the set. [Recipes](nail-recipes.md) gives each sequence and its shopping list.
+- **Cat-eye.** Drag the magnet diagonally through wet Magnetic jade, then use the lamp and Glass top. Snow Paws takes a different path. Set Silver blue before dotting the pad and three toes.
+- **Scoring.** Round the average polish score, then subtract two points per wrong tool, up to ten. An incomplete gesture can be retried. Manual work is untimed. Practice offers free samples without paying out a guest order.
 
 ## Feedback
 

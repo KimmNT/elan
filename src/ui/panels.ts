@@ -1,4 +1,5 @@
-import { shop } from '../game/salon.ts'
+import { formula, hasRecipe, recipes, stepsFor } from '../content/recipes.ts'
+import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
 import { balance } from '../content/salon.ts'
 import { paint } from './manicure.ts'
@@ -13,6 +14,7 @@ const service = (type:string) => type==='gel' ? 'Gel manicure' : 'Classic polish
 type Action = [string,()=>void,string?]
 
 function panel(label:string, title:string, body:string, actions:Action[]) {
+  dialog.classList.remove('catalog')
   get('notice').hidden=true
   dialog.innerHTML = '<div class="label">'+label+'</div><h1 id="title">'+title+'</h1>'+body+'<div class="actions"></div>'
   const buttons = dialog.querySelector('.actions')!
@@ -40,6 +42,7 @@ export function panels(game:SalonGame) {
   function manicure(g:Guest) {
     const order = g.order!
     back()
+    get('leavePractice').hidden=true
     work.hidden=false
     get('client').innerHTML=swatch(order.design)+'<span><b>'+g.name+'</b> · '+order.design.name+'<small>'+service(order.service)+'</small></span>'
     paint(order.design,quality=>{
@@ -63,6 +66,9 @@ export function panels(game:SalonGame) {
         manicure(game.state.guests.find(guest=>guest.id===g.id)!)
       }
     }
+    const actions:Action[]=[dismiss]
+    if(direct)actions.push(['Offer a specialty',()=>offerStyle(g)])
+    actions.push([saved(o.design)?'Reuse saved set':'Start painting',start,'primary'])
     panel(service(o.service)+' · '+g.name,direct?'“I’d love '+o.design.name+'.”':'“What would suit me?”',
       '<p>Likes '+g.favorites.join(' · ')+'</p><div class="choices">'+
       g.offers.map(({design:d,price,kind},i)=>
@@ -70,9 +76,21 @@ export function panels(game:SalonGame) {
         '<small>'+(direct ? d.accent+' finish' : kind+' · '+d.tags.join(', '))+
         (saved(d)?' · Saved':'')+'</small></span><strong>'+price+' coins</strong></button>').join('')+
       '</div><small>'+o.base+' base'+(o.art?' + '+o.art+' art':'')+(o.seasonal?' + '+o.seasonal+' seasonal':'')+
-      (o.bonus?' · +'+o.bonus+' room bonus':'')+' · Up to '+o.tip+' tip</small>',
-      [dismiss,[saved(o.design)?'Reuse saved set':'Start painting', start,'primary']])
+      (o.bonus?' · +'+o.bonus+' room bonus':'')+' · Up to '+o.tip+' tip</small>'+
+      (stepsFor(o.design).length?'<p class="summary">'+formula(o.design)+'</p>':''),actions)
     dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((b,i)=>b.onclick=()=>consult(g,i))
+  }
+
+  function offerStyle(g:Guest){
+    const available=recipes.filter(r=>hasRecipe(r.id,game.state.supplies))
+    panel(g.name+' · Specialties','Try a different style?',
+      '<p>Pick a stocked set to replace this request. Confirm the updated price with '+g.name+' before painting.</p>'+
+      '<div class="choices">'+available.map(r=>'<button class="choice" data-offer="'+r.id+'"><canvas width="192" height="336" data-sample="recipe-'+r.id+'"></canvas><span>'+r.name+'<small>+'+15+' art · '+r.steps.length+' layers</small></span></button>').join('')+'</div>',
+      [['Keep request',()=>consult(g)]])
+    drawSamples()
+    for(const b of dialog.querySelectorAll<HTMLButtonElement>('[data-offer]')) b.onclick=()=>{
+      if(game.chooseStyle(g.id,b.dataset.offer!))consult(g)
+    }
   }
 
   function checkout(b:Bill) {
@@ -113,23 +131,22 @@ export function panels(game:SalonGame) {
       [['Stay in salon',back],['Decorate',upgrades],['Open day '+(s.day+1),()=>{if(game.nextDay()) back()},'primary']])
   }
 
-  function upgrades() {
-    const s=game.state
-    panel('Level '+s.level+' · '+s.cash+' coins','Salon upgrades',
-      '<p>Trending Decoration · '+s.trend+'</p>'+
-      shop.map(item=>{
-        const owned=s.owned.includes(item.id)
-        const locked=item.level>s.level
-        return '<div class="line"><span>'+item.name+'<small>'+item.description+'</small></span><button '+
-          (owned || locked || s.cash<item.price ? 'disabled':'')+'>'+(owned?'Owned':locked?'Level '+item.level:item.price+' coins')+'</button></div>'
-      }).join('')+
-      (s.owned.includes('decor')?'<p>Display · '+(s.display??'Everyday')+'</p><button id="display">Use '+(s.display===s.season?'everyday':s.season)+' display</button>':'')+
-      '<p>Tomorrow · '+s.forecast+' guests</p>',[['Back',s.phase==='closed'?report:menu,'primary']])
-    dialog.querySelectorAll<HTMLButtonElement>('.line button').forEach((btn,i)=>{
-      btn.onclick=()=>{game.buy(shop[i].id);upgrades()}
+  function practice(d:Design,returnToBook:()=>void){
+    back()
+    work.hidden=false
+    const quit=get('leavePractice')
+    quit.hidden=false
+    quit.onclick=()=>{work.hidden=true;quit.hidden=true;returnToBook()}
+    get('client').innerHTML=swatch(d)+'<span>'+d.name+'<small>Practice · sample supplies</small></span>'
+    paint(d,quality=>{
+      work.hidden=true
+      quit.hidden=true
+      panel('Practice · '+quality+'% technique',d.name,'<p>'+formula(d)+'</p><small>Practice leaves your supplies, coins and guest orders unchanged.</small>',
+        [['Practice again',()=>practice(d,returnToBook)],['Recipe book',returnToBook,'primary']])
     })
-    if (get('display')) get('display').onclick=()=>{game.setDisplay(s.display!==s.season);upgrades()}
   }
+  function computer(){shopPanel(game,'Polish colors',back,practice)}
+  function upgrades(){shopPanel(game,'Décor',game.state.phase==='closed'?report:menu,practice)}
 
   function lookbook() {
     panel('Saved sets','Lookbook','<p>Save a finished manicure to use again on matching orders. A hired technician can repeat saved requests.</p>'+
@@ -145,16 +162,17 @@ export function panels(game:SalonGame) {
     const reset = ()=>panel('Local save','Start over?',
       '<p>This erases your progress in this browser and opens day one again.</p>',
       [['Keep playing',menu],['Erase and restart',()=>{game.reset();back()},'warning']])
-    const buttons:Action[]=[['Salon upgrades',upgrades],['Lookbook',lookbook]]
+    const buttons:Action[]=[['Salon upgrades',upgrades],['Storage',()=>shopPanel(game,'Storage',menu,practice)],
+      ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],['Lookbook',lookbook]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (s.phase==='closed') buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel('Day '+s.day+' · Paused','élan',
       '<p>Level '+s.level+' · '+s.cash+' coins · '+s.reputation+' reputation</p>'+
       '<p>Move with WASD. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
-      '<p>Hours · 09:00–17:00. Water the tall plant, sweep muddy footprints and pet the cat. Select Cleanliness to see what needs attention.</p>'+
+      '<p>Hours · 09:00–17:00. Click the computer at the register to shop with salon coins. Practice a recipe for free or stock its supplies to offer it to guests.</p>'+
       '<small>'+(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons)
     dialog.querySelector('.actions')!.insertAdjacentHTML('afterbegin','<a href="./index.html">Home</a>')
   }
-  return {menu,consult,checkout,report,upgrades,showClosingReportOnce}
+  return {menu,consult,checkout,report,upgrades,computer,showClosingReportOnce}
 }

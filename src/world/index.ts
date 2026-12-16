@@ -1,4 +1,5 @@
 import { World } from './scene.ts'
+export { shopImage } from './shop-image.ts'
 
 export interface WorldState {
   guests: { id: number; person: number; place: 'door' | 'bench' | 'desk' | 'till'; index: number }[]
@@ -10,6 +11,8 @@ export interface WorldState {
   dry?: boolean
   petted?: boolean
   dirt?: number[]
+  decorSpot?: 'counter' | 'shelf' | 'desk'
+  display?: string | null
 }
 
 export interface SalonWorld {

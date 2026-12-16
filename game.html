@@ -8,6 +8,7 @@
   <link rel="icon" href="data:,">
   <link rel="preload" href="/assets/manicure.webp" as="image">
   <link rel="stylesheet" href="./src/ui/salon.css">
+  <link rel="stylesheet" href="./src/ui/studio.css">
 </head>
 <body>
   <canvas id="world" aria-label="Salon floor. Move with WASD and click to interact."></canvas>
@@ -35,12 +36,28 @@
     <canvas id="polish" width="1672" height="941" aria-label="Drag down each nail to paint"></canvas>
     <div class="upper left glass row" id="client"></div>
     <div class="upper right glass" id="quality" role="status"></div>
+    <div id="shades" class="glass" hidden></div>
+    <section id="detail" hidden aria-label="Detail workbench">
+      <div class="tools glass">
+        <div class="row"><b id="layer"></b><button id="hint" aria-controls="instructions">Recipe</button></div>
+        <div id="instructions" hidden></div>
+        <p id="instruction" role="status"></p>
+        <div id="toolRack"></div>
+        <small id="applied"></small>
+      </div>
+      <div id="zoom" class="glass">
+        <b>Work on this nail</b>
+        <canvas id="tip" width="360" height="630" aria-label="Enlarged nail for detail work"></canvas>
+        <span id="repeat"></span>
+      </div>
+    </section>
     <div class="lower left row">
       <button class="glass" id="undo">↶ Undo</button>
       <button class="glass" id="clean">Clean nail</button>
     </div>
     <div class="lower glass" id="guide">Drag from base to tip ↓</div>
     <button class="lower right primary" id="finish" disabled>Finish set</button>
+    <button id="leavePractice" class="glass" hidden>Leave practice</button>
   </section>
   <div id="notice" class="glass" role="status" hidden></div>
   <dialog aria-labelledby="title"></dialog>

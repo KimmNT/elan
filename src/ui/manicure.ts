@@ -1,4 +1,7 @@
 import type { Design } from '../game/api.ts'
+import { stepsFor, supplies } from '../content/recipes.ts'
+import { detailBench } from './detail.ts'
+import { renderArt } from './art.ts'
 
 type Point = { x: number; y: number }
 type Stroke = Point[]
@@ -65,25 +68,6 @@ function measure(i: number, strokes: Stroke[]) {
   return { coverage, score }
 }
 
-function detail(ctx: CanvasRenderingContext2D, design: Design, x: number, y: number) {
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.fillStyle = '#fff5dc'
-  ctx.textAlign = 'center'
-  ctx.font = '26px Georgia'
-  if (/paw/i.test(design.name+design.accent)) {
-    for (const [a,b,r] of [[0,4,7],[-10,-3,3],[-4,-9,3],[4,-9,3],[10,-3,3]]) {
-      ctx.beginPath()
-      ctx.arc(a,b,r,0,Math.PI*2)
-      ctx.fill()
-    }
-  } else {
-    const glyph = /heart/i.test(design.accent) ? '♥' : /dais|flower/i.test(design.accent) ? '✿' : '✧'
-    ctx.fillText(glyph,0,8)
-  }
-  ctx.restore()
-}
-
 export function paint(design: Design, done: (quality:number)=>void) {
   const get = (id:string) => document.getElementById(id)!
   const canvas = get('polish') as HTMLCanvasElement
@@ -95,6 +79,38 @@ export function paint(design: Design, done: (quality:number)=>void) {
   let history: number[] = []
   const scores = nails.map((_,i)=>measure(i,[]))
   let current = 0, quality = 0
+  const layers=stepsFor(design)
+  const all=design.id.startsWith('recipe-')
+  const detail=detailBench(design,()=>{
+    draw()
+    get('quality').textContent='5 / 5 nails · '+(quality-detail.penalty())+'%'
+    finish.textContent='Finish set'
+  })
+  const shades=get('shades')
+  let chosen=!layers.length
+  get('repeat').textContent=all?'Applies to all five':'Applies to two accents'
+  get('detail').hidden=true
+  clean.hidden=false
+  shades.hidden=chosen
+  shades.replaceChildren()
+  if (!chosen) {
+    const title=document.createElement('b')
+    title.textContent='Choose '+design.shade
+    shades.append(title)
+    const options=[{name:design.shade,color:design.color},...supplies.filter(s=>s.color && s.price===0 && s.color!==design.color).slice(0,2)]
+    for (const option of options.sort((a,b)=>a.name.localeCompare(b.name))) {
+      const b=document.createElement('button')
+      b.style.setProperty('--shade',option.color!)
+      b.textContent=option.name
+      b.onclick=()=>{
+        if(option.color!==design.color){title.textContent='Try '+design.shade+' first';return}
+        chosen=true
+        shades.hidden=true
+        refresh()
+      }
+      shades.append(b)
+    }
+  }
   let drag: {id:number; points:Stroke} | null = null
   const point = (e:PointerEvent) => {
     const rect = canvas.getBoundingClientRect()
@@ -120,7 +136,15 @@ export function paint(design: Design, done: (quality:number)=>void) {
       for (const stroke of marks) line(ctx,stroke,w*.88)
       ctx.fillStyle = shine
       ctx.fill(path)
-      if (ready(i) && design.accent!=='Plain' && (i===1 || i===3)) detail(ctx,design,x,y)
+      if (detail.active() && (all || i===1 || i===3)) {
+        ctx.save()
+        ctx.translate(x,y)
+        ctx.rotate([.14,.07,0,-.03,-.23][i])
+        ctx.scale(w/116,(i===0?80:98)/208)
+        ctx.translate(-60,-105)
+        renderArt(ctx,detail.marks,design.color)
+        ctx.restore()
+      }
       ctx.restore()
       if (!ready(i) && !drag) {
         ctx.strokeStyle = '#fffae3b0'
@@ -170,15 +194,16 @@ export function paint(design: Design, done: (quality:number)=>void) {
     const count = nails.filter((_,i)=>ready(i)).length
     quality = Math.round(scores.reduce((sum,n)=>sum+n.score,0)/5)
     finish.disabled = count!==5 || !!drag
+    finish.textContent=layers.length?'Add details':'Finish set'
     clean.disabled = !strokes[current].length
     undo.disabled = !history.length
     get('quality').textContent = count+' / 5 nails'+(count?'  ·  '+quality+'%':'')
-    get('guide').textContent = count===5 ? 'All five painted' : 'Drag down each nail ↓'
+    get('guide').textContent = !chosen?'Choose your base shade':count===5 ? 'All five painted' : 'Drag down each nail ↓'
     draw()
   }
 
   canvas.onpointerdown = e=>{
-    if (drag || e.button!==0) return
+    if (drag || e.button!==0 || !chosen || detail.active()) return
     const p = point(e)
     const i = nearest(p)
     if (i<0) return
@@ -188,6 +213,7 @@ export function paint(design: Design, done: (quality:number)=>void) {
     draw(p)
   }
   canvas.onpointermove = e=>{
+    if(!chosen || detail.active()){canvas.style.cursor='default';return}
     const p = point(e)
     if (drag && e.pointerId===drag.id) drag.points.push(p)
     canvas.style.cursor = drag || nearest(p)>=0 ? 'none':'default'
@@ -209,6 +235,7 @@ export function paint(design: Design, done: (quality:number)=>void) {
     if (drag?.id===e.pointerId) { drag=null; refresh() }
   }
   undo.onclick = ()=>{
+    if (detail.active()) return detail.undo()
     if (!history.length || drag) return
     current = history.pop()!
     strokes[current].pop()
@@ -222,8 +249,9 @@ export function paint(design: Design, done: (quality:number)=>void) {
   }
   finish.onclick = ()=>{
     if (finish.disabled || drag) return
+    if (!detail.complete()) return detail.open()
     finish.disabled=true
-    done(quality)
+    done(Math.max(0,quality-detail.penalty()))
   }
   refresh()
 }

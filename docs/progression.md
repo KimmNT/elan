@@ -22,6 +22,12 @@ Reputation accumulates across visits. Reaching a level grants access to its cata
 
 After the Rain costs 265 coins and Noir costs 425 from scratch. Deduct owned pieces from a set purchase. Players can equip owned finishes across rooms. The 80-coin equipment upgrade reduces automated service time to 62.5%, rounded up to a whole second. Appearance and performance are independent.
 
+## Salon computer
+
+Supplies are permanent purchases available from day one. Players can spend 26 of their starting 30 coins on Magnetic jade and a Magnet, or practice with samples before investing. See the [recipe book](nail-recipes.md) for shared tools, costs and actions. Stocking a specialty allows the owner to offer it before confirming a direct request. It adds 15 coins to the base price. Guests may request stocked specialties from day two.
+
+At level 2, the 30-coin seasonal display and 45-coin lamp have separate ownership and equipment states. Reuse owned pieces freely. Only the current arrangement counts toward the forecast and matching collection. The shelf, desk and counter give the same bonus.
+
 ## Customer requests and earnings
 
 Only offer requests the salon can fulfill. Once seated, guests either state a request or ask for [three recommendations](gameplay.md#consultations). Show treatment, color, accent, price and potential tip at consultation. Confirm the order and lock its bonuses when service starts. Finishing produces an unpaid bill. Pay once at the register after checkout, including when staff do the work. Guests who leave before service earn the salon nothing.

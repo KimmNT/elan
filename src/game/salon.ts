@@ -1,4 +1,5 @@
 import { balance, people, polish, recommendations, season, services, shop } from '../content/salon.ts'
+import { asDesign, hasRecipe, recipes, supplies } from '../content/recipes.ts'
 import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
@@ -27,6 +28,7 @@ export class Salon implements SalonGame {
     return {
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
       dry: false, petted: false, dirt: [], cleanliness: 100,
+      lampOn: false, decorOn: false, decorSpot: 'counter', supplies: [],
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
     }
@@ -55,9 +57,10 @@ export class Salon implements SalonGame {
     // Give a new hire a familiar request on the next walk-in, without changing an existing order.
     const repeat = s.owned.includes('tech') && s.lookbook.length &&
       !s.guests.some(g => g.staff) && !Object.values(s.history).some(visits => visits.some(b => b.staff))
+    const specialty = !advice && !repeat ? this.specialty(index) : undefined
     const offers = repeat ? [quote(service, s.lookbook[0], featured, s.season)] : advice
       ? recommendations(profile.favorites, s.season).map((d, i) => quote(service, d, featured, s.season, kinds[i]))
-      : [quote(service, polish(index % 6, accent), featured, s.season)]
+      : [quote(service, specialty ?? polish(index % 6, accent), featured, s.season)]
     s.guests.push({
       id: (s.day - 1) * 10 + index + 1, ...profile, location: 'entrance', station: null,
       patience: s.day === 1 && index === 0 ? -1 : balance.patience,
@@ -66,11 +69,20 @@ export class Salon implements SalonGame {
     })
   }
 
+  private specialty(index: number) {
+    const { day, supplies } = this.state
+    // Offer one rotating specialty after the first walk-in. Skip over advice visits.
+    const slot = (day - 1) % 3 === 0 ? 2 : 1
+    if (day === 1 || index !== slot || !supplies.length) return
+    const available = recipes.filter(r => !hasRecipe(r.id, []) && hasRecipe(r.id, supplies))
+    if (available.length) return asDesign(available[(day - 2) % available.length])
+  }
+
   private guest(id: number) { return this.state.guests.find(g => g.id === id) }
 
   private featured() {
     const s = this.state
-    return s.trend === 'Opening Day' && !s.owned.includes('lamp') && !s.owned.includes('decor')
+    return s.trend === 'Opening Day' && !s.lampOn && !s.decorOn
   }
 
   private refreshOffers() {
@@ -100,7 +112,11 @@ export class Salon implements SalonGame {
     s.cash -= entry.price
     s.spent += entry.price
     s.owned.push(item)
-    if (item === 'decor') s.display = s.season
+    if (item === 'decor') {
+      s.decorOn = true
+      s.display = s.season
+    }
+    if (item === 'lamp') s.lampOn = true
     this.refreshOffers()
     this.forecast()
     this.seatWaiting()
@@ -108,10 +124,46 @@ export class Salon implements SalonGame {
     return true
   }
 
-  setDisplay(seasonal: boolean) {
-    if (!this.state.owned.includes('decor')) return false
+  buySupply(id: string) {
+    const s = this.state
+    const supply = supplies.find(item => item.id === id)
+    if (!supply || supply.price <= 0 || supply.price > s.cash || s.supplies.includes(id)) return false
+    s.cash -= supply.price
+    s.spent += supply.price
+    s.supplies.push(id)
+    this.save()
+    return true
+  }
+
+  equip(item: 'decor' | 'lamp', active: boolean) {
+    const s = this.state
+    if (!s.owned.includes(item) || typeof active !== 'boolean') return false
+    if (item === 'lamp') s.lampOn = active
+    else if (item === 'decor') {
+      s.decorOn = active
+      if (!active) s.display = null
+    } else return false
     this.calendar()
-    this.state.display = seasonal ? this.state.season : null
+    this.refreshOffers()
+    this.forecast()
+    this.save()
+    return true
+  }
+
+  placeDecor(spot: State['decorSpot']) {
+    if (!this.state.owned.includes('decor') || !['counter', 'shelf', 'desk'].includes(spot)) return false
+    this.state.decorSpot = spot
+    this.save()
+    return true
+  }
+
+  setDisplay(seasonal: boolean) {
+    const s = this.state
+    if (!s.owned.includes('decor')) return false
+    this.calendar()
+    if (seasonal) s.decorOn = true
+    s.display = seasonal ? s.season : null
+    this.refreshOffers()
     this.forecast()
     this.save()
     return true
@@ -164,6 +216,17 @@ export class Salon implements SalonGame {
     if (!bill || s.lookbook.some(d => d.id === bill.design.id)) return false
     s.lookbook.unshift(bill.design)
     this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  chooseStyle(guestId: number, recipeId: string) {
+    const guest = this.guest(guestId)
+    if (guest?.location !== 'station' || guest.order || guest.offers[0].kind !== 'Direct') return false
+    const recipe = recipes.find(r => r.id === recipeId)
+    if (!recipe || !hasRecipe(recipeId, this.state.supplies)) return false
+    this.calendar()
+    guest.offers = [quote(guest.offers[0].service, asDesign(recipe), this.featured(), this.state.season)]
     this.save()
     return true
   }

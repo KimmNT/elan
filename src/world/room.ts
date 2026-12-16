@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { bench, box, builtIns, canvasMaterial, counter, flowers, manicure, plant, wood } from './props.ts'
+import { bench, box, builtIns, canvasMaterial, counter, flowers, group, manicure, plant, wood } from './props.ts'
 import { buildCare } from './care.ts'
+import type { WorldState } from './index.ts'
 
 export const width = 9.6
 export const depth = 7.2
@@ -70,7 +71,26 @@ export function buildRoom(scene: T.Scene) {
   bench(scene, 4.16, benchZ)
   counter(scene, till.x, till.z)
   const care = buildCare(scene)
-  const decor = flowers(scene, till.x + .48, 1.02, till.z + .25)
+  const decoration = group(scene, 0, 0, 0)
+  const everyday = group(decoration, 0, 0, 0)
+  plant(everyday, 0, 0, 0, .59, 0xe1c5a3)
+  const seasonal = flowers(decoration, 0, 0, 0)
+  const spots = {
+    counter: { x: till.x + .54, y: 1.016, z: till.z + .25, scale: .82 },
+    shelf: { x: .12, y: 2.085, z: -3.40, scale: .76 },
+    desk: { x: deskX[0] - .78, y: .886, z: deskZ - .15, scale: .66 }
+  }
+  function setDecor(visible: boolean, spot: WorldState['decorSpot'], display: WorldState['display']) {
+    const placement = spot ?? 'counter'
+    const { x, y, z, scale } = spots[placement]
+    decoration.visible = visible
+    decoration.position.set(x, y, z)
+    decoration.scale.setScalar(scale)
+    firstDesk.planter.visible = !visible || placement !== 'desk'
+    everyday.visible = display === null
+    seasonal.model.visible = display !== null
+    if (display !== null) seasonal.tint(display ?? 'Rainy season')
+  }
 
   const frames = canvasMaterial(200, 256, ctx => {
     ctx.fillStyle = '#ddceae'
@@ -92,5 +112,5 @@ export function buildRoom(scene: T.Scene) {
   box(scene, -3.76, 1.92, -3.53, .61, .82, .066, wood)
   box(scene, -3.76, 1.92, -3.49, .53, .73, .02, frames, .004)
 
-  return { secondDesk: secondDesk.table, decor, care, lamps: [firstDesk.lamp, secondDesk.lamp] }
+  return { secondDesk: secondDesk.table, setDecor, care, lamps: [firstDesk.setLamp, secondDesk.setLamp] }
 }

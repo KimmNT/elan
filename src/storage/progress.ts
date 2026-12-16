@@ -1,4 +1,5 @@
 import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
+import { supplies } from '../content/recipes.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -46,6 +47,11 @@ function guest(g: Guest) {
 
 function valid(s: State) {
   if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.spent, s.duration].every(count)
+    || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
+    || typeof s.decorOn !== 'boolean' || (s.decorOn && !s.owned.includes('decor'))
+    || (!s.decorOn && s.display !== null) || !['counter', 'shelf', 'desk'].includes(s.decorSpot)
+    || !Array.isArray(s.supplies) || !unique(s.supplies)
+    || !s.supplies.every(id => supplies.some(item => item.id === id && item.price > 0))
     || typeof s.dry !== 'boolean' || typeof s.petted !== 'boolean' || !Array.isArray(s.dirt)
     || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
     || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > people.length
@@ -85,13 +91,21 @@ function migrateV2(s: State) {
   return s
 }
 
+function migrateV3(s: State): State {
+  return { ...s, lampOn: s.owned.includes('lamp'), decorOn: s.owned.includes('decor'),
+    decorSpot: 'counter', supplies: [] }
+}
+
 export function load(store: Store | null, initial: State): State {
   try {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 3 && valid(save.state)) return save.state
-    if (save?.version === 2 && valid(migrateV2(save.state))) return save.state
+    if (save?.version === 4 && valid(save.state)) return save.state
+    if (save?.version === 2 || save?.version === 3) {
+      const migrated = migrateV3(save.version === 2 ? migrateV2(save.state) : save.state)
+      return valid(migrated) ? migrated : initial
+    }
     if (save?.version === 1 && wallet(save) && Array.isArray(save.designs)) {
       const lookbook = save.designs.map(({ color, accent }: {color: number; accent: number}) => {
         if (!count(color) || color >= colors.length || !count(accent) || accent >= accents.length)
@@ -99,7 +113,7 @@ export function load(store: Store | null, initial: State): State {
         return polish(color, accent)
       })
       const { cash, reputation, owned } = save
-      return { ...initial, cash, reputation, owned, lookbook, display: owned.includes('decor') ? initial.season : null }
+      return migrateV3({ ...initial, cash, reputation, owned, lookbook, display: owned.includes('decor') ? initial.season : null })
     }
   } catch { return initial }
   return initial
@@ -109,7 +123,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 3, state }))
+    store.setItem(key, JSON.stringify({ version: 4, state }))
     return true
   } catch { return false }
 }

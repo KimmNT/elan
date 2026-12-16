@@ -30,6 +30,12 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Seasonal display** is the salon’s event decoration. Its timing affects how many guests visit tomorrow.
 
+**Supply** is a reusable shade, nail art material or tool in Storage. The same supply can serve many recipes.
+
+**Recipe** is the ordered shade, tool and gesture sequence for a design. Practice provides samples. A guest order requires the salon to own every supply in the recipe.
+
+**Specialty** is a recipe the owner can offer in place of an unconfirmed direct request. A stocked specialty can also appear as a guest request from day two.
+
 **Cleanliness** is the condition of the floor and tall plant. It affects tomorrow’s expected visits separately from guest reviews and seasonal décor.
 
 **Closing** starts when arrivals stop. Welcomed guests still receive service and pay.

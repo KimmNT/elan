@@ -73,6 +73,10 @@ export interface State {
   reputation: number
   level: number
   owned: Item[] // 'desk' adds station 1, 'decor' and 'lamp' auto-equip
+  lampOn: boolean // brass lamp equipped
+  decorOn: boolean // floral arrangement equipped
+  decorSpot: 'counter' | 'shelf' | 'desk'
+  supplies: string[] // permanent purchases only; free supplies are implicit
   lookbook: Design[]
   history: Record<string, Bill[]> // last four paid visits per guest
   forecast: number // next shift guest count
@@ -87,12 +91,16 @@ export interface SalonGame {
   tick(seconds: number): void // paused automatically during manual orders
   care(target: CareTarget): boolean // available through closing, except while painting
   greet(id: number): boolean
+  chooseStyle(guestId: number, recipeId: string): boolean // change an unconfirmed direct request, then call start
   // Use guest.offers[index]. Optional lookbook design id to reuse. Staff auto-serves matching requests.
   start(id: number, index?: number, designId?: string): boolean
   finish(id: number, quality: number): Bill | null
   saveDesign(id: number): boolean // guest id, accepts pending or paid bills today
   checkout(id: number): Bill | null // only front id can pay
   buy(item: Item): boolean
+  buySupply(id: string): boolean
+  equip(item: 'decor' | 'lamp', active: boolean): boolean
+  placeDecor(spot: State['decorSpot']): boolean
   setDisplay(seasonal: boolean): boolean // after buying decor, free switch: true = current season, false = everyday
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   nextDay(): boolean // only when closed

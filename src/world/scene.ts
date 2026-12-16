@@ -13,7 +13,6 @@ const checkout = (index: number) => ({ x: 3.06 - index % 2 * .75, z: -.60 + Math
 const deskSeat = (i: number) => ({ x: deskX[i], z: deskZ - .81 })
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
 const difference = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
-const brass = new T.MeshStandardMaterial({ color: 0xba904d, roughness: .44, metalness: .42 })
 
 export class World implements SalonWorld {
   private renderer: T.WebGLRenderer
@@ -98,16 +97,14 @@ export class World implements SalonWorld {
     this.room.care.setDirt(state.dirt ?? [])
     this.state = state
     this.room.secondDesk.visible = state.secondDesk
-    this.room.decor.visible = state.decor
+    this.room.setDecor(state.decor, state.decorSpot, state.display)
     this.employee.root.visible = state.staff
     this.employee.root.position.x = state.technicianDesk !== undefined ? deskX[state.technicianDesk] : 1.95
     this.employee.root.position.z = state.technicianDesk !== undefined ? -.64 : -2.16
     this.employee.root.rotation.y = state.technicianDesk !== undefined ? Math.PI : 0
     const player = this.player.root.position
     if (!this.walkable(player, true)) player.z = deskZ + .70
-    for (const lamp of this.room.lamps) {
-      for (const part of lamp) part.mesh.material = state.lamp ? brass : part.original
-    }
+    for (const setLamp of this.room.lamps) setLamp(Boolean(state.lamp))
 
     const incoming = new Set(state.guests.map(guest => guest.id))
     for (const [id, actor] of this.actors) {
@@ -286,13 +283,15 @@ export class World implements SalonWorld {
       const point = guest?.model.root.position ?? door
       return { point, height: 1.56, stand: point }
     }
-    if (id === 'till') {
+    if (id === 'till' || id === 'computer') {
       const player = this.player.root.position
       const stand = [
         {x: till.x, z: -.81}, {x: till.x - 1, z: till.z},
         {x: till.x, z: -2.25}
       ].sort((a,b)=>difference(player,a)-difference(player,b))[0]
-      return {point:till,height:1.38,stand}
+      return id==='computer'
+        ? {point:{x:till.x-.21,z:till.z},height:1.31,stand,hitOffset:0}
+        : {point:{x:till.x+.28,z:till.z+.24},height:1.08,stand}
     }
     const index = id === 'desk0' ? 0 : id === 'desk1' && this.state.secondDesk ? 1 : -1
     if (index < 0) return null
@@ -330,7 +329,7 @@ export class World implements SalonWorld {
     const radius = Math.max(24, this.ih * .085)
     let closest = radius
     let result: string | undefined
-    for (const id of ['door', 'desk0', 'desk1', 'till', 'plant', 'cat', ...dirtTargets]) {
+    for (const id of ['door', 'desk0', 'desk1', 'computer','till', 'plant', 'cat', ...dirtTargets]) {
       const anchor = this.anchor(id)
       if (!anchor) continue
       const care = anchor.hitOffset !== undefined

@@ -35,7 +35,7 @@ function snapshot(): WorldState {
     secondDesk:s.owned.includes('desk'), staff:s.owned.includes('tech'),
     dry:s.dry, petted:s.petted, dirt:s.dirt,
     technicianDesk:s.guests.find(g=>g.staff && g.location==='station')?.station??undefined,
-    lamp:s.owned.includes('lamp'), decor:!!s.display
+    lamp:s.lampOn, decor:s.decorOn, decorSpot:s.decorSpot, display:s.display
   }
   return state
 }
@@ -56,7 +56,7 @@ function text(el:HTMLElement,value:string) {
 function open() {
   const world=createWorld(get('world') as HTMLCanvasElement,act)
   const pins:Record<string,HTMLButtonElement>={}
-  for (const id of [...Object.keys(guests()),...Object.keys(careLabels)]) {
+  for (const id of [...Object.keys(guests()),...Object.keys(careLabels),'computer']) {
     const pin = document.createElement('button')
     pin.className='glass pin'
     if (isCare(id)) pin.classList.add('chore')
@@ -67,6 +67,11 @@ function open() {
   }
   function act(id:string) {
     if (dialog.open || painting()) return
+    if(id==='computer'){
+      if(!world.target(id)?.near)return notify('Walk up to the computer at the register with WASD.')
+      get('notice').hidden=true
+      return ui.computer()
+    }
     if (isCare(id)) {
       const subject=id==='cat'?'cat':id==='plant'?'plant':'footprints'
       if (!world.target(id)?.near) return notify('Walk closer to the '+subject+' with WASD.')
@@ -141,9 +146,10 @@ function open() {
       const g=actions[id]
       const target=world.target(id)
       const chore=isCare(id) && available(id) && (id!=='cat' || target?.near || !s.guests.length || !get('chores').hidden)
-      pin.hidden=!target || (!g && !chore)
+      pin.hidden=!target || (!g && !chore && id!=='computer')
       if (pin.hidden || !target) continue
-      if (isCare(id)) text(pin,careLabels[id])
+      if (id==='computer') text(pin,'Computer')
+      else if (isCare(id)) text(pin,careLabels[id])
       else if (g) {
         const label=id==='door'?'Welcome '+g.name+(g.patience<0?'':' · '+Math.ceil(g.patience)+'s')
           :id==='till'?'Check out '+g.name:g.staff?'Technician · '+Math.ceil(g.remaining)+'s':(g.order?'Resume with ':'Consult ')+g.name
@@ -151,8 +157,10 @@ function open() {
       }
       pin.classList.toggle('near',target.near)
       pin.classList.toggle('travel',!!g && id!=='door' && !world.arrived(g.id))
-      pin.style.left=Math.max(92,Math.min(innerWidth-92,target.x))+'px'
-      pin.style.top=Math.max(115,Math.min(innerHeight-86,target.y))+'px'
+      const labelX=id==='cat'?Math.min(target.x, (world.target('computer')?.x??innerWidth)-91):target.x
+      pin.style.left=Math.max(92,Math.min(innerWidth-92,labelX))+'px'
+      const offset=id==='computer'?-Math.max(20,innerHeight*.035):id==='till'?Math.max(32,innerHeight*.065):0
+      pin.style.top=Math.max(115,Math.min(innerHeight-86,target.y+offset))+'px'
     }
     const guest=[actions.desk0,actions.desk1].find(g=>g && !g.staff)
     const wait=s.guests.find(g=>g.location==='wait')

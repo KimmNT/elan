@@ -1,0 +1,73 @@
+# élan gameplay plan
+
+The [first playable](first-playable.md) follows one guest from the street to checkout. These rules describe how the salon grows after that first visit. Numbers are initial playtest settings. See [progression and prices](progression.md) for equipment, hires and collections.
+
+## Consultations
+
+Give each guest a persistent name, three favorite tags and a short visit history. Show the tags during consultation. Linh likes cats, quiet afternoons and sweet treats. She can still order plain rose pink. Always honor an explicit request over guessed preferences.
+
+Start with a guided direct order. Once the three choices are available, alternate direct requests and advice, aiming for about one consultation in three asking for advice. Keep the same choices if the player leaves the desk or reloads. Provide all three prices up front. Require the player to select one and confirm it with the guest.
+
+| Offer | Selection rule | Linh’s December example | Price |
+| --- | --- | --- | ---: |
+| Favorite | Use at least two liked tags and a familiar finish | Milk Tea, a calm caramel nude inspired by dessert | 20 |
+| Wild card | Draw a distinct mid-price set from the unlocked catalog | Neon Pop, electric glitter with no matching tags | 30 |
+| Seasonal | Feature a design from the active event | Snow Paws, silver paw prints matching her love of cats | 45 |
+
+These are classic polish prices in coins, before tips and furniture bonuses. Charge the service base plus 0, 10 or 25 respectively. The seasonal 25 includes 15 for detailed art and a 10-coin seasonal premium. Use the corresponding service base for gel. Never add the same accent fee twice. If three distinct feasible choices are unavailable, offer a direct request. Provide a beginner-friendly seasonal stencil during events. A wild card can be an excellent match by chance.
+
+## Hands-on techniques
+
+- **Polish.** Drag from base to tip. Score each nail from 0 to 100 using 70% coverage, 20% clean edges and 10% stroke direction. Unpainted nails score zero. Average the five scores.
+- **Drawing.** Trace a small pattern on one accent nail. Compare the covered guide with marks outside its tolerance band. Show a faint guide and let players undo the last line.
+- **Cat-eye.** Move a magnet across wet polish to shift the reflective stripe, use the wheel or on-screen controls to rotate it, then click to set it. Compare the stripe’s position and angle with the requested example. Cat-eye is a magnetic finish. A cat motif is a separate design tag.
+- **Scoring.** For a detailed set, average polish and technique scores. Round once to get the success percentage. Offer a practice mode with wider guides and slower demonstrations. Keep manual service untimed.
+
+## Feedback
+
+For recommendations, style fit is 100 for two or three favorite tags, 60 for one and 0 for none. For direct requests, use 100 for a full match, 60 for the requested shade with the wrong accent and 0 for the wrong shade. Always show why the guest reacted that way.
+
+Review score = round(0.55 × manicure success + 0.45 × style fit).
+
+| Score | Review | Guest reaction |
+| --- | --- | --- |
+| 90–100 | 5 stars | Delighted |
+| 75–89 | 4 stars | Happy |
+| 60–74 | 3 stars | Mixed |
+| 40–59 | 2 stars | Disappointed |
+| 0–39 | 1 star | Unhappy |
+
+At 90% success, Milk Tea earns 95 points and five stars. Neon Pop earns 50 points and two stars. Snow Paws earns 77 points and four stars. A perfectly applied design with zero matching favorites still scores only 55. Show feedback about taste and technique separately. A poor recommendation should suggest what to try on the next visit.
+
+## Trends and seasons
+
+Three systems affect different decisions.
+
+- **Weekly nail trend.** Rotate a requested color and technique every Monday. Give the player a practice pattern. Complete three matching sets at 75% success or better to permanently unlock that pattern. A beginner version uses already available tools. Carry unfinished progress forward when the trend returns.
+- **Seasonal collection.** Introduce limited designs, ingredients and decorative accents. The featured nail set earns a 10-coin premium during its event. Owned designs remain available afterward at their normal art price. Start with October Halloween and December Christmas. Use rainy-season collections during quieter months.
+- **Trending Decoration.** Matching five room slots to the featured furniture collection earns the [weekly 20% bonus](progression.md#trending-decoration). A separate seasonal window display affects foot traffic. A player can keep Noir furniture and hang Christmas lights together.
+
+Use the current UTC calendar for weekly and seasonal changes. Snapshot the active premiums at service confirmation. Show tomorrow’s event at closing so a player can replace expired decorations before opening.
+
+## Closing the salon
+
+At closing, list completed orders, tips, seasonal premiums, room bonuses, spending, net change, guest comments, missed guests, staff performance and progress toward the next level. Let players inspect the effect of changing their display before confirming tomorrow’s bookings.
+
+1. Start with four guests for one room. Add two per extra staffed room. Reputation unlocks the ability to open more rooms and attracts more complex requests. Reserve VIP and returning appointments within the forecast.
+2. Average the day’s checked-out guest reviews, round to the nearest whole star with halves up and subtract three. This gives a change of −2 to +2 guests. With no reviews, use zero change.
+3. Add one guest for a current seasonal display, zero for everyday décor, or subtract one for an expired event display. For example, Halloween pumpkins in December cost one guest. Apply this once per salon.
+4. Add the changes to the baseline and clamp the result between two guests and three above baseline. Spread arrivals over the next shift. Recalculate from baseline each day so a rough shift is recoverable.
+
+For a one-room salon with only Linh’s review, a five-star Milk Tea visit and Christmas lights bring seven guests. Two-star Neon Pop and Halloween pumpkins bring two. Keep a quiet shift playable by offering practice, decorating and early closing.
+
+## Regulars, staff and new business
+
+- **Loyalty.** After two happy visits, a guest becomes a regular. Remember their last design and preferred artist. After four happy visits they may request an occasion booking. Show one short personal detail on return.
+- **VIP appointments.** From level 5, reserve a time and desk for an occasion such as Linh’s wedding. A preview of the brief lets players prepare supplies. Four or five stars earn a 25-coin bonus and a keepsake pattern. Let players decline without penalty.
+- **Specialists.** Give each technician one specialty. Speed shortens staff timers by 15%. Fine detail adds 10 technique points up to 100. Guest care adds 15 seconds of waiting patience to guests they welcome. Keep learned designs and assignments visible in the staff roster.
+- **Supplier deliveries.** Every third in-game morning, offer three optional items from rare shades, alternate tools and limited furniture. Show price and next delivery. Keep basic supplies free and only generate orders the salon can perform.
+- **Offline earnings.** From manager mode, trained staff at equipped stations earn 10 coins per staffed station per full hour away, capped at four hours. Show a single itemized claim on return. Store the claim and new time together, ignore negative elapsed time and preserve partial hours below the cap. Offline credits produce no reviews, VIP rewards or simulated missed customers.
+
+## First playtests
+
+Check whether players can find the register without directions after the tutorial, whether painting five nails stays enjoyable over several visits, and whether they ever pick the middle offer. Measure the time to first hire. If every player chooses the most expensive set, test guests who return specifically because an affordable favorite made them happy.

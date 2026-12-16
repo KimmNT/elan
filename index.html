@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>élan · A nail salon management game</title>
-  <meta name="description" content="Step inside élan, a cozy nail salon management game set in Vietnam. Try a nail design in the lookbook and follow the game's development.">
+  <meta name="description" content="Explore élan, a nail salon management game set in Vietnam. Preview the 3D salon, recommend a set to Linh and see how her review changes tomorrow’s bookings.">
   <meta name="theme-color" content="#29271f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23b49067'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4ead6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./landing/style.css">
@@ -16,6 +16,7 @@
       <nav aria-label="Main" id="navigation">
         <a href="#home" aria-current="location">Home</a>
         <a href="#game">The game</a>
+        <a href="#guests">Guests</a>
         <a href="#lookbook">Lookbook</a>
         <a href="#updates">Updates</a>
       </nav>
@@ -65,32 +66,86 @@
       </div>
     </section>
 
-    <section class="wrap day" id="game" aria-labelledby="day-title">
+    <section class="wrap gameplay" id="game" aria-labelledby="play-title">
+      <div class="eyebrow">Gameplay concepts · In development</div>
+      <h2 id="play-title">A morning with <em>Linh</em></h2>
+      <div class="views" role="group" aria-label="Gameplay concept">
+        <button type="button" aria-pressed="true" aria-controls="floor">Salon floor</button>
+        <button type="button" aria-pressed="false" aria-controls="bench">Manicure close-up</button>
+      </div>
+      <figure id="floor">
+        <a href="./landing/images/salon-floor.webp" aria-label="Open full-size salon concept">
+          <img src="./landing/images/salon-floor.webp" width="1672" height="941" alt="The artist greets Linh beside the glass entrance. The manicure station is ahead, the register to the right and a coffee cart outside in the rain.">
+        </a>
+        <figcaption><strong>Welcome Linh</strong><span>Walk over with <kbd>WASD</kbd> and click to greet her. She’ll take an open seat. Walk to her desk and click again to hear what she’d like.</span></figcaption>
+      </figure>
+      <figure id="bench" hidden>
+        <a href="./landing/images/manicure.webp" aria-label="Open full-size manicure concept">
+          <img src="./landing/images/manicure.webp" width="1672" height="941" alt="Linh’s hand at the manicure table with two nails painted rose pink and the brush on the next nail.">
+        </a>
+        <figcaption><strong>Paint her set</strong>Drag the brush from base to tip. As you learn new techniques, trace tiny designs or tilt a magnet for a cat-eye shimmer. Then meet Linh at the register and click to settle her bill.</figcaption>
+      </figure>
+    </section>
+
+    <section class="guest-preview" id="guests" aria-labelledby="guest-title">
+      <div class="wrap consultation">
+        <div>
+          <div class="eyebrow">Try a recommendation</div>
+          <h2 id="guest-title">“What would <em>you</em> pick?”</h2>
+          <p>Some guests know their shade. Today Linh wants your advice. She likes cats, quiet afternoons and sweet treats. Pick a set for her December visit.</p>
+          <fieldset class="choices">
+            <legend>Design and price before tips</legend>
+            <label><input type="radio" name="offer" value="favorite" checked><span>Milk Tea<small>Favorite · Caramel nude</small></span><b>20 coins</b></label>
+            <label><input type="radio" name="offer" value="wildcard"><span>Neon Pop<small>Wild card · Electric glitter</small></span><b>30 coins</b></label>
+            <label><input type="radio" name="offer" value="seasonal"><span>Snow Paws<small>Seasonal · Silver paw prints</small></span><b>45 coins</b></label>
+          </fieldset>
+        </div>
+        <div class="review">
+          <div class="eyebrow">Closing report preview</div>
+          <label for="quality">Manicure success <b id="accuracy">90%</b></label>
+          <input type="range" id="quality" min="0" max="100" value="90">
+          <label for="holiday">Salon decorations</label>
+          <select id="holiday">
+            <option value="0">Everyday décor</option>
+            <option value="1">Christmas lights</option>
+            <option value="-1">Halloween pumpkins</option>
+          </select>
+          <div aria-live="polite">
+            <h3 id="rating"></h3>
+            <p id="response"></p>
+            <div class="forecast">Tomorrow’s guests <b id="visitors"></b></div>
+          </div>
+          <small>One review, four expected guests before adjustments. In the game, the whole day’s reviews count.</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap day" aria-labelledby="day-title">
       <div>
-        <div class="eyebrow">The game</div>
+        <div class="eyebrow">Planned progression</div>
         <h2 id="day-title">From nail artist<br>to <em>salon owner</em></h2>
-        <p>Every finished appointment earns coins and reputation. Spend your coins on the shop. As your reputation grows, new styles, services and rooms become available.</p>
+        <p>Collect coins and reputation at checkout. At closing time, see what you earned, read reviews and plan tomorrow’s shift. Happy guests return, bring friends and sometimes book a special occasion.</p>
       </div>
       <div class="levels">
         <details open>
           <summary><span>Level 1</span>Welcome your first guest</summary>
-          <p>Seat each guest yourself. Linh wants rose pink, so pick her shade, finish the manicure and earn 20 coins plus a 5-coin tip before bonuses. Save the design in your lookbook.</p>
+          <p>Handle each appointment from the door to the register. A careful rose pink manicure for Linh can earn 20 coins plus a 5-coin tip before bonuses. Save her set so you remember it next time.</p>
         </details>
         <details>
           <summary><span>Levels 2–3</span>Find your style</summary>
-          <p>Try glitter, daisies and hearts, then learn gel manicures. Mix and match tables, chairs, lamps, tools and décor, or furnish the room with a complete collection.</p>
+          <p>Learn gel and freehand nail art. Weekly trends bring new patterns to practice, and seasonal sets earn a premium. Order rare shades, tools and furniture from visiting suppliers.</p>
         </details>
         <details>
           <summary><span>Level 4</span>Hire a technician</summary>
-          <p>Hire your first technician for 150 coins. They’ll take requests that match your lookbook. You can still pick up a brush when a guest asks for something new.</p>
+          <p>Hire a technician for 150 coins. Choose a specialty in speed, fine detail or guest care. They can repeat saved sets while you greet guests and handle checkout.</p>
         </details>
         <details>
           <summary><span>Level 5</span>Open the room next door</summary>
-          <p>Spend 120 coins to open a second room with its own desk. Serve two guests at once, each with a dedicated nail artist.</p>
+          <p>Spend 120 coins on a second room with its own desk. Serve two guests at once and welcome regulars back for VIP bookings, like a wedding manicure with a keepsake design.</p>
         </details>
         <details>
           <summary><span>Level 6+</span>Run the whole salon</summary>
-          <p>Train your staff to handle new designs, hire a second artist and choose who works in each room. Manage the queue, plan your next makeover or save up for a pedicure lounge.</p>
+          <p>Train staff to run appointments from greeting to payment. Assign shifts, manage the queue and save for a pedicure lounge. Staffed rooms can earn a limited amount while you’re away.</p>
         </details>
       </div>
     </section>
@@ -100,7 +155,7 @@
         <div>
           <div class="eyebrow">Lookbook preview</div>
           <h2 id="look-title">Price a <em>request</em></h2>
-          <p>Try a guest’s order and see what a perfect match would earn. You’ll collect the coins when the appointment is complete.</p>
+          <p>Try a direct request and see what a perfect match would earn at checkout. The weekly room bonus applies separately from seasonal nail trends.</p>
           <form>
             <fieldset class="services">
               <legend>Service</legend>
@@ -152,6 +207,13 @@
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
+      <article>
+        <time datetime="2026-12-16">December 16, 2026</time>
+        <div>
+          <h3>From the front door to the register</h3>
+          <p>Explore the <a href="#game">overhead salon and manicure concepts</a>, then <a href="#guests">recommend a set to Linh</a>. Try changing your technique or swapping Christmas lights for pumpkins to see how tomorrow’s guest count changes.</p>
+        </div>
+      </article>
       <article>
         <time datetime="2026-12-16">December 16, 2026</time>
         <div>
@@ -241,6 +303,46 @@
     previousRoom.addEventListener('click', () => showRoom((roomIndex + rooms.length - 1) % rooms.length))
     nextRoom.addEventListener('click', () => showRoom((roomIndex + 1) % rooms.length))
     document.querySelector('#match-room').addEventListener('click', () => showRoom(featured))
+
+    const views = document.querySelectorAll('.views button')
+    for (const button of views) {
+      const figure = document.getElementById(button.getAttribute('aria-controls'))
+      // Vite fingerprints the image but leaves the full-size link untouched.
+      figure.querySelector('a').href = figure.querySelector('img').src
+      button.addEventListener('click', () => {
+        for (const view of views) {
+          const active = view === button
+          view.setAttribute('aria-pressed', active)
+          document.getElementById(view.getAttribute('aria-controls')).hidden = !active
+        }
+      })
+    }
+
+    // A fixed December example lets visitors compare the same three offers.
+    const offers = {
+      favorite: { fit: 100, comment: 'That soft caramel looks just like my favorite milk tea.' },
+      wildcard: { fit: 0, comment: 'The neon is too loud for me. I was hoping for something softer.' },
+      seasonal: { fit: 60, comment: 'I love the little paws. Next time I’d go a bit lighter on the silver.' }
+    }
+    const guestPreview = document.querySelector('.consultation')
+    const quality = document.querySelector('#quality')
+    function forecast() {
+      const choice = guestPreview.querySelector('[name=offer]:checked').value
+      const offer = offers[choice]
+      const success = quality.valueAsNumber
+      const score = Math.round((55 * success + 45 * offer.fit) / 100)
+      const stars = 1 + [40, 60, 75, 90].filter(threshold => score >= threshold).length
+      const seasonalDecor = Number(document.querySelector('#holiday').value)
+      const tomorrow = Math.max(2, 4 + stars - 3 + seasonalDecor)
+      document.querySelector('#accuracy').textContent = success + '%'
+      document.querySelector('#rating').textContent = 'Linh’s review · ' + stars + '/5'
+      const comment = success < 65 ? 'Could we touch up those uneven edges? ' : ''
+      document.querySelector('#response').textContent = '“' + comment + offer.comment + '”'
+      document.querySelector('#visitors').textContent = tomorrow + ' guests'
+    }
+    guestPreview.addEventListener('input', forecast)
+    window.addEventListener('pageshow', forecast)
+    forecast()
 
     const form = document.querySelector('form')
     const nails = document.querySelector('.nails')

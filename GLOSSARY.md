@@ -8,7 +8,15 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Station** is a workspace where one customer receives a **service** at a time.
 
-**Appointment** is one customer's visit at a **station**, from seating through completion of the **service**.
+**Appointment** is one guest’s visit from welcome through checkout.
+
+**Consultation** is the conversation at a **station** where the guest requests a design or asks for three recommendations.
+
+**Favorites** are three personal tastes that guide recommendations for a guest.
+
+**Checkout** is when a finished service is paid for at the register and the guest leaves a review.
+
+**Review** is a guest’s rating of technique and design fit. Daily reviews affect the next shift’s arrivals.
 
 **Design** is a combination of polish color and optional accent for a nail set.
 
@@ -17,3 +25,7 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 **Technician** is a hired staff member who can serve customers using matching **designs** from the **lookbook**.
 
 **Reputation** measures the salon's standing and unlocks new **services**.
+
+**Trending Decoration** is a weekly earnings bonus for matching all five furniture slots in a room to the featured collection.
+
+**Seasonal display** is the salon’s event decoration. Its timing affects how many guests visit tomorrow.

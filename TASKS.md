@@ -1,0 +1,40 @@
+# Smooth owner model
+
+Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. Guests and staff stay as they are.
+
+- [x] Trial fixes: stale comments, cached hair cap, smooth hairline, project log entry
+- [x] Shared shape helpers in `src/world/owner-shapes.ts` (materials cache, lathe, tapered lock, skinned limb)
+- [x] Rig that `Person.pose` already drives: body, head, hem, leg and knee bones, arm and elbow bones, blinking eyes
+- [x] Skinned legs and arms that bend at knee and elbow without seams
+- [x] Hair: bun, crop, bob, pony, waves, curls, braid
+- [x] Head pieces: bow, pearl, claw, band, flower
+- [x] Tops: charcoal, stripes, knit, wrap, cardigan
+- [x] Bottoms: slate, denim, skirt, wide
+- [x] Shoes: cream sneakers, flats, loafers, boots
+- [x] Wrist: beads, gold, watch
+- [x] Apron on and off
+- [x] Male and female body shapes
+- [x] Plug into `Person` for the owner only, so the room and Wardrobe preview both use it
+- [x] Remove the old box-and-ball owner code and unused `owner-style.ts` helpers
+- [x] Typecheck and production build
+- [x] Live check: eight looks side by side, every pose, salon floor walking, console clean
+- [x] Fix: spun outlines drawn top-down faced inwards (ghost hand)
+- [x] Fix: trouser seat looked like a belt bag without the apron
+- [x] Fix: bracelets hidden under long sleeves
+- [x] Project log entry and landing page update entry, checked at phone and desktop widths
+- [ ] Clipping against chair and desk during a real manicure
+- [ ] Wardrobe Side and Wrist views for every item
+- [ ] Owner next to the guest lineup from the salon camera (owner is slimmer than guests)
+- [ ] Retake `landing/images/owner-creator.webp` and `landing/images/wardrobe.webp`
+- [ ] Landing page contrast check reports 26 failures in the top menu (same on the committed page; the checker reads the menu as cream on cream, while it sits on the dark header)
+
+## Varied requests, trending, Decline, brush handles (2026-12-17)
+
+- [x] Game logic: requests by taste/trend, dream request, Decline, handles, save v8
+- [x] Consultation UI: Decline, Trending label, missing supplies + Buy supplies
+- [x] Brushes shop tab, Brush switcher at the table, HUD trending badge
+- [x] Tests written (tests/requests.test.mjs, version 8 asserts)
+- [x] Live check: decline, dream request, buying supplies, brush switch, handle art
+- [x] Landing page update entry
+- [ ] Run `npm test` (needs the user's go-ahead)
+- [ ] Live check: trend premium, technician skipping a dream request, declined count in the closing report

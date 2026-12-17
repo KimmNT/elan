@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>élan · smooth owner trial</title>
+  <style>
+    body { margin: 0; font: 15px/1.4 system-ui, sans-serif; background: #2f4334; color: #f7efe2; }
+    main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 24px; }
+    figure { margin: 0; text-align: center; }
+    canvas { width: 100%; height: 68vh; border-radius: 220px 220px 12px 12px; touch-action: pan-y; cursor: grab;
+      background: linear-gradient(160deg, #f3dfb8, #c99f70); display: block; }
+    canvas:active { cursor: grabbing; }
+    p { margin: 0 0 16px; text-align: center; color: #e0d9c7; }
+    figcaption { margin-top: 10px; font-weight: 600; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding-bottom: 16px; }
+    button { font: inherit; padding: 6px 16px; border-radius: 99px; border: 0; background: #4d6352; color: inherit; cursor: pointer; }
+    button[aria-pressed="true"] { background: #f7efe2; color: #2f4334; }
+  </style>
+</head>
+<body>
+  <main>
+    <figure><canvas id="today"></canvas><figcaption>Today</figcaption></figure>
+    <figure><canvas id="smooth"></canvas><figcaption>Smooth trial</figcaption></figure>
+  </main>
+  <p>Drag either model to turn both. Select a view to reset the angle.</p>
+  <nav aria-label="Hair">
+    <button data-hair="waves" aria-pressed="true">Long waves</button>
+    <button data-hair="curls">Curly crop</button>
+    <button data-hair="bob">Shoulder bob</button>
+    <button data-hair="pony">High ponytail</button>
+  </nav>
+  <nav aria-label="View">
+    <button data-zoom="full" aria-pressed="true">Full look</button>
+    <button data-zoom="face">Face</button>
+    <button data-zoom="side">Side</button>
+    <button data-zoom="wrist">Wrist</button>
+  </nav>
+  <script type="module" src="/src/spike/compare.ts"></script>
+</body>
+</html>

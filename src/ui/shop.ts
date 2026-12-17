@@ -8,12 +8,13 @@ import type { Design, SalonGame } from '../game/api.ts'
 import { shopImage } from '../world/index.ts'
 import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
+import { openFashion } from './wardrobe.ts'
 
-type Tab='Polish colors'|'Nail art'|'Equipment'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Recipes'
+type Tab='Polish colors'|'Nail art'|'Equipment'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Recipes'
 type ReturnFn=()=>void
 type PracticeFn=(design:Design,back:ReturnFn)=>void
 const dialog=document.querySelector('dialog')!
-const tabs:Tab[]=['Polish colors','Nail art','Equipment','Salon Update','Décor','Storage','Recipes','Bills']
+const tabs:Tab[]=['Polish colors','Nail art','Equipment','Fashion','Salon Update','Décor','Storage','Recipes','Bills']
 const sample=recommendations(['Cats'],'Christmas')[2]
 const styles=[sample,...recipes.map(asDesign)]
 const samples:Record<string,Move>={
@@ -76,6 +77,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
   }
   function content(){
     switch(tab){
+      case 'Fashion': return ''
       case 'Salon Update':return salon()
       case 'Décor':return decorView(game,type)
       case 'Bills':return accounts(s)
@@ -113,7 +115,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
   }
   function render(){
     const filters=tab==='Storage'?['All','Polish','Art','Tools']:tab==='Recipes'?['All','Ready',...new Set(recipes.map(r=>r.group))]:[]
-    dialog.className='catalog'
+    dialog.className=tab==='Fashion'?'catalog fashion':'catalog'
     dialog.innerHTML='<div class="shop-top"><div><span class="label">élan · Level '+s.level+'</span><h1 id="title">Salon computer</h1></div><div id="wallet">'+s.cash+' coins<small>'+bills(s).total+' due</small></div><button id="shopBack">'+iconLabel('Back')+'</button></div>'+
       '<div class="shop-tabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+iconLabel(t)+'</button>').join('')+
       (filters.length?'<select id="filter" aria-label="Filter '+tab+'">'+filters.map(v=>'<option '+(category===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':'')+'</div>'+
@@ -122,6 +124,8 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     if(!dialog.open)dialog.showModal()
     shelf().scrollTop=scroll
     const scroller=shelf()
+    const dispose=tab==='Fashion'?openFashion(scroller,game):undefined
+    dialog.oncancel=()=>{dispose?.();dialog.oncancel=null}
     const prompt=dialog.querySelector<HTMLElement>('#moreItems')!
     const cue=()=>{prompt.hidden=scroller.scrollHeight-scroller.scrollTop<=scroller.clientHeight+1}
     scroller.onscroll=cue
@@ -129,12 +133,18 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     for(const img of scroller.querySelectorAll('img'))img.addEventListener('load',cue,{once:true})
     drawSamples()
     on('#shopBack',()=>{
+      dispose?.()
+      dialog.oncancel=null
       if(tab==='Décor'&&type&&!focus){type=undefined;scroll=0;render()}
       else back()
     })
     if(tab==='Décor')bindDecor(scroller,game,type,t=>{type=t;scroll=0;render()},redraw)
     if(tab==='Bills')bindAccounts(scroller,game,redraw)
-    on('[data-tab]',b=>{tab=b.dataset.tab as Tab;type=undefined;category='All';scroll=0;render()})
+    on('[data-tab]',b=>{
+      if(tab===b.dataset.tab)return
+      dispose?.()
+      tab=b.dataset.tab as Tab;type=undefined;category='All';scroll=0;render()
+    })
     const filter=dialog.querySelector<HTMLSelectElement>('#filter')
     if(filter)filter.onchange=()=>{category=filter.value;scroll=0;render()}
     on('[data-buy]',b=>{game.buy(shop.find(i=>i.id===b.dataset.buy)!.id);redraw()})

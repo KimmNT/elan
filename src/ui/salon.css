@@ -140,11 +140,15 @@ dialog>.nailSample~.actions{clear:both}
 .pause>.label:before{content:'';height:1px;flex:1;background:#d6c29c}
 .profile{display:flex;justify-content:center;gap:1.55em;color:#525e44;font-weight:790}
 .profile svg,.totals svg{color:#956637}
-.destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:.68em;margin:1.45em 0}
+.destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:.68em;margin:1em 0}
 .destinations button{display:grid;justify-items:center;align-content:center;gap:.55em;padding:1.25em .18em .89em;border:1px solid #decdb7;background:#f3e7d5;color:#573e2c}
 .destinations button:nth-child(3n+2),.destinations button:nth-child(4){background:#e6ecdb;border-color:#cad0b6;color:#445235}
 .destinations button:nth-child(3),.destinations button:nth-child(5){background:#f4dfd4;border-color:#dfbfae;color:#774537}
 .destinations .symbol{width:2.15em;height:2.15em;stroke-width:1.5}
+@media(max-height:690px){
+  .destinations button{padding:.6em .18em;gap:.28em}
+  .destinations .symbol{width:1.75em;height:1.75em}
+}
 .help{font-size:.9em;margin-bottom:.8em;color:#585141}
 summary{cursor:pointer;font-weight:800}
 .guest{display:flex;gap:1em;align-items:center;margin:1em 0}

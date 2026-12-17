@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { bills } from '../src/game/studio.ts'
 import { walls, floors } from '../src/content/finishes.ts'
+import { defaultLook } from '../src/content/wardrobe.ts'
 
 function save(cash=30,reputation=0,owned=[]) {
   let value=JSON.stringify({version:1,cash,reputation,owned,designs:[]})
@@ -60,6 +61,7 @@ test('repaying earlier debt reduces interest, reserves bills, and survives anoth
 
 test('a paid shift can retire the loan in full with no future interest',()=>{
   const game=new Salon(save())
+  assert.ok(game.setLook(defaultLook('female')))
   game.closeEarly()
   game.borrow()
   game.nextDay()
@@ -82,6 +84,7 @@ test('a paid shift can retire the loan in full with no future interest',()=>{
 test('rent tiers, gel usage, both wages and a second station change the exact settlement',()=>{
   for(const senior of [false,true]) {
     const game=new Salon(save(1000,12))
+    assert.ok(game.setLook(defaultLook('female')))
     const s=game.state
     assert.equal(bills(s).rent,75)
     assert.ok(game.buy(senior?'senior':'tech'))

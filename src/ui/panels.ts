@@ -7,6 +7,7 @@ import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
 import { paint } from './manicure.ts'
+import { dressOwner } from './wardrobe.ts'
 
 export const get = (id:string) => document.getElementById(id)!
 export const dialog = document.querySelector('dialog')!
@@ -178,21 +179,26 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
       '<div class="samples">'+game.state.lookbook.map(d=>'<div>'+swatch(d)+d.name+'</div>').join('')+'</div>',
       [['Back',menu,'primary']])
   }
+  function creator() {
+    dressOwner(dialog,game,back)
+  }
   function menu() {
+    if(!game.state.look)return creator()
     const s=game.state
     const savedLocally=game.save()
     const close = ()=>panel('Day '+s.day,'Close early?',
       '<p>Stop arrivals and finish everyone you’ve welcomed. Guests still at the entrance will leave.</p>',
       [['Back',menu],['Stop arrivals',()=>{game.closeEarly();back()},'primary']])
     const reset = ()=>panel('Local save','Start over?',
-      '<p>This erases your progress in this browser and opens day one again.</p>',
-      [['Keep playing',menu],['Erase and restart',()=>{game.reset();back()},'warning']])
+      '<p>This permanently erases your salon and owner, including clothes, coins, loans and saved designs. You’ll create a new owner and start again on day one.</p>',
+      [['Keep playing',menu],['Erase salon and owner',()=>{game.reset();creator()},'warning']])
     const buttons:Action[]=[
       ['Salon Update',()=>shopPanel(game,'Salon Update',menu,practice)],
       ['Storage',()=>shopPanel(game,'Storage',menu,practice)],
       ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
       ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
-      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)]]
+      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],
+      ['Wardrobe',()=>dressOwner(dialog,game,menu)]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
@@ -202,11 +208,12 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
       '<p>Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Opening the next day pays all expenses.</p></details>'+
       '<small>'+(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons)
     const actions=dialog.querySelector('.actions')!
+    dialog.querySelector('.label')!.textContent=s.ownerName+' · Day '+s.day+' · Paused'
     const tiles=document.createElement('div')
     tiles.className='destinations'
-    for(const button of Array.from(actions.children).slice(0,6))tiles.append(button)
+    for(const button of Array.from(actions.children).slice(0,7))tiles.append(button)
     dialog.querySelector('.help')!.before(tiles)
     actions.insertAdjacentHTML('afterbegin','<a href="./index.html">Home</a>')
   }
-  return {menu,consult,checkout,report,upgrades,computer,pet,plant}
+  return {menu,creator,consult,checkout,report,upgrades,computer,pet,plant}
 }

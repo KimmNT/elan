@@ -4,6 +4,10 @@ Play an opening shift in a small Vietnamese nail salon. The desktop browser game
 
 ## Current playable scope
 
+On the first visit, enter a name and choose a female or male owner. Both have the full [fashion catalog](progression.md#owner-and-wardrobe). The same 3D character appears at the mirror and on the salon floor. Drag to turn and use Face, Side or Wrist for details. Choose **Start my salon** to confirm gender and begin. Returning players upgrading an older salon complete this step once with the shift paused.
+
+![Owner creation in the fitting room](../landing/images/owner-creator.webp)
+
 Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
 
 The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Each pot can be visited separately. Open **Décor** and select **Tree** for a shared look or **Pet** to name the ginger cat and adopt companions with coins. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.

@@ -2,6 +2,14 @@
 
 The player runs a neighborhood nail salon, designs nail sets, and hires staff to serve more customers.
 
+**Owner** is the player’s named character. Gender is chosen once per salon. Every look is available to either owner.
+
+**Wardrobe** is where the owner can change their name, features and outfit for free, choosing from starter and purchased pieces.
+
+**Fashion** is the salon computer catalog for trying on and buying permanent hairstyle, color, clothing and accessory options.
+
+**Rebirth** is the confirmed **Start over** action. It erases the local salon, owner and purchases and returns to the creator.
+
 ## Language
 
 **Service** is a treatment a customer requests, such as classic polish or a gel manicure.

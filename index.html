@@ -71,6 +71,9 @@
       <h2 id="play-title">A day at <em>élan</em></h2>
       <div class="views" role="group" aria-label="Salon artwork and gameplay screenshots">
         <button type="button" aria-pressed="true" aria-controls="floor">Morning</button>
+        <button type="button" aria-pressed="false" aria-controls="creator">Owner</button>
+        <button type="button" aria-pressed="false" aria-controls="wardrobe">Wardrobe</button>
+        <button type="button" aria-pressed="false" aria-controls="fashion">Fashion</button>
         <button type="button" aria-pressed="false" aria-controls="evening">After hours</button>
         <button type="button" aria-pressed="false" aria-controls="portraits">Guests</button>
         <button type="button" aria-pressed="false" aria-controls="stations">Two desks</button>
@@ -85,7 +88,25 @@
         <button type="button" aria-pressed="false" aria-controls="hiring">Hiring</button>
         <button type="button" aria-pressed="false" aria-controls="accounts">Bills</button>
       </div>
-      <p class="gallery-note">The first four views are earlier model renders. The manicure close-ups come from the December 16 playtest. The salon and computer screenshots show the December 17 update.</p>
+      <p class="gallery-note">Morning, After hours, Guests and Two desks are model renders. The manicure close-ups and earlier computer views predate the new Fashion tab.</p>
+      <figure id="creator" hidden>
+        <a aria-label="Open full-size owner creator screenshot">
+          <img src="./landing/images/owner-creator.webp" width="1280" height="720" alt="Ivy at the mirror with a ribbon, a high bun and the starter sage apron.">
+        </a>
+        <figcaption><strong>Meet your owner</strong>Enter your name, choose your features and turn the mirror to see your hairstyle. Your shift waits until you’re ready.</figcaption>
+      </figure>
+      <figure id="wardrobe" hidden>
+        <a aria-label="Open full-size Wardrobe screenshot">
+          <img src="./landing/images/wardrobe.webp" width="1280" height="720" alt="June wearing teal waves, a striped shirt, a pleated skirt and ankle boots in the Wardrobe.">
+        </a>
+        <figcaption><strong>Change your look</strong>Press Esc and choose Wardrobe on the bottom left to rename your owner, switch outfits and decide whether to wear the sage apron. Reuse anything you own for free.</figcaption>
+      </figure>
+      <figure id="fashion" hidden>
+        <a aria-label="Open full-size Fashion screenshot">
+          <img src="./landing/images/fashion.webp" width="1280" height="720" alt="The salon computer previews a high ponytail from the side with the price and hairstyle choices.">
+        </a>
+        <figcaption><strong>Try it on first</strong>Browse Fashion on the computer. Check a ponytail from the side or zoom in to see how a watch looks next to your bracelet.</figcaption>
+      </figure>
       <figure id="floor">
         <a aria-label="Open full-size morning render">
           <img src="./landing/images/salon-morning.webp" width="1280" height="720" alt="Lily waits just inside the salon. The manicure station is ahead and the register is on the right.">
@@ -216,7 +237,7 @@
       <div>
         <div class="eyebrow">Salon progression</div>
         <h2 id="day-title">From nail artist<br>to <em>salon owner</em></h2>
-        <p>Collect coins and reputation at checkout. Press <kbd>Esc</kbd> for Salon Update, Storage, Décor, Recipes, Lookbook and Bills. Hire and upgrade in Salon Update, or practice a set in Recipes.</p>
+        <p>Collect coins and reputation at checkout. Press <kbd>Esc</kbd> to hire in Salon Update, practice a set in Recipes or change your look in Wardrobe.</p>
       </div>
       <div class="levels">
         <details open>
@@ -310,6 +331,14 @@
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
+      <article>
+        <time datetime="2026-12-17">December 17, 2026</time>
+        <div>
+          <h3>Who’s behind the manicure desk?</h3>
+          <p><a href="./game.html">Name your owner</a> and choose a starting look. Returning players keep their salon. Choose gender once, then change your name, hair, features and clothes in Wardrobe whenever you like.</p>
+          <p>Try on 25 new pieces and shades in Fashion, from a pearl clip to a braided crown. Pick a side view for your hair or zoom in on your wrists to pair a watch with a bracelet.</p>
+        </div>
+      </article>
       <article>
         <time datetime="2026-12-17">December 17, 2026</time>
         <div>

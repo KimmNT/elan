@@ -9,7 +9,7 @@ const brass = new T.MeshStandardMaterial({ color: 0xba904d, roughness: .44, meta
 const bulb = new T.MeshStandardMaterial({ color: 0xffefd1, emissive: 0xffbb66, emissiveIntensity: .42 })
 const materials = new Map<number, T.MeshStandardMaterial>()
 const shapes = new Map<string, T.BufferGeometry>()
-function finish(value: Finish) {
+export function finish(value: Finish) {
   if (typeof value !== 'number') return value
   if (!materials.has(value)) materials.set(value, new T.MeshStandardMaterial({ color: value, roughness: .83 }))
   return materials.get(value)!

@@ -28,7 +28,7 @@ function snapshot(): WorldState {
       id:g.id, person:people.findIndex(p=>p.name===g.name), place:here[g.location],
       index:g.station??(g.location==='wait'?bench++:g.location==='entrance'?door++:s.till.indexOf(g.id))
     })),
-    secondDesk:s.owned.includes('desk'), staff:s.owned.includes('tech'),
+    look:s.look, secondDesk:s.owned.includes('desk'), staff:s.owned.includes('tech'),
     dry:s.dry, pets:Object.keys(s.petNames) as Pet[], cuddled:[...s.cuddled], plants:s.plants, dirt:s.dirt,
     technicianDesk:s.guests.find(g=>g.staff && g.location==='station')?.station??undefined,
     lamp:s.lampOn, decor:s.decorOn, display:s.display,
@@ -155,7 +155,8 @@ function open() {
     lastFrame=now
     const floor = get('floor')
     if (floor.inert !== painting()) floor.inert = painting()
-    const paused = changing || dialog.open || painting() || small.matches || document.hidden
+    if (!game.state.look && !dialog.open && !small.matches) ui.creator()
+    const paused = !game.state.look || changing || dialog.open || painting() || small.matches || document.hidden
     if (!paused && !sweeping) game.tick(dt)
     const s=game.state
     if (s.phase!=='closed') reported=false

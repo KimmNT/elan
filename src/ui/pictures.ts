@@ -1,4 +1,4 @@
-import { createElement, LampDesk, Magnet, Flower2, Brush, Pipette, PenTool, Sparkles, Gem, Heart,
+import { createElement, Shirt, LampDesk, Magnet, Flower2, Brush, Pipette, PenTool, Sparkles, Gem, Heart,
   Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees } from 'lucide'
 import { stepsFor } from '../content/recipes.ts'
 import type { Design } from '../game/api.ts'
@@ -27,6 +27,7 @@ export function nailPicture(d: Design) {
 }
 
 const symbols:Record<string,typeof Brush>={
+  Wardrobe:Shirt, Fashion:Shirt,
   'Salon Update':ShoppingBag, Storage:Boxes, Bills:Receipt, 'Assign technician':Hand, Recipes:BookOpen, Lookbook:Images,
   'Close early':Moon, 'Start over':RotateCcw, Resume:Play, 'Day report':Receipt, 'Polish colors':Droplet,
   'Nail art':Flower, Equipment:Scissors, 'Décor':Armchair, Back:ArrowLeft, 'Save to lookbook':Heart,

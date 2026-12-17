@@ -1,6 +1,8 @@
 import type { Pet, PlantStyle } from '../content/home.ts'
+import type { Look } from '../content/wardrobe.ts'
 import { World } from './scene.ts'
 export { shopImage } from './shop-image.ts'
+export { createOwnerPreview } from './owner-preview.ts'
 
 export interface WorldState {
   guests: { id: number; person: number; place: 'door' | 'bench' | 'desk' | 'till'; index: number }[]
@@ -18,6 +20,7 @@ export interface WorldState {
   wall?: string
   wallHex?: string
   floor?: string
+  look?: Look | null
 }
 
 export interface SalonWorld {

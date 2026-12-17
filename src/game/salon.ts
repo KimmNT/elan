@@ -1,5 +1,6 @@
 import { balance, people, polish, recommendations, season, services, shop } from '../content/salon.ts'
 import { asDesign, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
+import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
 import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
@@ -20,6 +21,11 @@ export class Salon implements SalonGame {
     this.now = now
     this.store = storage
     this.state = load(storage, this.fresh())
+    // Keep a saved shift untouched until its owner has finished the creator.
+    if (this.state.look || !this.state.arrived) this.resumeShift()
+  }
+
+  private resumeShift() {
     this.state.level = balance.thresholds.filter(n => n <= this.state.reputation).length
     this.calendar()
     this.forecast()
@@ -30,6 +36,7 @@ export class Salon implements SalonGame {
   private fresh(): State {
     const now = this.now()
     return {
+      ownerName: '', look: null, wardrobe: [],
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
       dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
       lampOn: false, decorOn: false, studio: freshStudio(), supplies: [],
@@ -126,6 +133,29 @@ export class Salon implements SalonGame {
     this.refreshOffers()
     this.forecast()
     this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  setLook(look: Look, name?: string) {
+    const s = this.state
+    const nextName = name === undefined ? s.ownerName || 'Alex' : ownerName(name)
+    if (!nextName || !validLook(look, s.wardrobe) || (s.look && s.look.gender !== look.gender)) return false
+    const creating = !s.look
+    s.ownerName = nextName
+    s.look = { ...look, wrist: [...look.wrist] }
+    if (creating) this.resumeShift()
+    this.save()
+    return true
+  }
+
+  buyFashion(id: string) {
+    const s = this.state
+    const item = fashionItem(id)
+    if (!item || !item.price || s.wardrobe.includes(id) || s.level < item.level || s.cash < item.price) return false
+    s.cash -= item.price
+    s.spent += item.price
+    s.wardrobe.push(id)
     this.save()
     return true
   }
@@ -325,6 +355,7 @@ export class Salon implements SalonGame {
 
   tick(seconds: number) {
     const s = this.state
+    if (!s.look) return
     this.calendar()
     if (!Number.isFinite(seconds) || seconds <= 0 || this.painting() ||
       s.guests.some(g => g.location === 'entrance' && g.patience < 0)) return

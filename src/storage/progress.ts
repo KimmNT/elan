@@ -1,5 +1,6 @@
 import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
 import { supplies } from '../content/recipes.ts'
+import { defaultLook, fashionItem, ownerName, validLook } from '../content/wardrobe.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
 import { freshStudio, validStudio } from '../game/studio.ts'
 
@@ -105,16 +106,29 @@ function migrateV3(s: State): State {
     supplies: [] }
 }
 
+// A missing catalog entry or damaged outfit should never discard the salon's ledger.
+function restoreWardrobe(s: State): State {
+  const ids = Array.isArray(s.wardrobe) ? s.wardrobe : []
+  s.wardrobe = [...new Set(ids.filter(id => fashionItem(id)?.price))]
+  if (s.look !== null && !validLook(s.look, s.wardrobe)) {
+    const gender = s.look?.gender
+    s.look = gender === 'female' || gender === 'male' ? defaultLook(gender) : null
+  }
+  s.ownerName = s.look ? ownerName(s.ownerName) ?? 'Alex' : ''
+  return s
+}
+
 export function load(store: Store | null, initial: State): State {
   try {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 6 && valid(save.state)) return save.state
+    if (save?.version === 7 && valid(save.state)) return restoreWardrobe(save.state)
+    if (save?.version === 6 && valid(save.state)) return { ...save.state, ownerName: '', look: null, wardrobe: [] }
     if ([2, 3, 4, 5].includes(save?.version)) {
       const { petted, decorSpot, ...old } = save.state
       const state = save.version >= 4 ? old : migrateV3(save.version === 2 ? migrateV2(old) : old)
-      const migrated: State = { ...state, studio: freshStudio() }
+      const migrated: State = { ...state, studio: freshStudio(), ownerName: '', look: null, wardrobe: [] }
       if (save.version < 5) {
         migrated.plants = 'sage'
         migrated.watered = []
@@ -140,7 +154,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 6, state }))
+    store.setItem(key, JSON.stringify({ version: 7, state }))
     return true
   } catch { return false }
 }

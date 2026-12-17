@@ -28,6 +28,8 @@ export class World implements SalonWorld {
   private reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
   private petFrame=-1
   private player: Person
+  private playerLook = ''
+  private playerShadow: T.Mesh
   private employee: Person
   private marker: T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
   private highlight: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
@@ -67,7 +69,7 @@ export class World implements SalonWorld {
     box(this.broom,0,.135,0,.44,.078,.115,0x466354)
     for (let i=-5;i<=5;i++) box(this.broom,.039*i,.062,0,.037,.12,.095,i%2?0xd59a50:0xe7b968,.008)
     this.player = new Person(this.scene, 2, 'player')
-    contact(this.player.root,0,0,.82,.59,.7)
+    this.playerShadow = contact(this.player.root,0,0,.82,.59,.7)
     this.player.root.position.set(-3.06, 0, 1.42)
     this.player.root.rotation.y = -1
     this.employee = new Person(this.scene, 5, 'staff')
@@ -103,6 +105,18 @@ export class World implements SalonWorld {
     if (!state.cuddled?.length) this.petTime = -Infinity
     this.room.care.setDirt(state.dirt ?? [])
     this.state = state
+    const lookKey = state.look ? JSON.stringify(state.look) : ''
+    if (lookKey !== this.playerLook) {
+      this.playerLook = lookKey
+      const current = this.player.root
+      const replacement = new Person(this.scene, 2, 'player', state.look ?? undefined)
+      replacement.root.position.copy(current.position)
+      replacement.root.quaternion.copy(current.quaternion)
+      // The marker and contact shadow belong to the world, independent of the outfit.
+      replacement.root.add(this.marker, this.playerShadow)
+      this.player.dispose()
+      this.player = replacement
+    }
     this.room.secondDesk.visible = state.secondDesk
     this.room.setDecor(state.decor, state.display)
     this.room.setFinishes(state.wall, state.wallHex, state.floor)
@@ -516,6 +530,7 @@ export class World implements SalonWorld {
     this.marker.material.dispose()
     this.highlight.geometry.dispose()
     this.highlight.material.dispose()
+    this.player.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }

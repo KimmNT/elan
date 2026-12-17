@@ -32,6 +32,7 @@ export function contact(parent:T.Object3D,x:number,z:number,w:number,d:number,op
   const shadow=plane(parent,shadowOpacity.get(opacity)!,x,.011,z,w,d)
   shadow.rotation.x=-Math.PI/2
   shadow.renderOrder=3
+  return shadow
 }
 export function lighting(scene:T.Scene) {
   const sky=new T.HemisphereLight(0xfff5e6,0xcaaba0,1.88)

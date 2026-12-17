@@ -6,6 +6,22 @@ These are first playtest values. The [landing page](../index.html) previews the 
 
 Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD to walk and click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Lily’s rose pink, Mia’s peach and Annie’s lavender. Offer to save each set to the lookbook.
 
+## Owner and Wardrobe
+
+Enter a name of up to 24 characters. The initial female look includes a high bun and pink ribbon. The male look starts with a short crop and no ribbon. Both start in a charcoal top, slate trousers, cream sneakers and a removable sage apron. All owners can use six skin tones, four eye colors, three hairstyles and six natural hair colors for free. Gender is fixed. Changing a name or an owned outfit costs nothing.
+
+The [Fashion catalog](../src/content/wardrobe.ts) uses the salon wallet. Purchases count in the day’s spending. Try on any piece before buying, even if it unlocks later. Choose one head accessory and up to two different wrist items. These are cosmetic choices with no effect on orders or reviews.
+
+| Slot | Level 1 · coins | Level 2 · coins | Level 3 · coins |
+| --- | --- | --- | --- |
+| Hair | High ponytail 35, long waves 40 | Curly crop 45 | Braided crown 60 |
+| Hair color | Six natural shades included | Candy pink, violet, lagoon teal or coral red 30 each | |
+| Head | Pearl clip 15, claw clip 18, headband 20 | Flower pin 22 | |
+| Wrist | Beaded bracelet 14 | Gold bracelet 25, leather watch 30 | |
+| Top | Striped shirt 40, knit sweater 45 | | Wrap blouse 55, cardigan 60 |
+| Bottoms | Denim jeans 35 | Pleated skirt 40 | Wide trousers 45 |
+| Shoes | Ballet flats 25, loafers 30 | Ankle boots 45 | |
+
 ## Unlocks
 
 Reputation accumulates across visits. Reaching a level grants access to its catalog. Purchases spend coins, never stars. Each level includes earlier unlocks.

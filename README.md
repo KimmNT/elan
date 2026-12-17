@@ -6,11 +6,15 @@
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop browser with WebGL 2. Progress saves locally for that browser and address.
 
+Enter your name and choose your owner before the clock starts. Gender stays fixed for that salon. **Esc → Wardrobe** lets you rename your owner, change features and clothing, and remove the sage apron. Try on new pieces at **Computer → Fashion**. Buying adds the piece to your Wardrobe. Select **Wear now** to put it on immediately.
+
 Use WASD to walk. Click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 
-Press **Esc** for **Salon Update**, **Storage**, **Décor**, **Recipes**, **Lookbook** and **Bills**. Practice stays inside Recipes. At level 4 use Salon Update to hire a junior or senior. Greet guests as usual. An idle technician takes direct requests automatically. For advice, pick a design and choose **Assign technician**. The owner still collects payments.
+Press **Esc** for **Salon Update**, **Storage**, **Décor**, **Recipes**, **Lookbook**, **Bills** and **Wardrobe**. Practice stays inside Recipes. At level 4 use Salon Update to hire a junior or senior. Greet guests as usual. An idle technician takes direct requests automatically. For advice, pick a design and choose **Assign technician**. The owner still collects payments.
+
+Older saves open the creator once and keep salon progress. Confirming **Start over** permanently clears the owner, purchased clothes and all salon progress in that browser save.
 
 Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet. The RGB wall package unlocks unlimited color changes with the picker or a six-digit HEX code. Floors use fixed styles. The display always sits on the checkout counter. Keep your ginger cat, name pets and adopt companions for coins. A tree style changes all leafy pots. Walk over to water each one.
 

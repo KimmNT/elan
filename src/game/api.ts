@@ -7,6 +7,7 @@
  */
 import type { Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Studio } from './studio.ts'
+import type { Look } from '../content/wardrobe.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | 'dirt0' | 'dirt1' | 'dirt2'
 export type Service = 'classic' | 'gel'
@@ -57,6 +58,9 @@ export interface Guest {
   bill: Bill | null
 }
 export interface State {
+  ownerName: string // empty before setup
+  look: Look | null // null until the owner is created, including on older saves
+  wardrobe: string[] // purchased IDs only, starter options are always available
   day: number // 1-based
   elapsed: number // seconds
   duration: number
@@ -94,6 +98,8 @@ export interface ShopItem { id: Item; name: string; price: number; level: number
 // export const shop: ShopItem[] from salon.ts
 export interface SalonGame {
   readonly state: State
+  setLook(look: Look, name?: string): boolean // gender is fixed after first confirmation
+  buyFashion(id: string): boolean
   tick(seconds: number): void // paused automatically during manual orders
   setPlants(style: PlantStyle): boolean
   adopt(id: Pet): boolean

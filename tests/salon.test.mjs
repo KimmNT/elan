@@ -1,9 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
+import { defaultLook } from '../src/content/wardrobe.ts'
 
 const december = () => Date.UTC(2026, 11, 16)
-const open = (storage = null, clock = december) => new Salon(storage, clock)
+function open(storage = null, clock = december) {
+  const game = new Salon(storage, clock)
+  if (!game.state.look) assert.ok(game.setLook(defaultLook('female')))
+  return game
+}
 
 // Multi-day scenarios need a reserve to cover rent even on deliberately quiet shifts.
 function fundedStore() {
@@ -538,7 +543,7 @@ test('version 3 owned furniture starts equipped, preserving everyday display, ca
   assert.deepEqual(migrated.state.supplies, [])
   assert.equal(migrated.state.cuddled.includes('cat'), true)
   assert.deepEqual(migrated.checkout(11), bill)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 6)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 7)
   assert.deepEqual(open(store).state, migrated.state)
 })
 
@@ -861,7 +866,7 @@ test('version 5 keeps a named pet and pending bill, retires shelf placement, and
   const resumed = open(store)
   assert.deepEqual(resumed.checkout(1), bill)
   assert.equal(open(store).checkout(1), null)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 6)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 7)
 })
 
 test('a technician crossing 17:00 persists the remaining time and finishes once after reload', () => {

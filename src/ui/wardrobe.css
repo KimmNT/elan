@@ -1,0 +1,94 @@
+/* The mirror is also the fitting area inside the computer. */
+dialog.dressing[open]{
+  display:grid;grid-template-columns:46% 54%;inset:0;width:100vw;height:100dvh;
+  max-width:none;max-height:none;border-radius:0;padding:0;margin:0;outline:none;
+  background:#faf5ea;overflow:hidden;font-size:clamp(15px,1.22vw,21px)
+}
+.mirror{
+  isolation:isolate;position:relative;overflow:hidden;color:#fcf1d7;
+  background:radial-gradient(ellipse at 70% 25%,#75837066,transparent 65%),linear-gradient(115deg,#293f36,#495846 70%,#354537)
+}
+.mirror-arch{
+  position:absolute;inset:13% 13% 12%;border-radius:50% 50% 4px 4px / 42% 42% 4px 4px;
+  background:radial-gradient(ellipse at 50% 90%,#52473565,transparent 49%),linear-gradient(125deg,#b08a62,#ecd3aa 34%,#d5b689 73%,#b59264);
+  box-shadow:inset 0 0 0 2px #f9dea8,0 0 0 5px #384634,0 0 0 7px #c9ae7b,0 22px 45px #1d241f60
+}
+.mirror::before,.mirror::after{
+  position:absolute;top:35%;content:'✦';color:#efd69a;font-size:1.6em;
+  width:13%;text-align:center;left:0;pointer-events:none
+}
+.mirror::after{left:87%}
+.mirror-brand{position:absolute;inset:3.2% 0 auto;text-align:center;letter-spacing:-.055em;font:440 2.4em Fraunces,serif;pointer-events:none}
+.mirror canvas{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);border-radius:inherit;touch-action:none;cursor:grab;outline:none}
+.mirror canvas:active{cursor:grabbing}
+.mirror-views{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.25em;white-space:nowrap}
+.mirror-views button{font-size:.86em;border:1px solid transparent;background:none;font-weight:700;color:#fff8e9;padding:.45em .91em;border-radius:2em}
+.mirror-views button[aria-pressed=true]{background:#f7ecd5;color:#314538}
+.mirror-hint{position:absolute;right:1.6em;bottom:16%;font-size:.74em;writing-mode:vertical-rl;letter-spacing:.08em}
+.fitting{min-height:0;width:min(100%,43em);margin:auto;display:flex;flex-direction:column;max-height:100dvh;padding:clamp(14px,3vh,54px) clamp(26px,5.5vw,106px);gap:clamp(12px,2.45vh,36px)}
+.fitting header,.fitting footer{flex:none}
+.fitting h1{font-size:clamp(2em,3.42vw,3em);color:#374534;letter-spacing:-.052em;margin:.16em 0 .22em}
+.fitting header p,.fitting footer a{font-size:.93em;margin:0;color:#6c604e}
+.owner-field{display:flex;align-items:center;gap:1.2em;margin-top:1em;font-weight:840;font-size:.96em}
+.owner-field input{font:inherit;font-weight:650;user-select:text;min-width:0;flex:1;padding:.59em .85em;border-radius:9px;color:#354734;background:#fffcf6;border:1px solid #b8ad98}
+.owner-field input:focus{outline:2px solid #62775c;outline-offset:1px}
+.closet-tabs{margin-top:1em}
+.pause>.label{overflow-wrap:anywhere}
+.fitting-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:5px;margin:-5px}
+.fitting fieldset{padding:0;margin:0;border:0;min-width:0}
+.fitting fieldset+fieldset,.fitting-scroll>small,.apron{margin-top:clamp(10px,2.1vh,30px)}
+.fitting legend{width:100%;font-size:.96em;font-weight:840;margin:0 0 .55em;padding:0}
+.fitting legend span{float:right;font-size:.93em;color:#716448;font-weight:600}
+.options,.tones,.closet-tabs,.fitting footer,.apron{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+.options button,.apron,.closet-tabs button{padding:.62em .9em;background:#f6efdf;color:#524837;border:1px solid #d6c9b3;font-size:.93em}
+.options button,.closet-tabs button{flex:1 1 auto}
+.options button[aria-pressed=true],.closet-tabs button[aria-pressed=true],.apron[aria-checked=true]{
+  background:#e4e9d9;border-color:#50684f;color:#344937;box-shadow:inset 0 0 0 1px #50684f
+}
+.options:not(.gender) button[data-wear]::before,.garments i{content:'';display:inline-block;width:.85em;height:.85em;margin-right:.5em;vertical-align:-.04em;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #54391e30}
+.gender button[aria-pressed=true]::before{content:'✓';margin-right:.5em}
+.tones{gap:clamp(10px,1.45vw,24px);padding:3px 4px}
+.tones button{padding:0;width:clamp(30px,4.85vh,52px);aspect-ratio:1;border-radius:50%;background:var(--tone);box-shadow:inset 0 0 0 1px #3f2c1840}
+.tones button[aria-pressed=true]{outline:2px solid #415a43;outline-offset:3px}
+.tones button:focus-visible{box-shadow:inset 0 0 0 3px #f2cf8b}
+.apron{justify-content:space-between;width:100%}
+.apron b{display:flex;align-items:center;gap:.7em}
+.apron b::after{content:'';width:2.4em;height:1.4em;border-radius:1em;background:radial-gradient(circle at .7em 50%,white .48em,transparent .51em),#9e927d}
+.apron[aria-checked=true] b::after{background:radial-gradient(circle at 1.7em 50%,white .48em,transparent .51em),#465e40}
+[data-slot=hair] .options button[data-wear]::before{display:none}
+.fitting footer{justify-content:space-between;border-top:1px solid #d6cbb4;padding-top:clamp(12px,2.5vh,30px)}
+.fitting footer .primary{display:flex;gap:1.5em;align-items:center;padding:.85em 1.55em}
+.fitting footer a{text-underline-offset:.2em}
+.fashion .shelf{display:grid;grid-template-columns:39% 61%;padding:0;flex:1;min-height:0}
+.fashion .mirror{min-height:16em}
+.fashion .mirror-arch{inset:7% 14% 15%}
+.fashion .mirror-views{bottom:3%}
+.fashion .mirror-views button{padding:.45em .7em;font-size:.82em}
+.rail{display:flex;flex-direction:column;padding:1.45em 1.65em 1em;gap:.9em;min-width:0;min-height:16em}
+.fashion-head,.garments button,.fashion-action{display:flex;align-items:center;justify-content:space-between;gap:.45em}
+.fashion-head label{font:500 1.65em Fraunces,serif;color:#374534}
+.fashion select{font:inherit;border:1px solid #cfc5b3;border-radius:.5em;color:inherit;background:#fffcf6;padding:.38em .8em}
+.garments{overflow:auto;flex:1;scrollbar-width:thin;padding:3px}
+.garments button{width:100%;background:#f3ebdd;border:1px solid transparent;margin-bottom:.45em;text-align:left}
+.garments button[aria-pressed=true]{background:#e3ead8;border-color:#5c7256}
+.garments i{width:1.6em;height:1.6em}
+.garments small{margin-left:auto;font-size:.95em;white-space:nowrap}
+.fashion-action{border-top:1px solid #ded0bc;padding-top:.8em;flex-wrap:wrap;justify-content:flex-end}
+.fashion-action small{margin-right:auto}
+.fashion-action small:empty{display:none}
+@media(max-height:680px){
+ .fitting{padding-block:1.25em;gap:.88em}
+ .fitting fieldset+fieldset,.apron{margin-top:.85em}
+ .mirror-brand{font-size:1.7em}
+ .rail{padding:.8em;gap:.5em}
+}
+@media(max-width:1000px){
+ .fitting{padding-inline:2em}
+ .fitting .options button{padding:.52em .64em}
+ .tones{gap:.68em}
+ .tones button{width:1.95em}
+ .mirror-hint{display:none}
+ .rail{padding:.9em}
+ .fashion .mirror-views button{padding:.4em .37em}
+ .mirror-views{gap:0}
+}

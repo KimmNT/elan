@@ -13,6 +13,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-17 · Dedicated 3D art session
+
+- [x] Created **élan-art-direction** in the same checkout and verified `gpt-6.1-terra` with High reasoning. It owns the [art direction guide](art-direction.md) and visual design. Sol handles routine integration, Astra helps with complex rendering and élan-visual-verification checks the result independently.
+- [x] Added the fifth role and a reusable opening message to the [session setup](../README.md#codex-sessions). Recreate the session on each machine where needed. Pulling the repository transfers the guide and references, while chat configuration stays in Codex.
+
 ## 2026-12-17 · Owner facing on quick turns
 
 - [x] **Reproduce.** Hold W in open space, release it and tap S briefly, then reverse the sequence. At 60 fps a single frame in the opposite direction left the owner facing about 141° away from the last step. Holding either key long enough already gave the correct direction.

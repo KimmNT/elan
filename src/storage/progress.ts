@@ -1,5 +1,6 @@
 import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
 import { supplies } from '../content/recipes.ts'
+import { handle } from '../content/handles.ts'
 import { defaultLook, fashionItem, ownerName, validLook } from '../content/wardrobe.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
 import { freshStudio, validStudio } from '../game/studio.ts'
@@ -52,7 +53,9 @@ function guest(g: Guest) {
 }
 
 function valid(s: State) {
-  if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.spent, s.duration].every(count)
+  if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
+    || !Array.isArray(s.handles) || !unique(s.handles) || !s.handles.every(id => !!handle(id)?.price)
+    || !handle(s.handle) || (!!handle(s.handle)!.price && !s.handles.includes(s.handle))
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
     || typeof s.decorOn !== 'boolean' || (s.decorOn && !s.owned.includes('decor'))
     || (!s.decorOn && s.display !== null) || !validStudio(s.studio)
@@ -80,7 +83,7 @@ function valid(s: State) {
     && unique(seated.map(g => g.station)) && seated.every(g => g.station === 0 || s.owned.includes('desk'))
     && seated.filter(g => g.staff).length <= 1 && seated.filter(g => g.order && !g.staff).length <= 1
     && unique(s.till) && unpaid.length === s.till.length && unpaid.every(g => s.till.includes(g.id))
-    && s.guests.length + s.receipts.length + s.missed === s.arrived
+    && s.guests.length + s.receipts.length + s.missed + s.declined === s.arrived
 }
 
 function migrateV2(s: State) {
@@ -99,6 +102,11 @@ function migrateV2(s: State) {
   s.dry = s.elapsed >= balance.noon
   s.cuddled = []
   return s
+}
+
+// Version 8 counts declined guests and adds brush handles; older salons start with the free monogram.
+function migrateV7(s: State & { petted?: boolean; decorSpot?: string }) {
+  return { ...s, declined: 0, handles: [], handle: 'monogram' }
 }
 
 function migrateV3(s: State): State {
@@ -123,12 +131,14 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 7 && valid(save.state)) return restoreWardrobe(save.state)
-    if (save?.version === 6 && valid(save.state)) return { ...save.state, ownerName: '', look: null, wardrobe: [] }
+    if (save?.version === 8 && valid(save.state)) return restoreWardrobe(save.state)
+    const state = save?.version >= 2 && save.version <= 7 && save.state ? migrateV7(save.state) : undefined
+    if (save?.version === 7 && valid(state!)) return restoreWardrobe(state!)
+    if (save?.version === 6 && valid(state!)) return { ...state!, ownerName: '', look: null, wardrobe: [] }
     if ([2, 3, 4, 5].includes(save?.version)) {
-      const { petted, decorSpot, ...old } = save.state
-      const state = save.version >= 4 ? old : migrateV3(save.version === 2 ? migrateV2(old) : old)
-      const migrated: State = { ...state, studio: freshStudio(), ownerName: '', look: null, wardrobe: [] }
+      const { petted, decorSpot, ...old } = state!
+      const earlier = save.version >= 4 ? old : migrateV3(save.version === 2 ? migrateV2(old) : old)
+      const migrated: State = { ...earlier, studio: freshStudio(), ownerName: '', look: null, wardrobe: [] }
       if (save.version < 5) {
         migrated.plants = 'sage'
         migrated.watered = []
@@ -154,7 +164,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 7, state }))
+    store.setItem(key, JSON.stringify({ version: 8, state }))
     return true
   } catch { return false }
 }

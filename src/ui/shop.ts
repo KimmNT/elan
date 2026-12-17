@@ -1,5 +1,7 @@
 import { asDesign, formula, hasRecipe, recipes, stock, stocked, supplies, stepsFor, type Move } from '../content/recipes.ts'
 import { decorView, bindDecor, type DecorType } from './decor.ts'
+import { handles } from '../content/handles.ts'
+import { brushPicture } from './brushes.ts'
 import { accounts, bindAccounts } from './accounts.ts'
 import { bills, payroll } from '../game/studio.ts'
 import { shop } from '../game/salon.ts'
@@ -10,13 +12,13 @@ import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
 
-type Tab='Polish colors'|'Nail art'|'Equipment'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Recipes'
+type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Recipes'
 type ReturnFn=()=>void
 type PracticeFn=(design:Design,back:ReturnFn)=>void
 const dialog=document.querySelector('dialog')!
-const tabs:Tab[]=['Polish colors','Nail art','Equipment','Fashion','Salon Update','Décor','Storage','Recipes','Bills']
+const tabs:Tab[]=['Polish colors','Nail art','Equipment','Brushes','Fashion','Salon Update','Décor','Storage','Recipes','Bills']
 const sample=recommendations(['Cats'],'Christmas')[2]
-const styles=[sample,...recipes.map(asDesign)]
+const styles=[sample,...recipes.map(r=>asDesign(r))]
 const samples:Record<string,Move>={
   white:'french', spark:'glitter',petals:'bath',silver:'chrome',glaze:'pearl',bloom:'float',
   clay:'clay',gem:'gem',bow:'bow',star:'star',matte:'matte',glass:'gloss',
@@ -82,8 +84,22 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       case 'Décor':return decorView(game,type)
       case 'Bills':return accounts(s)
       case 'Recipes':return book()
+      case 'Brushes':return brushes()
       default:return storage()
     }
+  }
+  function brushes(){
+    return '<p class="rack-note">Decorate the handle of the brush you paint with. Switch between owned handles here or at the manicure table.</p>'+
+      '<div class="stock brushes">'+handles.map(h=>{
+        const owned=!h.price||s.handles.includes(h.id)
+        const reason=h.level>s.level?'Unlocks at level '+h.level:h.price>s.cash?'Need '+(h.price-s.cash)+' more coins':''
+        const control=s.handle===h.id?'<span class="equipped">In use</span>':
+          owned?'<button data-handle-use="'+h.id+'">Use</button>':
+          '<button data-handle-buy="'+h.id+'" aria-label="Buy '+h.name+' for '+h.price+' coins" '+(reason?'disabled':'')+'>'+h.price+' coins</button>'+
+          (reason?'<small>'+reason+'</small>':'')
+        return '<article><canvas data-brush="'+h.id+'" width="48" height="159" aria-label="'+h.name+' handle"></canvas>'+
+          '<div><small>Brush handle</small><b>'+h.name+'</b><small>'+h.description+'</small></div>'+control+'</article>'
+      }).join('')+'</div>'
   }
   function price(id:string){
     const item=stock(id)
@@ -149,6 +165,14 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     if(filter)filter.onchange=()=>{category=filter.value;scroll=0;render()}
     on('[data-buy]',b=>{game.buy(shop.find(i=>i.id===b.dataset.buy)!.id);redraw()})
     on('[data-supply]',b=>{game.buySupply(b.dataset.supply!);redraw()})
+    on('[data-handle-buy]',b=>{game.buyHandle(b.dataset.handleBuy!);redraw()})
+    on('[data-handle-use]',b=>{game.useHandle(b.dataset.handleUse!);redraw()})
+    for(const c of scroller.querySelectorAll<HTMLCanvasElement>('[data-brush]')){
+      const picture=brushPicture(c.dataset.brush!,'#e96f91',48)
+      picture.setAttribute('role','img')
+      picture.setAttribute('aria-label',c.getAttribute('aria-label')!)
+      c.replaceWith(picture)
+    }
     on('[data-practice]',b=>{
       scroll=shelf().scrollTop
       practice(styles.find(d=>d.id===b.dataset.practice)!,render)

@@ -543,7 +543,7 @@ test('version 3 owned furniture starts equipped, preserving everyday display, ca
   assert.deepEqual(migrated.state.supplies, [])
   assert.equal(migrated.state.cuddled.includes('cat'), true)
   assert.deepEqual(migrated.checkout(11), bill)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 7)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 8)
   assert.deepEqual(open(store).state, migrated.state)
 })
 
@@ -603,48 +603,6 @@ test('a direct consultation can switch to a stocked specialty, save it, and pain
   resumed.greet(4)
   assert.equal(resumed.chooseStyle(4, 'cat'), false)
   assert.equal(resumed.state.guests.find(g => g.id === 4).offers.length, 3)
-})
-
-test('after the tutorial only fully stocked paid styles appear automatically, alongside ordinary orders', () => {
-  for (const stocked of [false, true]) {
-    const game = open()
-    game.buySupply('velvet')
-    if (stocked) game.buySupply('magnet')
-    firstDay(game)
-    tidy(game)
-    game.closeEarly()
-    game.nextDay()
-    assert.equal(game.state.guests[0].offers.length, 3)
-    visit(game)
-    const requests = []
-    for (let i = 1; i < 6; i++) {
-      game.tick(20)
-      const guest = game.state.guests[0]
-      if (guest.offers.length === 1) requests.push(guest.offers[0].design.id)
-      const bill = visit(game)
-      if (bill.design.id === 'recipe-cat') {
-        assert.equal(bill.price, bill.base + 15)
-        assert.ok(game.saveDesign(guest.id))
-      }
-    }
-    assert.equal(requests.some(id => id.startsWith('polish-')), true)
-    assert.deepEqual(requests.filter(id => id.startsWith('recipe-')), stocked ? ['recipe-cat'] : [])
-    if (stocked) {
-      assert.ok(game.buy('tech'))
-      game.closeEarly()
-      assert.ok(game.nextDay())
-      game.greet(21)
-      assert.equal(game.state.guests[0].staff, true)
-      game.tick(12)
-      assert.equal(game.checkout(21).design.shade, 'Rose pink')
-      game.tick(120 / game.state.expected - 12)
-      assert.ok(game.greet(22))
-      game.tick(12)
-      const specialty = game.checkout(22)
-      assert.equal(specialty.staff, true)
-      assert.equal(specialty.design.id, 'recipe-cat')
-    }
-  }
 })
 
 test('a version 4 salon can name its cat and welcome other pets without losing a bill', () => {
@@ -866,7 +824,7 @@ test('version 5 keeps a named pet and pending bill, retires shelf placement, and
   const resumed = open(store)
   assert.deepEqual(resumed.checkout(1), bill)
   assert.equal(open(store).checkout(1), null)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 7)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 8)
 })
 
 test('a technician crossing 17:00 persists the remaining time and finishes once after reload', () => {

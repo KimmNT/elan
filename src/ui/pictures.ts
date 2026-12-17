@@ -1,5 +1,5 @@
 import { createElement, Shirt, LampDesk, Magnet, Flower2, Brush, Pipette, PenTool, Sparkles, Gem, Heart,
-  Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees } from 'lucide'
+  Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees, X, TrendingUp } from 'lucide'
 import { stepsFor } from '../content/recipes.ts'
 import type { Design } from '../game/api.ts'
 import { drawTip, example } from './art.ts'
@@ -30,7 +30,8 @@ const symbols:Record<string,typeof Brush>={
   Wardrobe:Shirt, Fashion:Shirt,
   'Salon Update':ShoppingBag, Storage:Boxes, Bills:Receipt, 'Assign technician':Hand, Recipes:BookOpen, Lookbook:Images,
   'Close early':Moon, 'Start over':RotateCcw, Resume:Play, 'Day report':Receipt, 'Polish colors':Droplet,
-  'Nail art':Flower, Equipment:Scissors, 'Décor':Armchair, Back:ArrowLeft, 'Save to lookbook':Heart,
+  'Nail art':Flower, Equipment:Scissors, Brushes:Paintbrush, Decline:X, 'Buy supplies':ShoppingBag, Trending:TrendingUp,
+  'Décor':Armchair, Back:ArrowLeft, 'Save to lookbook':Heart,
   'Offer a specialty':Sparkles, 'Start painting':Paintbrush, 'Reuse saved set':Paintbrush,
   'Collect payment':Coins, Water:Droplets, Pet:Heart, 'Back to salon':ArrowLeft,
   day:Sun, stars:Star, cash:Coins, menu:Menu, task:MousePointerClick, care:Sparkles,

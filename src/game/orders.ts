@@ -1,4 +1,4 @@
-import { services } from '../content/salon.ts'
+import { services, trendPremium } from '../content/salon.ts'
 import type { Bill, Design, Guest, Offer, Service } from './api.ts'
 
 export function collection(now: number) {
@@ -6,10 +6,12 @@ export function collection(now: number) {
   return ['Opening Day', 'After the Rain', 'Noir'][((weeks % 3) + 3) % 3]
 }
 
-export function quote(service: Service, design: Design, featured: boolean, season: string, kind: Offer['kind'] = 'Direct'): Offer {
+export function quote(service: Service, design: Design, featured: boolean, season: string, kind: Offer['kind'] = 'Direct',
+  trend?: string): Offer {
   const { base, tip } = services[service]
   const art = design.id.startsWith('recipe-') ? 15 : design.accent === 'Plain' ? 0 : design.accent === 'Glitter' ? 10 : 15
-  const seasonal = design.event === season ? 10 : 0
+  // Seasonal art and this week's trending sets share one premium line on the bill.
+  const seasonal = design.event === season ? 10 : design.event !== undefined && design.event === trend ? trendPremium : 0
   return { kind, service, design, price: base + art + seasonal, tip, bonus: featured ? Math.floor((base + art) / 5) : 0,
     base, art, seasonal }
 }

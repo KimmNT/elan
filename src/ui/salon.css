@@ -35,6 +35,10 @@ kbd+kbd{margin-left:.65em}
 #meter{display:block;height:100%;background:#b0c89f;transition:width .3s}
 .low #meter{background:#edaf71}
 #chores{white-space:pre-line;line-height:1.75;font-size:.85em}
+#trend{display:grid;gap:.2em;width:100%;padding:.6em 1em;font-size:.84em}
+#trend b{color:#f3d79a}
+#trend small{color:#e4dccb;line-height:1.35}
+.brushes article canvas{width:48px;height:auto;flex:none}
 .pin.chore{font-size:.79em;background:#374333e8}
 .pin.chore:after,.pin.chore.near:after{border-top-color:#374333e8}
 .pin.chore.near{color:#fffdf5;background:#435439;outline:2px solid #e7dbbd}

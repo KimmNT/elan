@@ -2,7 +2,8 @@ import { symbol } from './ui/pictures.ts'
 import { createElement, Moon, Sunrise, Droplets } from 'lucide'
 import { isPet, isPot, potIds, petIds, pots, type Pet } from './content/home.ts'
 import { Salon } from './game/salon.ts'
-import { people } from './content/salon.ts'
+import { people, trending, trendPremium } from './content/salon.ts'
+import { recipes } from './content/recipes.ts'
 import type { CareTarget, Guest, SalonGame } from './game/api.ts'
 import { createWorld, type WorldState } from './world/index.ts'
 import { dialog, get, painting, panels } from './ui/panels.ts'
@@ -198,6 +199,8 @@ function open() {
       s.cleanliness<80?'Below 80% · booking penalty':'Keep 80% for full bookings'
     ]
     text(get('chores'),checklist.join('\n'))
+    text(get('trendName'),s.trend)
+    text(get('trendStyles'),(trending[s.trend]??[]).map(id=>recipes.find(r=>r.id===id)?.name??id).join(' · ')+' · +'+trendPremium+' coins')
     text(get('cash'),s.cash+' coins')
     text(get('stars'),String(s.reputation))
     const actions=guests()

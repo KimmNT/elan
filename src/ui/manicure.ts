@@ -2,6 +2,11 @@ import type { Design } from '../game/api.ts'
 import { recolor, stepsFor, supplies } from '../content/recipes.ts'
 import { detailBench } from './detail.ts'
 import { renderArt } from './art.ts'
+import { drawBrush } from './brushes.ts'
+
+// The handle decoration the owner has chosen; panels set it before each set.
+let brushHandle = 'monogram'
+export function setBrushHandle(id: string) { brushHandle = id }
 
 type Point = { x: number; y: number }
 type Stroke = Point[]
@@ -192,36 +197,7 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
       ctx.save()
       ctx.translate(cursor.x,cursor.y)
       ctx.rotate(-.2)
-      const gradient = ctx.createLinearGradient(-18,0,18,0)
-      gradient.addColorStop(0,'#211c1a')
-      gradient.addColorStop(.6,'#72665d')
-      gradient.addColorStop(1,'#302521')
-      ctx.fillStyle=gradient
-      ctx.shadowColor='#2917245a'
-      ctx.shadowBlur=9
-      ctx.shadowOffsetX=5
-      ctx.fillRect(-6,18,12,67)
-      ctx.beginPath()
-      ctx.roundRect(-18,65,36,125,9)
-      ctx.fill()
-      ctx.shadowColor='transparent'
-      const collar=ctx.createLinearGradient(-18,0,18,0)
-      collar.addColorStop(0,'#986539')
-      collar.addColorStop(.34,'#ffe8b0')
-      collar.addColorStop(.65,'#c68f52')
-      collar.addColorStop(1,'#774d30')
-      ctx.fillStyle=collar
-      ctx.fillRect(-18,78,36,8)
-      ctx.fillRect(-18,89,36,2)
-      ctx.textAlign='center'
-      ctx.font='italic 24px Georgia'
-      ctx.fillText('é',0,129)
-      ctx.fillStyle=design.color
-      ctx.fill(new Path2D('M-16 0 Q0 -6 16 0 L6 32 H-6Z'))
-      for (let j=-14;j<16;j+=3) {
-        ctx.strokeStyle='#33131955'
-        line(ctx,[{x:j,y:2},{x:j*.35,y:31}],1)
-      }
+      drawBrush(ctx,brushHandle,design.color)
       ctx.restore()
     }
   }

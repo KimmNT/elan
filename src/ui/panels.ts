@@ -1,4 +1,5 @@
-import { formula, hasRecipe, recipes, stepsFor } from '../content/recipes.ts'
+import { canPaint, formula, hasRecipe, missingSupplies, recipes, stepsFor } from '../content/recipes.ts'
+import { handle } from '../content/handles.ts'
 import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
 import { bills } from '../game/studio.ts'
@@ -6,7 +7,7 @@ import { balance } from '../content/salon.ts'
 import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
-import { paint } from './manicure.ts'
+import { paint, setBrushHandle } from './manicure.ts'
 import { dressOwner } from './wardrobe.ts'
 
 export const get = (id:string) => document.getElementById(id)!
@@ -37,9 +38,23 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
   const back = () => dialog.close()
   const dismiss:Action = ['Back to salon',back]
   const saved = (design:Design) => game.state.lookbook.some(d=>d.id===design.id)
+  // Pick up the chosen handle, and let owners with more than one switch between them at the table.
+  function brushes() {
+    const button = get('brushPick')
+    const owned = ['monogram', ...game.state.handles]
+    const label = () => { button.textContent = 'Brush · '+handle(game.state.handle)!.name }
+    setBrushHandle(game.state.handle)
+    button.hidden = owned.length < 2
+    label()
+    button.onclick = () => {
+      const next = owned[(owned.indexOf(game.state.handle)+1) % owned.length]
+      if (game.useHandle(next)) { setBrushHandle(next); label() }
+    }
+  }
   function manicure(g:Guest) {
     const order = g.order!
     back()
+    brushes()
     get('leavePractice').hidden=true
     work.hidden=false
     const request=g.originalDesign ?? order.design
@@ -65,21 +80,31 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
         manicure(game.state.guests.find(guest=>guest.id===g.id)!)
       }
     }
-    const actions:Action[]=[dismiss]
+    const s=game.state
+    const ready=canPaint(o.design,s.supplies)
+    const missing=missingSupplies(o.design,s.supplies)
+    const trendy=(d:Design)=>d.event!==undefined&&d.event===s.trend
+    // Declining is always free: the guest leaves politely and the desk opens for the next one.
+    const actions:Action[]=[dismiss,['Decline',()=>{if(game.decline(g.id))back()}]]
     if(direct)actions.push(['Offer a specialty',()=>offerStyle(g)])
-    if(!direct&&game.state.owned.includes('tech')&&!game.state.guests.some(other=>other.staff&&other.location==='station')){
+    if(!direct&&s.owned.includes('tech')&&!s.guests.some(other=>other.staff&&other.location==='station')){
       actions.push(['Assign technician',()=>{if(game.delegateAdvice(g.id,index))back()}])
     }
-    actions.push([saved(o.design)?'Reuse saved set':'Start painting',start,'primary'])
-    panel(service(o.service)+' · '+g.name,direct?'“I’d love '+o.design.name+'.”':'“What would suit me?”',
+    if(ready)actions.push([saved(o.design)?'Reuse saved set':'Start painting',start,'primary'])
+    else actions.push(['Buy supplies',()=>shopPanel(game,'Recipes',()=>consult(g,index),practice),'primary'])
+    panel(service(o.service)+' · '+g.name+(trendy(o.design)?' · Trending':''),direct?'“I’d love '+o.design.name+'.”':'“What would suit me?”',
       '<div class="guest"><img class="portrait" src="'+shopImage(g.name)+'" alt="'+g.name+'"><div><b>'+g.name+' likes</b><div class="tastes">'+
       g.favorites.map(taste=>'<span>'+iconLabel(taste)+'</span>').join('')+'</div></div></div><div class="choices">'+
       g.offers.map(({design:d,price,kind},i)=>
         '<button class="choice" aria-pressed="'+(i===index)+'">'+swatch(d)+'<span>'+d.name+
-        '<small>'+(direct ? d.accent+' finish' : kind+' · '+d.tags.join(', '))+
+        '<small>'+(direct ? d.accent+' finish' : kind+' · '+d.tags.join(', '))+(trendy(d)?' · Trending':'')+
         (saved(d)?' · Saved':'')+'</small></span><strong>'+price+' coins</strong></button>').join('')+
-      '</div><small>'+o.base+' base'+(o.art?' + '+o.art+' art':'')+(o.seasonal?' + '+o.seasonal+' seasonal':'')+
+      '</div><small>'+o.base+' base'+(o.art?' + '+o.art+' art':'')+
+      (o.seasonal?' + '+o.seasonal+(trendy(o.design)?' trending':' seasonal'):'')+
       (o.bonus?' · +'+o.bonus+' room bonus':'')+' · Up to '+o.tip+' tip</small>'+
+      (ready?'':'<p class="summary">You don’t have the supplies for this set yet: '+
+        missing.map(m=>m.name+' · '+m.price+' coins').join(', ')+
+        '. Buy them, offer a stocked specialty, or decline. Declining costs nothing.</p>')+
       (stepsFor(o.design).length?'<p class="summary">'+formula(o.design)+'</p>':''),actions)
     dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((b,i)=>b.onclick=()=>consult(g,i))
   }
@@ -128,8 +153,8 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
     else actions.push(['Bills',finances],['Open day '+(s.day+1),()=>{back();nextDay()},'primary'])
     panel('Day '+s.day+' · Salon closed','Closing report',
       '<div class="totals"><span>'+symbol('cash').outerHTML+'Total income<b>'+sum('total')+' coins</b></span><span>'+symbol('door').outerHTML+'Served<b>'+count+'</b></span><span>'+symbol('stars').outerHTML+'Avg. review<b>'+average+'</b></span></div>'+
-      '<p>'+s.missed+' missed · '+staff+' served by staff</p>'+
-      '<small>'+sum('tip')+' tips · '+sum('seasonal')+' seasonal · '+sum('bonus')+' room bonus</small>'+
+      '<p>'+s.missed+' missed · '+(s.declined?s.declined+' declined · ':'')+staff+' served by staff</p>'+
+      '<small>'+sum('tip')+' tips · '+sum('seasonal')+' seasonal and trending · '+sum('bonus')+' room bonus</small>'+
       line('Purchases',s.spent)+line('Bills due',due.total)+line('Income after costs',sum('total')-s.spent-due.total)+
       (s.studio.debt?line('Loan balance',s.studio.debt):'')+
       '<p>Level '+s.level+' · '+s.reputation+(next?' / '+next:'')+' reputation</p>'+
@@ -141,6 +166,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
 
   function practice(d:Design,returnToBook:()=>void){
     back()
+    brushes()
     work.hidden=false
     const quit=get('leavePractice')
     quit.hidden=false

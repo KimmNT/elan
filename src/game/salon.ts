@@ -1,5 +1,6 @@
-import { balance, people, polish, recommendations, season, services, shop } from '../content/salon.ts'
-import { asDesign, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
+import { balance, people, polish, recommendations, season, services, shop, trending } from '../content/salon.ts'
+import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
+import { handle } from '../content/handles.ts'
 import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
 import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
@@ -10,6 +11,14 @@ import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } 
 
 export { shop }
 const spots = [0, 1, 2]
+// A small integer hash, so each day's requests are varied but repeatable after a reload.
+const mix = (n: number) => {
+  let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b)
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35)
+  return (x ^ (x >>> 16)) >>> 0
+}
+// The second or third arrival, which every shift reaches, may ask for a set the salon cannot make yet.
+const dreamSlot = (day: number) => 1 + (day % 2)
 
 export class Salon implements SalonGame {
   state: State
@@ -37,8 +46,8 @@ export class Salon implements SalonGame {
     const now = this.now()
     return {
       ownerName: '', look: null, wardrobe: [],
-      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
-      dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
+      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0, declined: 0,
+      handles: [], handle: 'monogram', dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
       lampOn: false, decorOn: false, studio: freshStudio(), supplies: [],
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
@@ -66,8 +75,9 @@ export class Salon implements SalonGame {
     const accent = s.level >= 3 && index % 4 === 2 ? (s.day % 2 ? 2 : 3) : s.level >= 2 && index % 3 === 2 ? 1 : 0
     const kinds = ['Favorite', 'Wild card', 'Seasonal'] as const
     const offers = advice
-      ? recommendations(profile.favorites, s.season).map((d, i) => quote(service, d, featured, s.season, kinds[i]))
-      : [quote(service, this.specialty(index) ?? polish(index % 6, accent), featured, s.season)]
+      ? recommendations(profile.favorites, s.season).map((d, i) => quote(service, d, featured, s.season, kinds[i], s.trend))
+      : [quote(service, this.request(index, profile.styles) ?? polish(s.day === 1 ? index % 6 : (index + s.day) % 6, accent),
+        featured, s.season, 'Direct', s.trend)]
     s.guests.push({
       id: (s.day - 1) * 10 + index + 1, name: profile.name, favorites: profile.favorites, location: 'entrance', station: null,
       patience: s.day === 1 && index === 0 ? -1 : balance.patience,
@@ -76,13 +86,23 @@ export class Salon implements SalonGame {
     })
   }
 
-  private specialty(index: number) {
-    const { day, supplies } = this.state
-    // Offer one rotating specialty after the first walk-in. Skip over advice visits.
-    const slot = (day - 1) % 3 === 0 ? 2 : 1
-    if (day === 1 || index !== slot || !supplies.length) return
-    const available = recipes.filter(r => !hasRecipe(r.id, []) && hasRecipe(r.id, supplies))
-    if (available.length) return asDesign(available[(day - 2) % available.length])
+  /**
+   * After the tutorial day, most guests ask for a named set: a trending one about 3 times in 10, one of their
+   * own taste styles about 5 times in 10, and plain polish otherwise. Requests use stocked sets, except for one
+   * "dream" request a day that may need supplies the salon has not bought yet. Undefined means plain polish.
+   */
+  private request(index: number, styles: string[]) {
+    const { day, supplies, trend } = this.state
+    if (day === 1) return
+    const roll = mix(day * 31 + index * 7) % 10
+    if (roll >= 8) return
+    const wanted = roll < 3 ? trending[trend] ?? styles : styles
+    const turn = mix(day * 13 + index) % wanted.length
+    const rotated = [...wanted.slice(turn), ...wanted.slice(0, turn)]
+    const dream = index === dreamSlot(day) ? rotated.find(id => !hasRecipe(id, supplies)) : undefined
+    const id = dream ?? [...rotated, ...styles].find(id => hasRecipe(id, supplies))
+    const recipe = recipes.find(r => r.id === id)
+    return recipe && asDesign(recipe, trend)
   }
 
   private guest(id: number) { return this.state.guests.find(g => g.id === id) }
@@ -95,7 +115,7 @@ export class Salon implements SalonGame {
   private refreshOffers() {
     for (const g of this.state.guests) {
       if (g.order) continue
-      g.offers = g.offers.map(o => quote(o.service, o.design, this.featured(), this.state.season, o.kind))
+      g.offers = g.offers.map(o => quote(o.service, o.design, this.featured(), this.state.season, o.kind, this.state.trend))
     }
   }
 
@@ -230,13 +250,15 @@ export class Salon implements SalonGame {
     const { guests, owned } = this.state
     const free = (station: number) => !guests.some(g => g.station === station)
     // Give seated guests priority, preserving any order the owner has already started.
-    const seated = guests.find(g => g.location === 'station' && !g.order && g.offers[0].kind === 'Direct')
+    // A technician only takes requests the salon has supplies for; the owner handles the rest.
+    const ready = (g: Guest) => g.offers[0].kind === 'Direct' && canPaint(g.offers[0].design, this.state.supplies)
+    const seated = guests.find(g => g.location === 'station' && !g.order && ready(g))
     if (seated && this.technicianIdle()) this.delegate(seated, 0)
     for (const guest of guests) {
       if (guest.location !== 'wait') continue
       const second = owned.includes('desk') && free(1)
       if (!second && !free(0)) break
-      const automatic = guest.offers[0].kind === 'Direct' && this.technicianIdle()
+      const automatic = ready(guest) && this.technicianIdle()
       guest.station = second && (!free(0) || automatic) ? 1 : 0
       guest.location = 'station'
       if (automatic) this.delegate(guest, 0)
@@ -282,7 +304,8 @@ export class Salon implements SalonGame {
     const recipe = recipes.find(r => r.id === recipeId)
     if (!recipe || !hasRecipe(recipeId, this.state.supplies)) return false
     this.calendar()
-    guest.offers = [quote(guest.offers[0].service, asDesign(recipe), this.featured(), this.state.season)]
+    guest.offers = [quote(guest.offers[0].service, asDesign(recipe, this.state.trend), this.featured(), this.state.season,
+      'Direct', this.state.trend)]
     this.save()
     return true
   }
@@ -295,7 +318,42 @@ export class Salon implements SalonGame {
     if (!offer) return false
     const design = designId === undefined ? offer.design : this.state.lookbook.find(d => d.id === designId)
     if (!design || (offer.kind !== 'Direct' && design.id !== offer.design.id)) return false
+    if (!canPaint(design, this.state.supplies)) return false
     guest.order = { ...offer, design }
+    this.save()
+    return true
+  }
+
+  decline(id: number) {
+    const s = this.state
+    const guest = this.guest(id)
+    if (!guest || guest.order || guest.staff || (guest.location !== 'station' && guest.location !== 'wait')) return false
+    this.calendar()
+    s.guests = s.guests.filter(g => g !== guest)
+    s.declined++
+    this.seatWaiting()
+    this.checkClosed()
+    this.save()
+    return true
+  }
+
+  buyHandle(id: string) {
+    const s = this.state
+    const item = handle(id)
+    if (!item || !item.price || s.handles.includes(id) || s.level < item.level || s.cash < item.price) return false
+    s.cash -= item.price
+    s.spent += item.price
+    s.handles.push(id)
+    s.handle = id
+    this.save()
+    return true
+  }
+
+  useHandle(id: string) {
+    const s = this.state
+    const item = handle(id)
+    if (!item || (item.price && !s.handles.includes(id))) return false
+    s.handle = id
     this.save()
     return true
   }
@@ -433,7 +491,7 @@ export class Salon implements SalonGame {
     this.calendar()
     this.forecast()
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast, arrived: 0,
-      missed: 0, receipts: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
+      missed: 0, declined: 0, receipts: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     resetDaily(s)
     this.forecast()
     this.arrive()

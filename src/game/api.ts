@@ -75,6 +75,7 @@ export interface State {
   expected: number
   arrived: number
   missed: number
+  declined: number // guests whose request the owner turned down today
   guests: Guest[]
   till: number[] // guest ids in checkout order
   receipts: Bill[] // paid today
@@ -87,6 +88,8 @@ export interface State {
   decorOn: boolean // floral arrangement equipped
   studio: Studio
   supplies: string[] // permanent purchases only; free supplies are implicit
+  handles: string[] // purchased brush handle IDs; the monogram is always available
+  handle: string // brush handle in use
   lookbook: Design[]
   history: Record<string, Bill[]> // last four paid visits per guest
   forecast: number // next shift guest count
@@ -109,14 +112,17 @@ export interface SalonGame {
   chooseStyle(guestId: number, recipeId: string): boolean // change an unconfirmed direct request, then call start
   // Direct requests go to an idle technician automatically. Advice requires an explicit choice.
   delegateAdvice(id: number, index: number): boolean
-  // Use guest.offers[index]. Optional lookbook design id to reuse.
+  // Use guest.offers[index]. Optional lookbook design id to reuse. Refused while a named set lacks supplies.
   start(id: number, index?: number, designId?: string): boolean
+  decline(id: number): boolean // seated or waiting guest before painting; no penalty, counted in state.declined
   setShade(id: number, color: string): boolean
   finish(id: number, quality: number): Bill | null
   saveDesign(id: number): boolean // guest id, accepts pending or paid bills today
   checkout(id: number): Bill | null // only front id can pay
   buy(item: Item): boolean
   buySupply(id: string): boolean
+  buyHandle(id: string): boolean
+  useHandle(id: string): boolean // owned or free handles only
   equip(item: 'decor' | 'lamp', active: boolean): boolean
   applyFinish(kind: 'wall' | 'floor', id: string, hex?: string): boolean
   borrow(): boolean

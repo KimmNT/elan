@@ -1,5 +1,5 @@
 import type { Design } from '../game/api.ts'
-import { colors } from './salon.ts'
+import { colors, trending } from './salon.ts'
 
 type Supply = { id:string; name:string; price:number; kind:'Polish'|'Art'|'Tools'; color?:string }
 const polish = (id:string,name:string,color:string,price=0):Supply => ({id,name,color,price,kind:'Polish'})
@@ -103,9 +103,21 @@ export const recipes:Recipe[]=[
 ]
 export const hasRecipe = (id:string,owned:string[]) =>
   recipes.some(r=>r.id===id && r.needs.every(need=>stocked(need,owned)))
-export const asDesign = (r:Recipe):Design => ({
-  id:'recipe-'+r.id,name:r.name,accent:r.accent,color:r.color,shade:stock(r.needs[0]).name,tags:[]
+// A set from this week's trending collection carries the collection name, which earns the trend premium.
+export const asDesign = (r:Recipe, trend?:string):Design => ({
+  id:'recipe-'+r.id,name:r.name,accent:r.accent,color:r.color,shade:stock(r.needs[0]).name,tags:[],
+  ...(trend && trending[trend]?.includes(r.id) ? {event:trend} : {})
 })
+export const recipeOf = (design:Design) => design.id.startsWith('recipe-') ? design.id.slice(7).split('@')[0] : null
+/** Plain polish and accents use the starter kit. A named set needs every one of its supplies. */
+export const canPaint = (design:Design, owned:string[]) => {
+  const id = recipeOf(design)
+  return id === null || hasRecipe(id, owned)
+}
+export const missingSupplies = (design:Design, owned:string[]) => {
+  const recipe = recipes.find(r => r.id === recipeOf(design))
+  return recipe ? recipe.needs.filter(need => !stocked(need, owned)).map(need => stock(need)) : []
+}
 const accents:Record<string,Move[]> = {
   'Paw prints':['cure','pad','toes','gloss'], Glitter:['glitter','gloss'],
   Daisies:['daisy','gloss'], Hearts:['heart','gloss'], Raindrops:['rain','gloss']

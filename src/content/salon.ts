@@ -20,21 +20,40 @@ export const shop: ShopItem[] = [
   { id: 'desk', name: 'Adjoining room', price: 120, level: 5, description: 'Open a second desk so you and a technician can work together.' }
 ]
 
-function profile(name: string, favorites: string[], id: string, title: string, shade: string, color: string) {
-  return { name, favorites, favorite: { id, name: title, shade, color, accent: 'Plain', tags: favorites.slice(1) } }
+function profile(name: string, favorites: string[], id: string, title: string, shade: string, color: string,
+  styles: string[]) {
+  return { name, favorites, styles, favorite: { id, name: title, shade, color, accent: 'Plain', tags: favorites.slice(1) } }
 }
 
+// `styles` are the recipe IDs each guest asks for when they know what they want, in order of preference.
 export const people = [
-  profile('Lily', ['Cats', 'Quiet afternoons', 'Sweet treats'], 'tea','Milk Tea','Caramel nude','#cd9472'),
-  profile('Mia', ['Flowers', 'Garden walks', 'Peaches'], 'orchard','Peach Blossom','Peach','#ffab78'),
-  profile('Annie', ['Hearts', 'Love letters', 'Ballet'], 'satin','Satin Ribbon','Bare pink','#e6aca4'),
-  profile('Lucy', ['Cats', 'Fresh herbs', 'Rain'], 'mint','Mint Mist','Mint','#8fcaba'),
-  profile('Violet', ['Flowers', 'Stargazing', 'Midnight skies'], 'dusk','Blue Hour','Midnight ink','#302935'),
-  profile('Grace', ['Dogs', 'Ocean waves', 'Beach walks'], 'coast','Sea Glass','Jade','#69baa4'),
-  profile('Hannah', ['Rabbits', 'Matcha', 'Picnics'], 'matcha','Matcha Picnic','Pistachio','#afc98b'),
-  profile('Chloe', ['Rain', 'Music', 'Jazz cafés'], 'jazz','Late Latte','Amber jelly','#bf7540'),
-  profile('Nora', ['Hearts', 'Dancing', 'Cherries'], 'swing','Cherry Swing','Cherry','#c83650')
+  profile('Lily', ['Cats', 'Quiet afternoons', 'Sweet treats'], 'tea','Milk Tea','Caramel nude','#cd9472',
+    ['glazed', 'milk', 'minimal', 'cat']),
+  profile('Mia', ['Flowers', 'Garden walks', 'Peaches'], 'orchard','Peach Blossom','Peach','#ffab78',
+    ['bloom', 'ombre', 'aura', 'soap']),
+  profile('Annie', ['Hearts', 'Love letters', 'Ballet'], 'satin','Satin Ribbon','Bare pink','#e6aca4',
+    ['coquette', 'french', 'kawaii', 'lip']),
+  profile('Lucy', ['Cats', 'Fresh herbs', 'Rain'], 'mint','Mint Mist','Mint','#8fcaba',
+    ['cat', 'jelly', 'clean', 'aura']),
+  profile('Violet', ['Flowers', 'Stargazing', 'Midnight skies'], 'dusk','Blue Hour','Midnight ink','#302935',
+    ['y2k', 'chrome', 'bloom', 'marble']),
+  profile('Grace', ['Dogs', 'Ocean waves', 'Beach walks'], 'coast','Sea Glass','Jade','#69baa4',
+    ['ombre', 'glazed', 'swirl', 'micro']),
+  profile('Hannah', ['Rabbits', 'Matcha', 'Picnics'], 'matcha','Matcha Picnic','Pistachio','#afc98b',
+    ['kawaii', 'check', 'matte', 'soap']),
+  profile('Chloe', ['Rain', 'Music', 'Jazz cafés'], 'jazz','Late Latte','Amber jelly','#bf7540',
+    ['tortoise', 'goth', 'animal', 'metal']),
+  profile('Nora', ['Hearts', 'Dancing', 'Cherries'], 'swing','Cherry Swing','Cherry','#c83650',
+    ['junk', 'bling', 'y2k', 'lip'])
 ]
+
+/** Three nail styles trend with each weekly room collection, and guests ask for them more often. */
+export const trending: Record<string, string[]> = {
+  'Opening Day': ['minimal', 'lip', 'french'],
+  'After the Rain': ['aura', 'jelly', 'glazed'],
+  Noir: ['chrome', 'cat', 'goth']
+}
+export const trendPremium = 10
 
 export const colors = [
   ['Rose pink', '#e96f91'], ['Peach', '#ffab78'], ['Lavender', '#ab90dc'],

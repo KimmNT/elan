@@ -14,8 +14,10 @@ export interface WorldState {
   cuddled?: Pet[]
   plants?: PlantStyle
   dirt?: number[]
-  decorSpot?: 'counter' | 'shelf' | 'desk'
   display?: string | null
+  wall?: string
+  wallHex?: string
+  floor?: string
 }
 
 export interface SalonWorld {

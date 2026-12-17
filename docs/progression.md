@@ -4,7 +4,7 @@ These are first playtest values. The [landing page](../index.html) previews the 
 
 ## Opening shift
 
-Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD to walk and click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Lily’s rose pink, Mia’s peach and Annie’s lavender. Offer to save each set to the lookbook. Repeat a saved request soon after the first hire so the player can see how delegation works.
+Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD to walk and click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Lily’s rose pink, Mia’s peach and Annie’s lavender. Offer to save each set to the lookbook.
 
 ## Unlocks
 
@@ -15,7 +15,7 @@ Reputation accumulates across visits. Reaching a level grants access to its cata
 | 1 | 0 | Opening Day furnishings, classic polish, plain finish | Included |
 | 2 | 3 | Glitter, After the Rain lamp and décor | Glitter included, lamp 45, décor 30 |
 | 3 | 5 | Gel manicure, daisies, hearts, remaining After the Rain pieces | Services and art included, table 90, chair 60, tools 40 |
-| 4 | 8 | First technician and faster equipment | Hire 150, equipment 80 |
+| 4 | 8 | One junior or senior technician and faster equipment | Junior 150, senior 300, equipment 80 |
 | 5 | 12 | Open the adjoining room with a second desk, and unlock Noir | Room 120, table 140, chair 95, tools 65, lamp 75, décor 50 |
 | 6 | 20 | Team management, independent service training, second technician | Training included, hire 240 |
 | 7 | 35 | Open a pedicure lounge with a staffed-service slot | Room 450 |
@@ -26,7 +26,25 @@ After the Rain costs 265 coins and Noir costs 425 from scratch. Deduct owned pie
 
 Supplies are permanent purchases available from day one. Players can spend 26 of their starting 30 coins on Magnetic jade and a Magnet, or practice with samples before investing. See the [recipe book](nail-recipes.md) for shared tools, costs and actions. Stocking a specialty allows the owner to offer it before confirming a direct request. It adds 15 coins to the base price. Guests may request stocked specialties from day two.
 
-At level 2, the 30-coin seasonal display and 45-coin lamp have separate ownership and equipment states. Reuse owned pieces freely. Only the current arrangement counts toward the forecast and matching collection. The shelf, desk and counter give the same bonus.
+At level 2, unlock a 30-coin seasonal display and a 45-coin lamp. Choose the type in Décor. The display stays on the counter. Only the current arrangement counts toward the forecast and matching collection. Pet adoptions cost 40 for the kitten, 50 for the rabbit and 65 for the puppy. Keep previously adopted pets. Garden green is included. Blush leaves and Silver blue cost 12 and 16.
+
+Fixed wall styles cost 60, 85 or 110. The 180-coin RGB wall package accepts the color picker or six HEX digits with an optional #. Floors have fixed finishes at 90, 120 and 150. See the [catalog](../src/content/finishes.ts). Switching owned finishes is free. Walls and floors have no effect on Trending Decoration.
+
+## Daily bills and loans
+
+The [cost calculation](../src/game/studio.ts) uses paid visits and the salon configuration at the moment of reopening. The report and Bills show a running estimate. Staying after hours costs nothing by itself. Hiring, promotion or adding a second station before opening changes the bill for the day just ended.
+
+| Cost | Daily coins |
+| --- | --- |
+| Water | 4 + 2 per paid visit |
+| Electricity | 10 + 3 per paid gel visit |
+| Rent | 50 initially, 75 from level 3, 120 with a second station |
+| Employee | 0 without staff, 25 + 5 per staff visit for a junior, 40 + 7 per staff visit for a senior |
+| Interest | 2% of unpaid principal from prior shifts, rounded up to a whole coin |
+
+Only a shortfall at closing unlocks a 500-coin advance. Each requires a player click. Interest never compounds. Repayments cover older principal first, and the player must keep enough for bills after the interest adjustment. The closing report subtracts purchases and expenses from income, excluding financing. Debt carries over. Opening the next day deducts bills exactly once and resets daily borrowing and payment totals.
+
+For example, an empty first day costs 64. Starting with 30, borrowing 500 and opening the next day leaves 466. The next interest estimate is 10. Repaying 100 lowers principal to 400 and interest to 8.
 
 ## Customer requests and earnings
 
@@ -50,8 +68,8 @@ For example, a correctly completed gel manicure with daisies earns 35 + 15 + 10 
 
 ## From technician to manager
 
-Each person can serve one guest at a time. Hiring the first technician lets the player delegate saved combinations. Offer the next eligible guest to an idle technician with a free station. Reserve the guest, staff member and station together. Keep the owner free to handle new requests. The owner handles welcome and checkout until manager mode. With one room they take turns. With two rooms they can work simultaneously.
+Hire one technician at level 4. A junior delivers 90% technique in 8 seconds for classic or 12 for gel. A senior delivers 98% in 5 or 8 seconds. Faster tools reduce these times to 5 or 8 for juniors and 4 or 5 for seniors. Promote an idle junior for 150 coins. An idle technician takes the next seated direct order even while another guest is waiting to pay. For advice, the owner selects the design and can hand it to an idle technician. Manual work already started stays with the owner. The owner greets and collects. Two stations let the owner and technician work together.
 
-At level 6, train technicians to handle unfamiliar requests for unlocked services. Trained staff can greet, recommend, serve and check out guests without the owner. Management mode lets the player assign staff, prioritize guests, set room styles and plan expansion while staff run the queue. Players can switch back to manual service at any time. Each hire has a one-time price with no recurring wage in the first playtest.
+Planned for later levels, manager mode would let trained staff greet, recommend and check out guests. Players could assign staff, prioritize guests and plan expansion while staff run the queue.
 
 Save coins, stars, staff, opened rooms, owned pieces, each room’s equipped pieces, equipment upgrades, saved designs, guest loyalty, trend progress, active orders, reserved seats, unpaid bills, claimed earnings and the daily ledger. Derive the level and weekly feature on load. Preserve purchases from the early prototype, mapping a second desk to the adjoining room and existing décor to an owned decoration.

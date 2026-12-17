@@ -22,7 +22,13 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Lookbook** is the salon's collection of finished **designs** that can be reused on later **appointments**.
 
-**Technician** is a hired staff member who can serve customers using matching **designs** from the **lookbook**.
+**Technician** is the junior or senior employee who serves direct requests automatically and can take an owner-selected recommendation.
+
+**Bills** lists daily salon expenses. Opening the next day pays these costs. A guest’s checkout bill is separate income.
+
+**Loan principal** is the amount borrowed and still unpaid. Each advance adds 500 coins. Repayments reduce principal, while interest is an expense.
+
+**Finish** is an owned wall or floor style. The RGB package lets the player change wall color without another purchase.
 
 **Reputation** measures the salon's standing and unlocks new **services**.
 

@@ -4,11 +4,6 @@ import { companion, group, plant } from './props.ts'
 
 const pot = (x: number, z: number, height: number, sx: number, sz: number) =>
   ({ point: { x, z }, height, stand: { x: sx, z: sz }, radius: 1.24, hitOffset: .27 })
-export const arrangements = {
-  shelf: pot(-.265, -3.34, 2.64, -.265, -2.91),
-  desk: pot(-2.96, -1.51, 1.41, -2.96, -.63),
-  counter: pot(4.06, -1.28, 1.64, 3.6, -.77)
-}
 export const careTargets = {
   window: pot(-4.37, 2.93, 1.17, -3.75, 2.80),
   benchPot: pot(4.24, 2.91, 1.35, 3.52, 2.90),
@@ -18,7 +13,7 @@ export const careTargets = {
   counterPot: pot(4.04, -1.75, 1.53, 3.89, -2.31),
   deskPot: pot(-2.97, -1.52, 1.36, -2.97, -.64),
   secondPot: pot(-.30, -1.52, 1.36, -.30, -.64),
-  arrangement: arrangements.counter,
+  arrangement: pot(4.06, -1.28, 1.64, 3.6, -.77),
   kitten: pot(1.13, -3.0, .64, 1.14, -2.40),
   rabbit: pot(-2.69, 3.06, .76, -2.69, 2.51),
   dog: pot(1.72, 3.01, .71, 1.72, 2.40),

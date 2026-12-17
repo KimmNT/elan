@@ -10,9 +10,11 @@ Use WASD to walk. Click Lily, follow her to the manicure desk, and confirm her o
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 
-At level 2 open **Décor** on the computer. Buy the seasonal display (30 coins) or brass lamp (45 coins). Switch owned pieces for free and choose the shelf, desk or counter for the display.
+Press **Esc** for **Salon Update**, **Storage**, **Décor**, **Recipes**, **Lookbook** and **Bills**. Practice stays inside Recipes. At level 4 use Salon Update to hire a junior or senior. Greet guests as usual. An idle technician takes direct requests automatically. For advice, pick a design and choose **Assign technician**. The owner still collects payments.
 
-Open **Pets** from the menu or computer to name your ginger cat and adopt a tuxedo kitten, puppy and rabbit for free. Visit each pet for a daily heart. **Plants** changes every pot together. Walk to a pot to water it.
+Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet. The RGB wall package unlocks unlimited color changes with the picker or a six-digit HEX code. Floors use fixed styles. The display always sits on the checkout counter. Keep your ginger cat, name pets and adopt companions for coins. A tree style changes all leafy pots. Walk over to water each one.
+
+**Bills** lists utilities, rent, payroll and interest. Opening tomorrow pays them once. If cash runs short at closing, choose **Bills & loan** to borrow 500 coins. Daily interest starts next shift at 2% of unpaid principal. Repay any whole amount you can spare after reserving bills. See the [prices and worked example](docs/progression.md#daily-bills-and-loans).
 
 The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water the tall plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 

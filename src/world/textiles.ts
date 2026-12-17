@@ -119,6 +119,63 @@ export function wallpaper() {
     flecks(c,40000,1.7)
   })
 }
+
+export function paintedWall() {
+  return canvasMaterial(512, 160, c => {
+    const wash = c.createLinearGradient(0, 0, 0, 160)
+    wash.addColorStop(0, '#e3e3e3')
+    wash.addColorStop(.34, '#ffffff')
+    wash.addColorStop(1, '#eeeeee')
+    c.fillStyle = wash
+    c.fillRect(0, 0, 512, 160)
+    c.fillStyle = '#00000009'
+    for (let y = 0; y < 160; y += 3) c.fillRect(0, y, 512, 1)
+    const random = noise(508)
+    for (let i = 0; i < 5500; i++) {
+      c.fillStyle = i % 2 ? '#ffffff18' : '#00000012'
+      c.fillRect(random() * 512, random() * 160, random() * 2 + .7, 1)
+    }
+  })
+}
+
+export function alternateFloor(id: string, color: string) {
+  return canvasMaterial(1024, 768, c => {
+    const random = noise(481)
+    c.fillStyle = color
+    c.fillRect(0, 0, 1024, 768)
+    if (id === 'checker') {
+      c.fillStyle = '#aa9c89'
+      c.fillRect(0, 0, 1024, 768)
+      for (let row = 0; row < 12; row++) for (let col = 0; col < 16; col++) {
+        c.fillStyle = (row + col) % 2 ? color : '#e9dbc4'
+        c.fillRect(col * 64 + 1, row * 64 + 1, 62, 62)
+      }
+    } else if (id === 'terrazzo') {
+      const chips = ['#a67a70', '#c0a086', '#778575', '#eddec3', '#ac9a89']
+      for (let i = 0; i < 3200; i++) {
+        const x = random() * 1024, y = random() * 768
+        const size = 1 + random() * 4.5
+        c.fillStyle = chips[i % chips.length]
+        c.beginPath()
+        c.moveTo(x - size, y)
+        c.lineTo(x + size * .2, y - size)
+        c.lineTo(x + size, y - size * .13)
+        c.lineTo(x + size * .46, y + size * .7)
+        c.lineTo(x - size * .37, y + size * .54)
+        c.fill()
+      }
+    } else {
+      for (let row = 0; row * 40 < 768; row++) {
+        for (let x = -(row % 3) * 101; x < 1024; x += 306) {
+          timber(c, x, row * 40, 306, 40, random)
+        }
+      }
+      c.fillStyle = '#4d3429a1'
+      c.fillRect(0, 0, 1024, 768)
+    }
+    flecks(c, 7000, 2)
+  })
+}
 function print(c:Paint) {
   c.translate(512,350)
   c.scale(1,.68)

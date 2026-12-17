@@ -1,8 +1,9 @@
-import { floorFinish, wallpaper, rugs, walnut } from './textiles.ts'
+import { rugs, walnut } from './textiles.ts'
 import { contact, taskLight } from './lighting.ts'
 import * as T from 'three'
 import { bench, box, builtIns, canvasMaterial, counter, flowers, group, manicure, plant, wood } from './props.ts'
 import { buildCare } from './care.ts'
+import { roomFinishes } from './finishes.ts'
 import type { WorldState } from './index.ts'
 
 export const width = 9.6
@@ -16,6 +17,7 @@ export const benchZ = 1.82
 
 export function buildRoom(scene: T.Scene) {
   const timber=walnut()
+  const finishes = roomFinishes()
   box(scene,0,-.23,0,width+.16,.4,depth+.16,0x583d31,.09)
   box(scene,0,-.3,0,width+.2,.045,depth+.2,0xc1995a)
   box(scene,0,-.07,0,width+.2,.135,depth+.2,timber,.04)
@@ -25,17 +27,17 @@ export function buildRoom(scene: T.Scene) {
   contact(scene,-4.12,-2.72,1.34,1.42)
   contact(scene,3.72,-3.28,2,1.3)
   for(const [x,z] of [[-4.37,2.93],[4.24,2.91],[4.12,-.34]])contact(scene,x,z,.78,.82)
-  const surface = new T.Mesh(new T.PlaneGeometry(width, depth), floorFinish())
+  const surface = new T.Mesh(new T.PlaneGeometry(width, depth), finishes.originalFloor)
   surface.rotation.x = -Math.PI / 2
   surface.position.y = .005
   surface.receiveShadow = true
   scene.add(surface)
 
-  const wall=0x566753, trim=0xd0b78d, frame=0x65503c
+  const wall=finishes.panel, trim=0xd0b78d, frame=0x65503c
   box(scene,0,1.43,-3.65,9.72,2.86,.18,wall)
-  box(scene,0,1.43,-3.555,9.64,2.83,.015,wallpaper(),.001)
+  const wallFace = box(scene,0,1.43,-3.555,9.64,2.83,.015,finishes.botanical,.001)
   box(scene,0,.48,-3.53,9.65,.96,.06,wall)
-  for(let i=-6;i<=6;i++) box(scene,i*.744,.48,-3.482,.68,.78,.05,0x64745c)
+  for(let i=-6;i<=6;i++) box(scene,i*.744,.48,-3.482,.68,.78,.05,finishes.inset)
   for (const y of [.09,.92,2.78]) {
     box(scene,0,y,-3.47,9.7,.105,.145,timber)
     box(scene,0,y+.042,-3.394,9.7,.026,.025,trim)
@@ -68,7 +70,7 @@ export function buildRoom(scene: T.Scene) {
   box(scene,-4.11,.024,1.26,1.17,.035,1.53,0x584531,.018)
 
 
-  const { shelfPot, cabinetPot, towels } = builtIns(scene)
+  const { shelfPot, cabinetPot } = builtIns(scene)
   const plants = [
     plant(scene, -4.37, 0, 2.93, .88),
     plant(scene, 4.24, 0, 2.91, 1.04, 0xc0a27d),
@@ -84,23 +86,13 @@ export function buildRoom(scene: T.Scene) {
   bench(scene, 4.16, benchZ)
   plants.push(firstDesk.setPlant, secondDesk.setPlant, counter(scene, till.x, till.z))
   const care = buildCare(scene)
-  const decoration = group(scene, 0, 0, 0)
+  const decoration = group(scene, till.x + .54, 1.016, till.z + .25)
+  decoration.scale.setScalar(.82)
   const everyday = group(decoration, 0, 0, 0)
   plants.push(plant(everyday, 0, 0, 0, .59, 0xe1c5a3))
   const seasonal = flowers(decoration, 0, 0, 0)
-  const spots = {
-    counter: { x: till.x + .54, y: 1.016, z: till.z + .25, scale: .82 },
-    shelf: { x: -.265, y: 2.085, z: -3.34, scale: .59 },
-    desk: { x: deskX[0] - .78, y: .886, z: deskZ - .15, scale: .66 }
-  }
-  function setDecor(visible: boolean, spot: WorldState['decorSpot'], display: WorldState['display']) {
-    const placement = spot ?? 'counter'
-    const { x, y, z, scale } = spots[placement]
+  function setDecor(visible: boolean, display: WorldState['display']) {
     decoration.visible = visible
-    decoration.position.set(x, y, z)
-    decoration.scale.setScalar(scale)
-    firstDesk.planter.visible = !visible || placement !== 'desk'
-    towels.visible = !visible || placement !== 'shelf'
     everyday.visible = display === null
     seasonal.model.visible = display !== null
     if (display !== null) seasonal.tint(display ?? 'Rainy season')
@@ -152,5 +144,16 @@ export function buildRoom(scene: T.Scene) {
     care.setDry(dry, style)
     for (const apply of plants) apply(false, style)
   }
-  return { lights, setClock, setPlants, secondDesk: secondDesk.table, setDecor, care, lamps: [firstDesk.setLamp, secondDesk.setLamp] }
+  function setFinishes(wall?: string, wallHex?: string, floor?: string) {
+    wallFace.material = finishes.wall(wall, wallHex)
+    surface.material = finishes.floor(floor)
+  }
+  function disposeFinishes() {
+    finishes.dispose()
+    surface.geometry.dispose()
+  }
+  return {
+    lights, setClock, setPlants, secondDesk: secondDesk.table, setDecor, setFinishes, disposeFinishes,
+    care, lamps: [firstDesk.setLamp, secondDesk.setLamp]
+  }
 }

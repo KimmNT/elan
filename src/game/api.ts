@@ -6,7 +6,8 @@
  *  Animate toward the current location. Remove the guest on checkout.
  */
 import type { Pet, PlantStyle, Pot } from '../content/home.ts'
-export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech' | Exclude<PlantStyle, 'sage'>
+import type { Studio } from './studio.ts'
+export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | 'dirt0' | 'dirt1' | 'dirt2'
 export type Service = 'classic' | 'gel'
 export interface Design {
@@ -77,10 +78,10 @@ export interface State {
   cash: number
   reputation: number
   level: number
-  owned: Item[] // 'desk' adds station 1, 'decor' and 'lamp' auto-equip
+  owned: Item[] // 'tech' marks the single hire, 'senior' upgrades that worker
   lampOn: boolean // brass lamp equipped
   decorOn: boolean // floral arrangement equipped
-  decorSpot: 'counter' | 'shelf' | 'desk'
+  studio: Studio
   supplies: string[] // permanent purchases only; free supplies are implicit
   lookbook: Design[]
   history: Record<string, Bill[]> // last four paid visits per guest
@@ -100,7 +101,9 @@ export interface SalonGame {
   care(target: CareTarget): boolean // available through closing, except while painting
   greet(id: number): boolean
   chooseStyle(guestId: number, recipeId: string): boolean // change an unconfirmed direct request, then call start
-  // Use guest.offers[index]. Optional lookbook design id to reuse. Staff auto-serves matching requests.
+  // Direct requests go to an idle technician automatically. Advice requires an explicit choice.
+  delegateAdvice(id: number, index: number): boolean
+  // Use guest.offers[index]. Optional lookbook design id to reuse.
   start(id: number, index?: number, designId?: string): boolean
   setShade(id: number, color: string): boolean
   finish(id: number, quality: number): Bill | null
@@ -109,7 +112,9 @@ export interface SalonGame {
   buy(item: Item): boolean
   buySupply(id: string): boolean
   equip(item: 'decor' | 'lamp', active: boolean): boolean
-  placeDecor(spot: State['decorSpot']): boolean
+  applyFinish(kind: 'wall' | 'floor', id: string, hex?: string): boolean
+  borrow(): boolean
+  repay(amount: number): boolean
   setDisplay(seasonal: boolean): boolean // after buying decor, free switch: true = current season, false = everyday
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   nextDay(): boolean // only when closed

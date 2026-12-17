@@ -7,7 +7,7 @@ These are game rules for 28 specialty styles. The grouped aliases share a recipe
 1. Walk to the screen on the register counter and click **Computer**. **Polish colors**, **Nail art** and **Equipment** sell supplies. **Storage** shows everything you own. **Décor** controls the room.
 2. **Recipes** shows sample nails and the order of actions. Open a supplies list to see the full kit. Each purchased supply lasts permanently across orders. The tables give the total cost of missing items starting from scratch. Shared items cost nothing a second time.
 3. Practice any style with free samples. Practice does not award coins or save a customer order. A paid set needs every listed supply. Select **Offer a specialty** on a direct request, choose a stocked style, then confirm the revised order. From day two, guests can also request a stocked specialty. The three advice choices keep their original prices.
-4. A specialty adds 15 coins to the service base, before tips and bonuses. A technician can repeat a saved request. Only the owner uses the detail workbench.
+4. A specialty adds 15 coins to the service base, before tips and bonuses. An idle technician takes direct orders automatically. Only the owner uses the detail workbench.
 
 ## Snow Paws · seasonal lesson
 

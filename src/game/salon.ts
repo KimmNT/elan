@@ -2,6 +2,7 @@ import { balance, people, polish, recommendations, season, services, shop } from
 import { asDesign, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
 import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
+import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
 
 import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
@@ -23,6 +24,7 @@ export class Salon implements SalonGame {
     this.calendar()
     this.forecast()
     if (!this.state.arrived) this.arrive()
+    this.seatWaiting()
   }
 
   private fresh(): State {
@@ -30,7 +32,7 @@ export class Salon implements SalonGame {
     return {
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
       dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
-      lampOn: false, decorOn: false, decorSpot: 'counter', supplies: [],
+      lampOn: false, decorOn: false, studio: freshStudio(), supplies: [],
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
     }
@@ -56,13 +58,9 @@ export class Salon implements SalonGame {
     const service = s.level >= 3 && (index % 2 === 1 || s.day % 2 === 1) ? 'gel' : 'classic'
     const accent = s.level >= 3 && index % 4 === 2 ? (s.day % 2 ? 2 : 3) : s.level >= 2 && index % 3 === 2 ? 1 : 0
     const kinds = ['Favorite', 'Wild card', 'Seasonal'] as const
-    // Give a new hire a familiar request on the next walk-in, without changing an existing order.
-    const repeat = s.owned.includes('tech') && s.lookbook.length &&
-      !s.guests.some(g => g.staff) && !Object.values(s.history).some(visits => visits.some(b => b.staff))
-    const specialty = !advice && !repeat ? this.specialty(index) : undefined
-    const offers = repeat ? [quote(service, s.lookbook[0], featured, s.season)] : advice
+    const offers = advice
       ? recommendations(profile.favorites, s.season).map((d, i) => quote(service, d, featured, s.season, kinds[i]))
-      : [quote(service, specialty ?? polish(index % 6, accent), featured, s.season)]
+      : [quote(service, this.specialty(index) ?? polish(index % 6, accent), featured, s.season)]
     s.guests.push({
       id: (s.day - 1) * 10 + index + 1, name: profile.name, favorites: profile.favorites, location: 'entrance', station: null,
       patience: s.day === 1 && index === 0 ? -1 : balance.patience,
@@ -109,10 +107,15 @@ export class Salon implements SalonGame {
   buy(item: Item) {
     const s = this.state
     const entry = shop.find(e => e.id === item)
-    if (!entry || s.owned.includes(item) || entry.level > s.level || entry.price > s.cash) return false
+    if (!entry || s.owned.includes(item) || entry.level > s.level) return false
+    const promoting = item === 'senior' && s.owned.includes('tech')
+    if (promoting && !this.technicianIdle()) return false
+    const price = entry.price - (promoting ? balance.juniorPrice : 0)
+    if (price > s.cash) return false
     this.calendar()
-    s.cash -= entry.price
-    s.spent += entry.price
+    s.cash -= price
+    s.spent += price
+    if (item === 'senior' && !promoting) s.owned.push('tech')
     s.owned.push(item)
     if (item === 'blush' || item === 'silver') s.plants = item
     if (item === 'decor') {
@@ -153,9 +156,20 @@ export class Salon implements SalonGame {
     return true
   }
 
-  placeDecor(spot: State['decorSpot']) {
-    if (!this.state.owned.includes('decor') || !['counter', 'shelf', 'desk'].includes(spot)) return false
-    this.state.decorSpot = spot
+  applyFinish(kind: 'wall' | 'floor', id: string, hex?: string) {
+    if (!applyFinish(this.state, kind, id, hex)) return false
+    this.save()
+    return true
+  }
+
+  borrow() {
+    if (!borrow(this.state)) return false
+    this.save()
+    return true
+  }
+
+  repay(amount: number) {
+    if (!repay(this.state, amount)) return false
     this.save()
     return true
   }
@@ -185,32 +199,42 @@ export class Salon implements SalonGame {
   private seatWaiting() {
     const { guests, owned } = this.state
     const free = (station: number) => !guests.some(g => g.station === station)
-    // A hire, a newly saved set or a finished job can make a seated request eligible.
-    for (const guest of guests) {
-      if (guest.location === 'station' && !guest.order) this.delegate(guest)
-    }
+    // Give seated guests priority, preserving any order the owner has already started.
+    const seated = guests.find(g => g.location === 'station' && !g.order && g.offers[0].kind === 'Direct')
+    if (seated && this.technicianIdle()) this.delegate(seated, 0)
     for (const guest of guests) {
       if (guest.location !== 'wait') continue
       const second = owned.includes('desk') && free(1)
       if (!second && !free(0)) break
-      guest.station = second && (!free(0) || this.canDelegate(guest)) ? 1 : 0
+      const automatic = guest.offers[0].kind === 'Direct' && this.technicianIdle()
+      guest.station = second && (!free(0) || automatic) ? 1 : 0
       guest.location = 'station'
-      this.delegate(guest)
+      if (automatic) this.delegate(guest, 0)
     }
   }
 
-  private canDelegate(g: Guest) {
+  private technicianIdle() {
     const s = this.state
     return s.owned.includes('tech') && !s.guests.some(other => other.staff && other.location === 'station')
-      && g.offers[0].kind === 'Direct' && s.lookbook.some(d => d.id === g.offers[0].design.id)
   }
 
-  private delegate(g: Guest) {
-    if (!this.canDelegate(g)) return
-    g.order = g.offers[0]
+  private delegate(g: Guest, index: number) {
+    g.order = g.offers[index]
     g.staff = true
     const speed = this.state.owned.includes('speed') ? balance.speed : 1
-    g.remaining = Math.ceil(services[g.order.service].seconds * speed)
+    const service = services[g.order.service]
+    const seconds = this.state.owned.includes('senior') ? service.seniorSeconds : service.seconds
+    g.remaining = Math.ceil(seconds * speed)
+  }
+
+  delegateAdvice(id: number, index: number) {
+    const guest = this.guest(id)
+    if (guest?.location !== 'station' || guest.order || guest.offers.length !== 3 ||
+        !Number.isInteger(index) || !guest.offers[index] || !this.technicianIdle()) return false
+    this.calendar()
+    this.delegate(guest, index)
+    this.save()
+    return true
   }
 
   saveDesign(id: number) {
@@ -218,7 +242,6 @@ export class Salon implements SalonGame {
     const bill = this.guest(id)?.bill ?? s.receipts.find(r => r.guestId === id)
     if (!bill || s.lookbook.some(d => d.id === bill.design.id)) return false
     s.lookbook.unshift(bill.design)
-    this.seatWaiting()
     this.save()
     return true
   }
@@ -259,8 +282,11 @@ export class Salon implements SalonGame {
   }
 
   adopt(id: Pet) {
-    if (!Object.hasOwn(pets, id) || this.state.petNames[id]) return false
-    this.state.petNames[id] = pets[id].name
+    const s = this.state
+    if (!Object.hasOwn(pets, id) || s.petNames[id] || s.cash < petPrice[id]) return false
+    s.cash -= petPrice[id]
+    s.spent += petPrice[id]
+    s.petNames[id] = pets[id].name
     this.save()
     return true
   }
@@ -276,7 +302,7 @@ export class Salon implements SalonGame {
     const s = this.state
     if (this.painting()) return false
     if (isPot(target)) {
-      if (!visiblePot(target, s.owned.includes('desk'), s.decorOn, s.decorSpot)) return false
+      if (!visiblePot(target, s.owned.includes('desk'), s.decorOn)) return false
       if (target === 'plant') {
         if (!s.dry) return false
         s.dry = false
@@ -304,6 +330,7 @@ export class Salon implements SalonGame {
       s.guests.some(g => g.location === 'entrance' && g.patience < 0)) return
     // Split long frames at arrivals so brand-new guests only age after entering.
     const previousCount = s.arrived + s.missed
+    const wasOpen = s.phase === 'open'
     let crossedNoon = false
     while (seconds > 0 && s.phase !== 'closed') {
       const staff = s.guests.find(g => g.staff && g.location === 'station')
@@ -327,26 +354,31 @@ export class Salon implements SalonGame {
           s.missed++
           return false
         })
-        if (s.elapsed >= s.duration) this.closeEarly()
+        if (s.elapsed >= s.duration) this.stopArrivals()
         else if (s.elapsed >= boundary) this.arrive()
       }
       if (staff) {
         staff.remaining -= dt
-        if (staff.remaining <= 0) this.complete(staff, balance.staffQuality)
+        if (staff.remaining <= 0) this.complete(staff, s.owned.includes('senior') ? balance.seniorQuality : balance.staffQuality)
       }
     }
-    if (crossedNoon || this.autosave >= 1 || previousCount !== s.arrived + s.missed) this.save()
+    if (crossedNoon || this.autosave >= 1 || previousCount !== s.arrived + s.missed ||
+        (wasOpen && s.phase !== 'open')) this.save()
   }
 
   closeEarly() {
+    if (this.state.phase !== 'open' || this.painting()) return false
+    this.stopArrivals()
+    this.save()
+    return true
+  }
+
+  private stopArrivals() {
     const s = this.state
-    if (s.phase !== 'open' || this.painting()) return false
     s.phase = 'closing'
     s.missed += s.guests.filter(g => g.location === 'entrance').length
     s.guests = s.guests.filter(g => g.location !== 'entrance')
     this.checkClosed()
-    this.save()
-    return true
   }
 
   private checkClosed() {
@@ -366,11 +398,12 @@ export class Salon implements SalonGame {
 
   nextDay() {
     const s = this.state
-    if (s.phase !== 'closed') return false
+    if (s.phase !== 'closed' || !settleDay(s)) return false
     this.calendar()
     this.forecast()
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast, arrived: 0,
       missed: 0, receipts: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
+    resetDaily(s)
     this.forecast()
     this.arrive()
     this.save()

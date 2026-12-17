@@ -57,7 +57,7 @@ Click the cleanliness meter to see the checklist. Move within reach of a task an
 | --- | --- | --- |
 | First, third and subsequent odd-numbered payments each day | A muddy patch appears at the first free spot, up to three. Each costs 15 cleanliness points. | Sweep a patch to restore 15. |
 | Clock reaches noon | The tall plant wilts once and costs 25 points while dry. | Water it to restore 25. |
-| Visit a pet | Name each animal in Pets. Each can show one heart per day. | Optional, with no cleanliness effect. |
+| Visit a pet | Name each animal under Décor → Pet. Each can show one heart per day. | Optional, with no cleanliness effect. |
 | Visit a small pot or display | Water it independently once per day. | Optional, with no cleanliness effect. |
 
 Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next day. A healthy plant and a spotless floor always restore 100. Choosing a plant style changes the foliage and pots throughout the room. Seasonal blooms keep their event colors. Cleaning changes the internal booking forecast immediately. Completed guest ratings and payments stay fixed.
@@ -66,7 +66,7 @@ Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next 
 
 Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills. Wait until the last departing character has walked out, then play the evening transition and show the report. After hours the clock stays stopped until the player explicitly opens the next day.
 
-Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, spending, net change, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor to clean or decorate. Start a new day with a sunrise transition. Keep the following demand calculation internal.
+Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, purchases, bills, income after costs, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor to clean or decorate. Cover the [daily bills](progression.md#daily-bills-and-loans) before starting a new day with a sunrise transition. Keep the following demand calculation internal.
 
 1. Start with four guests. Add two when the salon has both a second desk and a technician.
 2. Average the day’s checked-out guest reviews, round to the nearest whole star with halves up and subtract three. This gives a change of −2 to +2 guests. With no reviews, use zero change.

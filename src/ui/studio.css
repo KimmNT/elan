@@ -1,13 +1,14 @@
 /* The shop sits on the computer, with a fixed balance and a scrolling catalog. */
 dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;overflow:hidden}
 .catalog[open]{display:flex;flex-direction:column;height:min(43em,90vh)}
-.shop-top,.shop-tabs,.current,.stock article,.product,.book article,.switcher,.purchases,.placement,.placement>div{display:flex;align-items:center;gap:.72em}
+.shop-top,.shop-tabs,.decor-path,.stock article,.product,.book article,.purchases{display:flex;align-items:center;gap:.72em}
 .shop-top{padding:1.15em 1.7em;background:linear-gradient(115deg,#39493c,#263330);color:#fff6e3}
 .shop-top .label,#wallet{color:#f6d29a}
 #shopBack{display:flex;align-items:center;gap:.4em;color:#fff6eb;border:1px solid #fff5;background:#ffffff10}
 .shop-tabs .symbol{margin:0 .38em .18em 0}
 .shop-top h1{margin:.1em 0}
-#wallet{margin-left:auto;font-size:1.25em}
+#wallet{margin-left:auto;font-size:1.17em;font-weight:800;text-align:right}
+#wallet small{font-size:.76em;color:#f4ecdc}
 .shop-tabs{gap:.15em;flex-wrap:wrap;padding:0 1.55em;border-bottom:1px solid #d5cbb8}
 .shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .62em;font-size:.91em;border-bottom:3px solid transparent}
 .shop-tabs button[aria-pressed=true]{border-color:#516147;color:#3b4b32}
@@ -21,13 +22,36 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .shelf button{font-size:.9em;padding:.5em .8em}
 .product img{display:block;width:40%;height:auto;border-radius:10px}
 .product small{margin:.18em 0 .65em}
-.current{border-radius:10px;background:#ede4d5;padding:.65em 1em;font-weight:750}
-.current img{width:5.2em;border-radius:7px}
-.placement{flex-wrap:wrap;justify-content:space-between;font-size:.92em;padding:.85em 0 .1em}
-.placement>div{flex-wrap:wrap}
-.switcher,.purchases{gap:.28em;flex-wrap:wrap}
-.switcher button{text-transform:capitalize}
-.switcher button[aria-pressed=true]{background:#495b41;color:white}
+.purchases{gap:.28em;flex-wrap:wrap}
+.decor-path{padding:.35em 0 .7em;border-bottom:1px solid #d9cbb6}
+.decor-list .product{padding:.55em 0}
+.decor-list .product img,.decor-list .finish{width:32%;max-width:10em}
+.decor-list button{min-width:6.3em}
+.finish{display:block;flex:none;width:40%;aspect-ratio:4/3;border-radius:10px;background:linear-gradient(120deg,#fff1,#0001),var(--tone);box-shadow:inset 0 0 0 1px #482b1722}
+.finish.checker{background:conic-gradient(var(--tone) 25%,#efe4cc 0 50%,var(--tone) 0 75%,#efe4cc 0) 0 0/3em 3em}
+.finish.botanical{background:radial-gradient(ellipse at 40% 25%,#e5e3b345 7%,transparent 9%) 0 0/2em 2em,radial-gradient(ellipse at 61% 42%,#e5e3b345 7%,transparent 9%) 0 0/2em 2em,var(--tone)}
+.finish.terrazzo{background:radial-gradient(ellipse at 18% 20%,#946455 5%,transparent 6%) 0 0/1.7em 1.9em,radial-gradient(ellipse at 66% 72%,#698268 6%,transparent 7%) 0 0/2.1em 1.5em,var(--tone)}
+.finish.walnut,.finish.original{background:repeating-linear-gradient(94deg,transparent 0 2em,#30180644 2em 2.08em),repeating-linear-gradient(5deg,#0001,transparent 8%,#fff1 14%),var(--tone)}
+.mix-wall{display:flex;gap:.5em;align-items:center;flex-wrap:wrap;margin-bottom:.5em}
+.mix-wall label{white-space:nowrap;font-size:.9em}
+.products:has(.finish.rgb) .finish{width:31%}
+.mix-wall input,#repay input{padding:.42em .6em;font:inherit;border-radius:7px;border:1px solid #b9aa96;background:#fffdf6;color:inherit;user-select:text;width:7em}
+.mix-wall input[type=color]{padding:2px;width:2.7em;height:2.5em;cursor:pointer}
+.mix-wall input:invalid{outline:2px solid #9e513b}
+.accounts{display:grid;grid-template-columns:1.2fr 1fr;gap:2em;padding:.65em 0;font-variant-numeric:tabular-nums}
+.accounts h2{font:500 1.58em Fraunces,serif;margin:.15em 0 .6em;color:#3e4c38}
+.expense,.bill-total{display:flex;align-items:center;justify-content:space-between;gap:.8em}
+.expense{padding:.62em .2em;border-top:1px solid #ded1ba}
+.expense small{font-size:.86em}
+.expense strong{font-size:1.12em}
+.bill-total,.balance{background:#e5eadc;color:#394b36;border-radius:10px;padding:.85em 1em;margin:.4em 0 .75em}
+.balance{background:#f1e5d2;color:#684b33}
+.balance strong{display:block;font:520 1.85em Fraunces,serif}
+.accounts section+section{padding-left:1.7em;border-left:1px solid #ddd0bd}
+#repay{display:flex;flex-wrap:wrap;gap:.5em;margin-top:1em}
+#repay label{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:.48em;font-size:.92em}
+#accountNote{color:#46603c;font-weight:800}
+@media(max-width:840px){.accounts{grid-template-columns:1fr;gap:.7em}.accounts section+section{border:0;padding:0}}
 .stock article{padding-right:.25em}
 .stock article>button,.equipped{margin-left:auto;white-space:nowrap}
 .stock button,.purchases button{color:#fcfbf2;background:#506048}
@@ -98,7 +122,7 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 #toolRack svg,.stock svg {height:1.35em;width:1.35em;flex:none}
 .stock svg {width:2em;height:2em;margin:0 .52em;color:#685137}
 
-.catalog .product img,.current img{border:1px solid #dfcdb5}
+.catalog .product img{border:1px solid #dfcdb5}
 .shelf{background:linear-gradient(135deg,#fffdf6,#f5eddf)}
 .stock article>div b,.product>div>b,.book article>div>b{font-weight:820;color:#373e31}
 .stock article>div small{font-size:.72em;text-transform:uppercase;letter-spacing:.1em;font-weight:850;color:#876b51}

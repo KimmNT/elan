@@ -1,7 +1,7 @@
 import { lighting, contact } from './lighting.ts'
 import * as T from 'three'
 import { isPet, isPot, visiblePot } from '../content/home.ts'
-import { arrangements, careTargets, dirtTargets, type CareTarget } from './care.ts'
+import { careTargets, dirtTargets, type CareTarget } from './care.ts'
 import { box, cylinder, group } from './props.ts'
 import { Person } from './people.ts'
 import { buildRoom, benchX, benchZ, depth, deskX, deskZ, door, till, width } from './room.ts'
@@ -104,7 +104,8 @@ export class World implements SalonWorld {
     this.room.care.setDirt(state.dirt ?? [])
     this.state = state
     this.room.secondDesk.visible = state.secondDesk
-    this.room.setDecor(state.decor, state.decorSpot, state.display)
+    this.room.setDecor(state.decor, state.display)
+    this.room.setFinishes(state.wall, state.wallHex, state.floor)
     this.employee.root.visible = state.staff
     this.employee.root.position.x = state.technicianDesk !== undefined ? deskX[state.technicianDesk] : 1.95
     this.employee.root.position.z = state.technicianDesk !== undefined ? -.64 : -2.16
@@ -327,8 +328,7 @@ export class World implements SalonWorld {
   private anchor(id: string): Anchor | null {
     if (Object.hasOwn(careTargets, id)) {
       if (isPet(id) && !this.state.pets?.includes(id)) return null
-      if (isPot(id) && !visiblePot(id,this.state.secondDesk,this.state.decor,this.state.decorSpot)) return null
-      if (id === 'arrangement') return arrangements[this.state.decorSpot ?? 'counter']
+      if (isPot(id) && !visiblePot(id,this.state.secondDesk,this.state.decor)) return null
       const target = id as CareTarget
       const dirtIndex = dirtTargets.findIndex(dirt => dirt === target)
       return dirtIndex >= 0 && !this.state.dirt?.includes(dirtIndex) ? null : careTargets[target]
@@ -500,6 +500,7 @@ export class World implements SalonWorld {
     this.canvas.removeEventListener('pointercancel', this.pointerLeave)
     this.canvas.style.cursor = ''
     this.room.care.dispose()
+    this.room.disposeFinishes()
     if(this.scene.background instanceof T.Texture)this.scene.background.dispose()
     this.scene.traverse(object => {
       if (object instanceof T.DirectionalLight) object.shadow.dispose()

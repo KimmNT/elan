@@ -1,6 +1,7 @@
 import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
 import { supplies } from '../content/recipes.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
+import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { pets, validName, isPot, styles } from '../content/home.ts'
 
@@ -17,7 +18,8 @@ const text = (value: string) => typeof value === 'string' && value.length <= 256
 const known = (name: string) => people.some(p => p.name === name)
 const unique = (values: unknown[]) => new Set(values).size === values.length
 const wallet = (s: State) => count(s.cash) && count(s.reputation) && Array.isArray(s.owned) &&
-  unique(s.owned) && s.owned.every(id => shop.some(item => item.id === id))
+  unique(s.owned) && s.owned.every(id => shop.some(item => item.id === id)) &&
+  (!s.owned.includes('senior') || s.owned.includes('tech'))
 
 function design(d: Design) {
   return d && [d.id, d.name, d.shade, d.accent].every(text) && /^#[0-9a-f]{6}$/i.test(d.color)
@@ -52,7 +54,7 @@ function valid(s: State) {
   if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.spent, s.duration].every(count)
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
     || typeof s.decorOn !== 'boolean' || (s.decorOn && !s.owned.includes('decor'))
-    || (!s.decorOn && s.display !== null) || !['counter', 'shelf', 'desk'].includes(s.decorSpot)
+    || (!s.decorOn && s.display !== null) || !validStudio(s.studio)
     || !Object.hasOwn(styles, s.plants) || (s.plants !== 'sage' && !s.owned.includes(s.plants))
     || !Array.isArray(s.watered) || !unique(s.watered) || !s.watered.every(isPot)
     || !Array.isArray(s.supplies) || !unique(s.supplies)
@@ -100,7 +102,7 @@ function migrateV2(s: State) {
 
 function migrateV3(s: State): State {
   return { ...s, lampOn: s.owned.includes('lamp'), decorOn: s.owned.includes('decor'),
-    decorSpot: 'counter', supplies: [] }
+    supplies: [] }
 }
 
 export function load(store: Store | null, initial: State): State {
@@ -108,11 +110,17 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 5 && valid(save.state)) return save.state
-    if ([2,3,4].includes(save?.version)) {
-      const { petted, ...old } = save.state
-      const state = save.version === 4 ? old : migrateV3(save.version === 2 ? migrateV2(old) : old)
-      const migrated: State = { ...state, plants: 'sage', watered: [], petNames: { cat: pets.cat.name }, cuddled: petted ? ['cat'] : [] }
+    if (save?.version === 6 && valid(save.state)) return save.state
+    if ([2, 3, 4, 5].includes(save?.version)) {
+      const { petted, decorSpot, ...old } = save.state
+      const state = save.version >= 4 ? old : migrateV3(save.version === 2 ? migrateV2(old) : old)
+      const migrated: State = { ...state, studio: freshStudio() }
+      if (save.version < 5) {
+        migrated.plants = 'sage'
+        migrated.watered = []
+        migrated.petNames = { cat: pets.cat.name }
+        migrated.cuddled = petted ? ['cat'] : []
+      }
       return valid(migrated) ? migrated : initial
     }
     if (save?.version === 1 && wallet(save) && Array.isArray(save.designs)) {
@@ -132,7 +140,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 5, state }))
+    store.setItem(key, JSON.stringify({ version: 6, state }))
     return true
   } catch { return false }
 }

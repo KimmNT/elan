@@ -6,11 +6,15 @@ Play an opening shift in a small Vietnamese nail salon. The desktop browser game
 
 Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
 
-The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Each pot can be visited separately. Choose a shared look under **Plants**. Open **Pets** to name the ginger cat or adopt a tuxedo kitten, puppy and rabbit for free. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
+The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Each pot can be visited separately. Open **Décor** and select **Tree** for a shared look or **Pet** to name the ginger cat and adopt companions with coins. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
 
 Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For any set, choose a swatch or mix a custom shade before adding details. For detailed orders, build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
 
-Buying the second station adds a desk to the same interior. A technician can serve direct requests from the lookbook. The starter furniture qualifies during Opening Day weeks. Equipping a different lamp or display breaks the matching set. Switch back for free. Other complete furniture sets, room geometry expansion, unrestricted freehand art, staff specializations and touch controls remain planned.
+Buying the second station adds a desk to the same interior. At level 4, hire a junior or senior in Salon Update. They serve consecutive direct requests and can take a recommendation after you select it. The starter furniture qualifies during Opening Day weeks. Equipping a different lamp or counter display breaks the matching set. Switch back for free. Other complete furniture sets, room geometry expansion, unrestricted freehand art, staff specializations and touch controls remain planned.
+
+Use **Décor** to buy fixed floor and wall finishes or unlock custom wall paint. **Bills** shows utilities, rent, payroll and interest. Opening the next day pays the total. A shortfall at closing unlocks a 500-coin loan. See the [daily costs and repayment example](progression.md#daily-bills-and-loans).
+
+![Custom wall color, checkerboard tiles, blush leaves and a kitten](../landing/images/custom-salon.webp)
 
 ## On the salon floor
 
@@ -24,7 +28,7 @@ WASD moves relative to the screen. Normalize diagonal speed. Highlight the neare
 
 1. **Welcome.** Lily enters. Approach and click her to greet her. She takes the next open station. Reserve the seat before she starts moving. Other arrivals wait on the bench in arrival order until a station opens. Show waiting patience, pause it for seated guests and never time out an unpaid bill. Keep the first guest patient for the tutorial.
 2. **Consult.** Walk to the occupied desk and click the guest. Reveal either a direct request or three [recommendations](gameplay.md#consultations). Show the requested design, its price, the potential tip and any bonus. Confirm before starting. Keep the confirmed order fixed.
-3. **Work.** Transition to the close-up below. Finishing records the quality, freezes the bill and offers to save the design. A lookbook entry helps choose a design and later trains staff. The owner still paints each manual order.
+3. **Work.** Transition to the close-up below. Finishing records the quality, freezes the bill and offers to save the design. The owner can reuse a matching lookbook entry when painting a manual order.
 4. **Check out.** The guest stands, frees the seat and walks to the till. A new guest can take the station. Queue bills in order of arrival at the till. Approach the register, click it and confirm the front guest’s itemized bill. Collect coins, reputation and feedback exactly once. The guest leaves with a short, specific comment.
 5. **Close.** Stop arrivals at 17:00 or close early from the menu. Wait for everyone to walk out after checkout, then fade into the evening and show the [closing report](gameplay.md#closing-the-salon). Keep tomorrow’s head count hidden. Choose **Stay in salon** to clean and decorate without a timer. Use **Day report** to open the next day.
 

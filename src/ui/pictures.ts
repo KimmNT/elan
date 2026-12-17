@@ -27,7 +27,7 @@ export function nailPicture(d: Design) {
 }
 
 const symbols:Record<string,typeof Brush>={
-  'Salon upgrades':ShoppingBag, Storage:Boxes, Pets:PawPrint, Plants:Sprout, Recipes:BookOpen, Lookbook:Images,
+  'Salon Update':ShoppingBag, Storage:Boxes, Bills:Receipt, 'Assign technician':Hand, Recipes:BookOpen, Lookbook:Images,
   'Close early':Moon, 'Start over':RotateCcw, Resume:Play, 'Day report':Receipt, 'Polish colors':Droplet,
   'Nail art':Flower, Equipment:Scissors, 'Décor':Armchair, Back:ArrowLeft, 'Save to lookbook':Heart,
   'Offer a specialty':Sparkles, 'Start painting':Paintbrush, 'Reuse saved set':Paintbrush,

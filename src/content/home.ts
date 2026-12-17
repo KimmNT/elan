@@ -21,9 +21,8 @@ export type Pot = keyof typeof pots
 export const potIds = Object.keys(pots) as Pot[]
 export const isPot = (id: string): id is Pot => Object.hasOwn(pots, id)
 export const isPet = (id: string): id is Pet => Object.hasOwn(pets, id)
-export function visiblePot(id: Pot, secondDesk: boolean, decor: boolean, spot?: string) {
+export function visiblePot(id: Pot, secondDesk: boolean, decor: boolean) {
   if (id === 'arrangement') return decor
-  if (id === 'deskPot') return !decor || spot !== 'desk'
   if (id === 'secondPot') return secondDesk
   return true
 }

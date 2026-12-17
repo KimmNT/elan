@@ -1,6 +1,7 @@
 import { formula, hasRecipe, recipes, stepsFor } from '../content/recipes.ts'
 import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
+import { bills } from '../game/studio.ts'
 import { balance } from '../content/salon.ts'
 import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
@@ -65,6 +66,9 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
     }
     const actions:Action[]=[dismiss]
     if(direct)actions.push(['Offer a specialty',()=>offerStyle(g)])
+    if(!direct&&game.state.owned.includes('tech')&&!game.state.guests.some(other=>other.staff&&other.location==='station')){
+      actions.push(['Assign technician',()=>{if(game.delegateAdvice(g.id,index))back()}])
+    }
     actions.push([saved(o.design)?'Reuse saved set':'Start painting',start,'primary'])
     panel(service(o.service)+' · '+g.name,direct?'“I’d love '+o.design.name+'.”':'“What would suit me?”',
       '<div class="guest"><img class="portrait" src="'+shopImage(g.name)+'" alt="'+g.name+'"><div><b>'+g.name+' likes</b><div class="tastes">'+
@@ -116,16 +120,22 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
     const count=s.receipts.length
     const average=count ? (s.receipts.reduce((n,b)=>n+b.stars,0)/count).toFixed(1)+' / 5' : 'No reviews'
     const clean=s.cleanliness<80?'Bring cleanliness back to 80% to remove the booking penalty.':'No cleanliness penalty.'
+    const due=bills(s)
+    const finances=()=>shopPanel(game,'Bills',report,practice)
+    const actions:Action[]=[['Stay in salon',back],['Decorate',upgrades]]
+    if(due.shortfall)actions.push(['Bills & loan',finances,'primary'])
+    else actions.push(['Bills',finances],['Open day '+(s.day+1),()=>{back();nextDay()},'primary'])
     panel('Day '+s.day+' · Salon closed','Closing report',
       '<div class="totals"><span>'+symbol('cash').outerHTML+'Total income<b>'+sum('total')+' coins</b></span><span>'+symbol('door').outerHTML+'Served<b>'+count+'</b></span><span>'+symbol('stars').outerHTML+'Avg. review<b>'+average+'</b></span></div>'+
       '<p>'+s.missed+' missed · '+staff+' served by staff</p>'+
       '<small>'+sum('tip')+' tips · '+sum('seasonal')+' seasonal · '+sum('bonus')+' room bonus</small>'+
-      line('Spent',s.spent)+line('Net change',sum('total')-s.spent)+
+      line('Purchases',s.spent)+line('Bills due',due.total)+line('Income after costs',sum('total')-s.spent-due.total)+
+      (s.studio.debt?line('Loan balance',s.studio.debt):'')+
       '<p>Level '+s.level+' · '+s.reputation+(next?' / '+next:'')+' reputation</p>'+
       (s.receipts.length?'<details><summary>Guest reviews</summary>'+s.receipts.map(b=>'<p>'+b.name+' '+ '★'.repeat(b.stars)+'<small>'+b.comment+'</small></p>').join('')+'</details>':'')+
       '<div class="summary">Cleanliness '+s.cleanliness+'% · '+(s.display??'Everyday')+' display<small>'+clean+'</small></div>'+
-      '<p>Stay to clean or decorate as long as you like. Open the next day when you’re ready.</p>',
-      [['Stay in salon',back],['Decorate',upgrades],['Open day '+(s.day+1),()=>{back();nextDay()},'primary']])
+      '<p>'+(due.shortfall?'Short by '+due.shortfall+' coins. Check Bills for a loan before reopening.':
+        'Opening tomorrow pays '+due.total+' coins and leaves '+(s.cash-due.total)+'. You can stay to clean or decorate.')+'</p>',actions)
   }
 
   function practice(d:Design,returnToBook:()=>void){
@@ -147,7 +157,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
 
   function pet(id:Pet) {
     const loved = game.state.cuddled.includes(id)
-    const actions: Action[] = [dismiss, ['Pets & names',()=>shopPanel(game,'Pets',back,practice)]]
+    const actions: Action[] = [dismiss, ['Pets & names',()=>shopPanel(game,'Décor',back,practice,'Pet')]]
     if (!loved) actions.push(['Pet',()=>{game.care(id);back()},'primary'])
     panel(pets[id].kind,'', '<img class="companion" src="'+shopImage(id)+'" alt="'+pets[id].kind+'">'+
       '<p>'+(loved?'Happy and settled for today. ♥':'A little company would be lovely.')+'</p>',actions)
@@ -156,7 +166,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
 
   function plant(id:Pot) {
     const thirsty = id==='plant' ? game.state.dry : !game.state.watered.includes(id)
-    const actions: Action[] = [dismiss, ['Plant styles',()=>shopPanel(game,'Plants',back,practice)]]
+    const actions: Action[] = [dismiss, ['Plant styles',()=>shopPanel(game,'Décor',back,practice,'Tree')]]
     if (thirsty) actions.push(['Water',()=>{game.care(id);back()},'primary'])
     const image = id==='arrangement' && game.state.display ? game.state.display === 'Rainy season' ? 'decor' : game.state.display : 'plant-'+game.state.plants
     panel('Salon garden',pots[id],'<img class="companion" src="'+shopImage(image)+'" alt="'+pots[id]+'">'+
@@ -164,7 +174,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
   }
 
   function lookbook() {
-    panel('Saved sets','Lookbook','<p>Save a finished manicure to use again on matching orders. A hired technician can repeat saved requests.</p>'+
+    panel('Saved sets','Lookbook','<p>Save a finished manicure to use again on matching orders. Your technician can serve direct requests even if the set isn’t saved.</p>'+
       '<div class="samples">'+game.state.lookbook.map(d=>'<div>'+swatch(d)+d.name+'</div>').join('')+'</div>',
       [['Back',menu,'primary']])
   }
@@ -177,16 +187,19 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
     const reset = ()=>panel('Local save','Start over?',
       '<p>This erases your progress in this browser and opens day one again.</p>',
       [['Keep playing',menu],['Erase and restart',()=>{game.reset();back()},'warning']])
-    const buttons:Action[]=[['Salon upgrades',upgrades],['Storage',()=>shopPanel(game,'Storage',menu,practice)],
-      ['Pets',()=>shopPanel(game,'Pets',menu,practice)],['Plants',()=>shopPanel(game,'Plants',menu,practice)],
-      ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],['Lookbook',lookbook]]
+    const buttons:Action[]=[
+      ['Salon Update',()=>shopPanel(game,'Salon Update',menu,practice)],
+      ['Storage',()=>shopPanel(game,'Storage',menu,practice)],
+      ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
+      ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
+      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel('Day '+s.day+' · Paused','élan',
       '<div class="profile"><span>Level '+s.level+'</span><span>'+symbol('cash').outerHTML+s.cash+' coins</span><span>'+symbol('stars').outerHTML+s.reputation+' reputation</span></div>'+
       '<details class="help"><summary>How to play</summary><p>Move with WASD. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
-      '<p>Open 09:00–17:00. Click the computer at the register to shop with salon coins. Practice a recipe for free or stock its supplies to offer it to guests.</p></details>'+
+      '<p>Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Opening the next day pays all expenses.</p></details>'+
       '<small>'+(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons)
     const actions=dialog.querySelector('.actions')!
     const tiles=document.createElement('div')

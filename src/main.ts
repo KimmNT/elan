@@ -31,7 +31,8 @@ function snapshot(): WorldState {
     secondDesk:s.owned.includes('desk'), staff:s.owned.includes('tech'),
     dry:s.dry, pets:Object.keys(s.petNames) as Pet[], cuddled:[...s.cuddled], plants:s.plants, dirt:s.dirt,
     technicianDesk:s.guests.find(g=>g.staff && g.location==='station')?.station??undefined,
-    lamp:s.lampOn, decor:s.decorOn, decorSpot:s.decorSpot, display:s.display
+    lamp:s.lampOn, decor:s.decorOn, display:s.display,
+    wall:s.studio.wall, wallHex:s.studio.wallHex, floor:s.studio.floor
   }
   return state
 }

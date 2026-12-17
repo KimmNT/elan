@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Look } from '../content/wardrobe.ts'
-import { ownerHair, ownerShoe, ownerTop, ownerTrouserLeg, ownerWrist, stripeShirt, wardrobeColor } from './owner-style.ts'
+import { buildOwner } from './owner-model.ts'
 import { box, group, oval, cylinder } from './props.ts'
 
 const complexion = [0xd8a282, 0xb98062, 0xe5b69a, 0xc08d70, 0xdc9b77, 0xd0a189, 0xc08d6c, 0xeec2a0, 0xab7456]
@@ -17,11 +17,11 @@ export class Person {
   private legs: T.Object3D[] = []
   private knees: T.Object3D[] = []
   private cloth: T.Skeleton[] = []
-  private arms: T.Group[] = []
+  private arms: T.Object3D[] = []
   private head: T.Group
   private hem?: T.Group
-  private eyes:T.Mesh[]=[]
-  private forearms: T.Group[] = []
+  private eyes: T.Object3D[] = []
+  private forearms: T.Object3D[] = []
   private idle = 0
   private gesture: number
   private phase = 0
@@ -29,35 +29,44 @@ export class Person {
 
   constructor(parent: T.Object3D, person: number, role: 'player' | 'guest' | 'staff', look?: Look) {
     this.gesture = role === 'player' ? 0 : (person + 1) % 3
+    if (look) {
+      // The owner is built from smooth surfaces with the same rig, so pose() animates both alike.
+      const rig = buildOwner(parent, look)
+      this.root = rig.root
+      this.body = rig.body
+      this.head = rig.head
+      this.hem = rig.hem
+      this.legs = rig.legs
+      this.knees = rig.knees
+      this.arms = rig.arms
+      this.forearms = rig.forearms
+      this.eyes = rig.eyes
+      this.cloth = rig.cloth
+      return
+    }
     const index = Math.abs(person) % clothes.length
-    const skin = look ? wardrobeColor(look.skin, complexion[index]) : complexion[index]
-    const hair = look ? wardrobeColor(look.hairColor, hairColors[index]) : hairColors[index]
-    const iris = look ? wardrobeColor(look.eyes, 0x3a2525) : 0x3a2525
-    const shirt = look ? wardrobeColor(look.top, 0x514a46) : role === 'player' ? 0x514a46 : clothes[index]
-    const pants = look ? wardrobeColor(look.bottoms, trousers[index]) : trousers[index]
-    const shoulders = look?.gender === 'male' ? 1.13 : 1
-    const hips = look?.gender === 'male' ? .96 : 1
+    const skin = complexion[index]
+    const hair = hairColors[index]
+    const iris = 0x3a2525
+    const shirt = role === 'player' ? 0x514a46 : clothes[index]
+    const pants = trousers[index]
     this.root = group(parent, 0, 0, 0)
     this.body = group(this.root, 0, 0, 0)
     const body = this.body
-    const ownerTrousers = look && look.bottoms !== 'skirt'
-    if (ownerTrousers) box(body, 0, .676, 0, .345 * hips, .179, .207, pants, .062)
-    else oval(body, 0, .66, 0, .177 * hips, .155, .117, pants)
-    const torso = oval(body, 0, .87, 0, .193 * shoulders, .25, .124, shirt)
-    if (look?.top === 'stripes') stripeShirt(torso, shirt)
-    else if (look && look.top !== 'charcoal') ownerTop(body, look, shirt, shoulders)
+    oval(body, 0, .66, 0, .177, .155, .117, pants)
+    oval(body, 0, .87, 0, .193, .25, .124, shirt)
     oval(body, 0, 1.073, .007, .067, .10, .067, skin)
     const head = this.head = group(body, 0, 1.263, .016)
     head.scale.setScalar(1.19)
     const player=role==='player'
     const ribbon = player ? 0xeaa998 : [0xffcf87,0xf0da9c,0xb599cd,0xd8b08e,0x9eafcf,0xf4b9ad,0xe6dbab,0x97ad88,0xef7d67][index]
-    const style = look ? -1 : player ? 1 : role==='staff' ? 4 : index
+    const style = player ? 1 : role==='staff' ? 4 : index
     const hairTie = (x:number,y:number,z:number) => {
       const bow=group(head,x,y,z)
       for(const s of [-1,1]) oval(bow,s*.045,0,0,.044,.035,.033,ribbon).rotation.z=s*.37
       oval(bow,0,0,.013,.021,.022,.032,0xfce3b7)
     }
-    if (!look) oval(head,0,.042,-.034,.2,.219,.183,hair)
+    oval(head,0,.042,-.034,.2,.219,.183,hair)
     oval(head,0,-.002,.038,.172,.168,.152,skin)
     for (const side of [-1,1]) {
       oval(head,.166*side,-.023,.04,.031,.047,.029,skin)
@@ -90,8 +99,7 @@ export class Person {
       oval(head,0,-.1,-.14,.163,.212,.095,hair)
       hairTie(-.126,.131,.162)
     }
-    if (look) ownerHair(head, look, hair)
-    else if(style===2 || style===6) {
+    if(style===2 || style===6) {
       for(let i=-2;i<=2;i++) oval(head,i*.059,.121-.007*i*i,.127-.012*i*i,.057,.074,.057,hair)
       box(head,.143,.109,.143,.019,.071,.018,ribbon).rotation.z=.55
     } else {
@@ -126,13 +134,7 @@ export class Person {
         box(body,0,.691,.13,.053,.04,.013,0xebbf80)
       }
     }
-    if (look?.bottoms === 'skirt') {
-      this.hem = group(body, 0, .705, 0)
-      cylinder(this.hem, 0, -.134, 0, .183 * hips, .25 * hips, .277, pants).scale.z = .70
-      cylinder(this.hem, 0, -.262, 0, .248 * hips, .25 * hips, .016,
-        wardrobeColor('skirt', 0xb78080, 1)).scale.z = .70
-    }
-    if (role !== 'guest' && look?.apron !== false) {
+    if (role !== 'guest') {
       const apron = role === 'player' ? 0x92997a : 0xba8b86
       box(body, 0, .87, .117, .22, .237, .034, apron, .017)
       box(body, 0, .665, .104, .351, .285, .056, apron, .022)
@@ -151,36 +153,27 @@ export class Person {
     }
     for (const side of [-1, 1]) {
       const leg = new T.Bone()
-      leg.position.set(side * .088 * hips, .65, 0)
+      leg.position.set(side * .088, .65, 0)
       this.root.add(leg)
-      const skirt = look?.bottoms === 'skirt'
-      const legColor = skirt ? skin : role==='guest' && [0,2,7].includes(index) ? 0x645255 : pants
+      const legColor = role==='guest' && [0,2,7].includes(index) ? 0x645255 : pants
       const knee = new T.Bone()
       knee.position.y = -.29
       leg.add(knee)
       this.knees.push(knee)
-      if (look && ownerTrousers) {
-        this.cloth.push(ownerTrouserLeg(this.root, leg, knee, look, legColor))
-      } else {
-        cylinder(leg, 0, -.171, 0, .084, skirt ? .055 : .077, .242, legColor)
-        const kneeWidth = skirt ? .057 : .077
-        oval(knee, 0, 0, 0, kneeWidth, kneeWidth, kneeWidth, legColor)
-        cylinder(knee, 0, -.122, 0, kneeWidth, skirt ? .041 : .068, .245, legColor)
-        oval(leg, 0, -.087, 0, .087, .154, .088, legColor)
-        oval(knee, 0, -.238, .009, skirt ? .043 : .07, .065, skirt ? .045 : .069, skirt ? skin : 0xffe4b9)
-      }
-      if (look) ownerShoe(knee, look)
-      else oval(knee, 0, -.298, .042, .089, .063, .138, shoe)
+      cylinder(leg, 0, -.171, 0, .084, .077, .242, legColor)
+      oval(knee, 0, 0, 0, .077, .077, .077, legColor)
+      cylinder(knee, 0, -.122, 0, .077, .068, .245, legColor)
+      oval(leg, 0, -.087, 0, .087, .154, .088, legColor)
+      oval(knee, 0, -.238, .009, .07, .065, .069, 0xffe4b9)
+      oval(knee, 0, -.298, .042, .089, .063, .138, shoe)
       this.legs.push(leg)
-      const arm = group(body, side * .191 * shoulders, .981, .006)
+      const arm = group(body, side * .191, .981, .006)
       arm.rotation.z = .14 * side
       oval(arm, 0, -.08, 0, .066, .117, .063, shirt)
       const elbow = group(arm, 0, -.171, 0)
       oval(elbow, 0, -.079, .015, .043, .118, .046, skin)
       oval(elbow, 0, -.194, .02, .049, .069, .046, skin)
-      const wrist = look?.wrist[side < 0 ? 0 : 1]
-      if (wrist) ownerWrist(elbow, wrist)
-      else if (!look && side < 0) {
+      if (side < 0) {
         box(elbow, 0, -.143, .016, .095, .039, .095, 0x49372e, .014)
         oval(elbow, .046, -.143, .016, .015, .032, .032, 0xf9d18b)
       }

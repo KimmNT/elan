@@ -6,13 +6,15 @@
 
 Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop browser with WebGL 2. Progress saves locally for that browser and address.
 
-Use WASD to walk. Click Lily, follow her to the manicure desk, and confirm her order. Drag down each nail until all five show check marks. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
+Use WASD to walk. Click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 
 At level 2 open **Décor** on the computer. Buy the seasonal display (30 coins) or brass lamp (45 coins). Switch owned pieces for free and choose the shelf, desk or counter for the display.
 
-The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Walk to muddy footprints to sweep them, water the tall plant when it wilts, or pet the orange cat. After the last checkout, **Stay in salon** gives you unlimited time to tidy up and decorate. Choose **Day report** to check tomorrow’s guest count and open the next day.
+Open **Pets** from the menu or computer to name your ginger cat and adopt a tuxedo kitten, puppy and rabbit for free. Visit each pet for a daily heart. **Plants** changes every pot together. Walk to a pot to water it.
+
+The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water the tall plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 

@@ -1,8 +1,10 @@
 import { balance, people, polish, recommendations, season, services, shop } from '../content/salon.ts'
-import { asDesign, hasRecipe, recipes, supplies } from '../content/recipes.ts'
+import { asDesign, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
 import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
+
+import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
 
 export { shop }
 const spots = [0, 1, 2]
@@ -27,7 +29,7 @@ export class Salon implements SalonGame {
     const now = this.now()
     return {
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0,
-      dry: false, petted: false, dirt: [], cleanliness: 100,
+      dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
       lampOn: false, decorOn: false, decorSpot: 'counter', supplies: [],
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
@@ -62,7 +64,7 @@ export class Salon implements SalonGame {
       ? recommendations(profile.favorites, s.season).map((d, i) => quote(service, d, featured, s.season, kinds[i]))
       : [quote(service, specialty ?? polish(index % 6, accent), featured, s.season)]
     s.guests.push({
-      id: (s.day - 1) * 10 + index + 1, ...profile, location: 'entrance', station: null,
+      id: (s.day - 1) * 10 + index + 1, name: profile.name, favorites: profile.favorites, location: 'entrance', station: null,
       patience: s.day === 1 && index === 0 ? -1 : balance.patience,
       offers,
       order: null, staff: false, remaining: 0, bill: null
@@ -112,6 +114,7 @@ export class Salon implements SalonGame {
     s.cash -= entry.price
     s.spent += entry.price
     s.owned.push(item)
+    if (item === 'blush' || item === 'silver') s.plants = item
     if (item === 'decor') {
       s.decorOn = true
       s.display = s.season
@@ -248,15 +251,42 @@ export class Salon implements SalonGame {
     return this.state.guests.some(g => g.location === 'station' && g.order && !g.staff)
   }
 
+  setPlants(style: PlantStyle) {
+    if (style !== 'sage' && !((style === 'blush' || style === 'silver') && this.state.owned.includes(style))) return false
+    this.state.plants = style
+    this.save()
+    return true
+  }
+
+  adopt(id: Pet) {
+    if (!Object.hasOwn(pets, id) || this.state.petNames[id]) return false
+    this.state.petNames[id] = pets[id].name
+    this.save()
+    return true
+  }
+
+  namePet(id: Pet, name: string) {
+    if (!Object.hasOwn(this.state.petNames, id) || !validName(name)) return false
+    this.state.petNames[id] = name.trim()
+    this.save()
+    return true
+  }
+
   care(target: CareTarget) {
     const s = this.state
     if (this.painting()) return false
-    if (target === 'plant') {
-      if (!s.dry) return false
-      s.dry = false
-    } else if (target === 'cat') {
-      if (s.petted) return false
-      s.petted = true
+    if (isPot(target)) {
+      if (!visiblePot(target, s.owned.includes('desk'), s.decorOn, s.decorSpot)) return false
+      if (target === 'plant') {
+        if (!s.dry) return false
+        s.dry = false
+      } else {
+        if (s.watered.includes(target)) return false
+        s.watered.push(target)
+      }
+    } else if (isPet(target)) {
+      if (!s.petNames[target] || s.cuddled.includes(target)) return false
+      s.cuddled.push(target)
     } else {
       const index = s.dirt.findIndex(spot => target === 'dirt' + spot)
       if (index < 0) return false
@@ -340,9 +370,18 @@ export class Salon implements SalonGame {
     this.calendar()
     this.forecast()
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast, arrived: 0,
-      missed: 0, receipts: [], spent: 0, petted: false, trend: collection(this.now()) })
+      missed: 0, receipts: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     this.forecast()
     this.arrive()
+    this.save()
+    return true
+  }
+
+  setShade(id: number, color: string) {
+    const guest = this.guest(id)
+    if (guest?.location !== 'station' || !guest.order || guest.staff || !/^#[0-9a-f]{6}$/i.test(color)) return false
+    guest.originalDesign ??= guest.order.design
+    guest.order = { ...guest.order, design: recolor(guest.originalDesign, color.toLowerCase()) }
     this.save()
     return true
   }

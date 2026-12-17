@@ -1,21 +1,31 @@
 import * as T from 'three'
-import { box, group, oval } from './props.ts'
+import { box, group, oval, cylinder } from './props.ts'
 
-const complexion = [0xd8a282, 0xb98062, 0xe5b69a, 0xc08d70, 0xdc9b77, 0xd0a189]
-const hairColors = [0x372b27, 0x50392e, 0x252322, 0x69635e, 0x563329, 0x332a27]
-const clothes = [0xb5787d, 0xba944f, 0x829779, 0x927890, 0x69869c, 0xc78b85]
-const trousers = [0x687988, 0x72615f, 0x595e5f, 0x504963, 0x535e6a, 0x524e47]
+const complexion = [0xd8a282, 0xb98062, 0xe5b69a, 0xc08d70, 0xdc9b77, 0xd0a189, 0xc08d6c, 0xeec2a0, 0xab7456]
+const hairColors = [0x523630, 0x743e2e, 0x382c30, 0x78665d, 0x67452b, 0x3e3435, 0x413335, 0x9e5c3f, 0x32282c]
+const clothes = [0xb5787d, 0xba944f, 0x829779, 0x927890, 0x69869c, 0xc78b85, 0x759d95, 0xb46941, 0x984454]
+const trousers = [0x687988, 0x72615f, 0x595e5f, 0x504963, 0x535e6a, 0x524e47, 0x705744, 0x535846, 0x473644]
 const shoe = 0xeadbc5
+const glasses=new T.TorusGeometry(.052,.005,6,24)
+const frameFinish=new T.MeshStandardMaterial({color:0x724930})
 
 export class Person {
   root: T.Group
   private body: T.Group
   private legs: T.Group[] = []
+  private knees: T.Group[] = []
   private arms: T.Group[] = []
+  private head: T.Group
+  private hem?: T.Group
+  private eyes:T.Mesh[]=[]
+  private forearms: T.Group[] = []
+  private idle = 0
+  private gesture: number
   private phase = 0
   private sit = 0
 
   constructor(parent: T.Object3D, person: number, role: 'player' | 'guest' | 'staff') {
+    this.gesture = role === 'player' ? 0 : (person + 1) % 3
     const index = Math.abs(person) % clothes.length
     const skin = complexion[index], hair = hairColors[index]
     const shirt = role === 'player' ? 0x514a46 : clothes[index]
@@ -25,58 +35,178 @@ export class Person {
     oval(body, 0, .66, 0, .177, .155, .117, trousers[index])
     oval(body, 0, .87, 0, .193, .25, .124, shirt)
     oval(body, 0, 1.073, .007, .067, .10, .067, skin)
-    const head = group(body, 0, 1.263, .016)
-    oval(head, 0, .045, -.037, .190, .223, .165, hair)
-    oval(head, 0, 0, .025, .157, .171, .136, skin)
-    oval(head, -.166, -.023, .017, .027, .051, .029, skin)
-    oval(head, .166, -.023, .017, .027, .051, .029, skin)
-    const fringe = oval(head, -.045, .114, .087, .134, .066, .082, hair)
-    fringe.rotation.z = .28
-    oval(head, .108, .072, .077, .065, .093, .07, hair).rotation.z = .38
-    if (index % 3 === 0 && role === 'guest') {
-      oval(head, .016, -.15, -.113, .105, .176, .086, hair)
-      oval(head, -.111, .135, .108, .035, .016, .025, 0xe6bd7c)
-    } else if (index % 3 === 1 || role === 'staff') {
-      oval(head, .032, .221, -.09, .098, .083, .095, hair)
+    const head = this.head = group(body, 0, 1.263, .016)
+    head.scale.setScalar(1.19)
+    const player=role==='player'
+    const ribbon = player ? 0xeaa998 : [0xffcf87,0xf0da9c,0xb599cd,0xd8b08e,0x9eafcf,0xf4b9ad,0xe6dbab,0x97ad88,0xef7d67][index]
+    const style = player ? 1 : role==='staff' ? 4 : index
+    const hairTie = (x:number,y:number,z:number) => {
+      const bow=group(head,x,y,z)
+      for(const s of [-1,1]) oval(bow,s*.045,0,0,.044,.035,.033,ribbon).rotation.z=s*.37
+      oval(bow,0,0,.013,.021,.022,.032,0xfce3b7)
+    }
+    oval(head,0,.042,-.034,.2,.219,.183,hair)
+    oval(head,0,-.002,.038,.172,.168,.152,skin)
+    for (const side of [-1,1]) {
+      oval(head,.166*side,-.023,.04,.031,.047,.029,skin)
+      oval(head,.177*side,-.059,.06,.016,.018,.015,0xfed598)
+      if (style===0 || style===3 || style===7) {
+        oval(head,side*.119,-.11,-.083,.086,.192,.09,hair).rotation.z=side*.12
+      } else if (style===2 || style===5) {
+        oval(head,side*.158,-.042,.001,.058,.121,.112,hair)
+      } else if(style===6 || style===8) {
+        oval(head,side*.144,.173,-.093,.079,.08,.094,hair)
+      }
+      const eye=oval(head,side*.067,.002,.177,.019,.028,.012,0x3a2525)
+      this.eyes.push(eye)
+      this.eyes.push(oval(head,side*.067-.004,.012,.187,.006,.007,.004,0xfff4d9))
+      oval(head,side*.073,.049,.166,.029,.007,.007,hair).rotation.z=-side*.15
+      oval(head,side*.104,-.037,.153,.029,.014,.009,0xd88377).rotation.y=side*.6
+      if(style===3 || style===8) {
+        const frame=new T.Mesh(glasses,frameFinish)
+        frame.position.set(side*.065,0,.196)
+        head.add(frame)
+      }
+      oval(body,side*.057,1.037,.088,.063,.044,.021,0xffe5c1).rotation.z=side*.46
+    }
+    if(style===3 || style===8)box(head,0,.01,.196,.026,.008,.008,0x724930)
+    if(style===1 || style===4) {
+      oval(head,.006,.221,-.098,.113,.095,.109,hair)
+      hairTie(.015,.226,.086)
+    }
+    if(style===0 || style===7) {
+      oval(head,0,-.1,-.14,.163,.212,.095,hair)
+      hairTie(-.126,.131,.162)
+    }
+    if(style===2 || style===6) {
+      for(let i=-2;i<=2;i++) oval(head,i*.059,.121-.007*i*i,.127-.012*i*i,.057,.074,.057,hair)
+      box(head,.143,.109,.143,.019,.071,.018,ribbon).rotation.z=.55
     } else {
-      for (const side of [-1, 1]) oval(head, .142 * side, -.061, -.005, .047, .126, .103, hair)
+      oval(head,-.066,.119,.106,.14,.067,.083,hair).rotation.z=.39
+      oval(head,.115,.087,.092,.067,.101,.074,hair).rotation.z=.44
     }
-    for (const side of [-1, 1]) {
-      oval(head, side * .058, .002, .15, .011, .018, .009, 0x342826)
-      oval(head, side * .087, -.042, .137, .022, .012, .01, 0xc98274)
+    oval(head,0,-.027,.189,.014,.015,.011,skin)
+    for(const side of [-1,1])oval(head,side*.013,-.067,.179,.018,.006,.006,0x944d46).rotation.z=side*.28
+    if(role==='guest') {
+      const skirt = index===0 || index===2 || index===7
+      if(skirt) {
+        this.hem=group(body,0,.705,0)
+        const hem=cylinder(this.hem,0,-.127,0,.181,.245,.254,trousers[index])
+        hem.scale.z=.69
+        cylinder(this.hem,0,-.24,0,.241,.245,.014,ribbon).scale.z=.69
+      } else {
+        box(body,0,.633,0,.342,.155,.215,trousers[index],.06)
+      }
+      if(index===1 || index===5 || index===8) {
+        oval(body,0,1.024,.066,.132,.047,.087,ribbon)
+        oval(body,.09,.954,.123,.038,.097,.021,ribbon).rotation.z=.36
+      }
+      if(index===3 || index===6) {
+        for(const side of [-1,1]) {
+          box(body,side*.115,.824,.098,.052,.355,.042,trousers[index],.013).rotation.z=side*-.055
+          oval(body,side*.119,.926,.119,.013,.014,.01,0xe7b56b)
+        }
+      }
+      for(const y of [.806,.88,.948]) oval(body,0,y,.124,.012,.012,.009,0xffdfb7)
+      if(index%3===0) {
+        box(body,0,.691,0,.351,.049,.255,0x684c3b)
+        box(body,0,.691,.13,.053,.04,.013,0xebbf80)
+      }
     }
-    oval(head, 0, -.036, .154, .019, .023, .019, skin)
-    oval(head, 0, -.076, .145, .028, .006, .01, 0x8c5148)
     if (role !== 'guest') {
       const apron = role === 'player' ? 0x92997a : 0xba8b86
       box(body, 0, .87, .117, .22, .237, .034, apron, .017)
       box(body, 0, .665, .104, .351, .285, .056, apron, .022)
       box(body, 0, .65, .139, .15, .105, .024, role === 'player' ? 0xa1a787 : 0xbb9991)
-      for (const side of [-1, 1]) box(body, .087 * side, 1.005, .084, .034, .14, .033, apron)
+      box(body,0,.692,.15,.145,.014,.01,0xf6d6ab)
+      for(const side of [-1,1]) oval(body,side*.085,.955,.136,.014,.014,.012,0xedbd74)
+      box(body,0,.742,-.113,.342,.048,.039,apron)
+      for (const side of [-1, 1]) {
+        box(body,.087*side,1.005,.084,.034,.14,.033,apron)
+        box(body,.087*side,1.047,0,.034,.028,.195,apron)
+        box(body,.015*side,.899,-.113,.036,.357,.033,apron).rotation.z=-.67*side
+        oval(body,.053*side,.734,-.157,.06,.033,.029,apron).rotation.z=side*.35
+        box(body,.044*side,.68,-.14,.031,.135,.026,apron).rotation.z=side*.45
+      }
+      oval(body,0,.738,-.16,.023,.025,.021,0xe4c490)
     }
     for (const side of [-1, 1]) {
       const leg = group(this.root, side * .088, .65, 0)
-      oval(leg, 0, -.292, 0, .076, .312, .079, trousers[index])
-      oval(leg, 0, -.588, .042, .089, .063, .138, shoe)
+      const legColor=role==='guest' && [0,2,7].includes(index) ? 0x645255 : trousers[index]
+      cylinder(leg,0,-.171,0,.084,.077,.242,legColor)
+      const knee=group(leg,0,-.29,0)
+      this.knees.push(knee)
+      oval(knee,0,0,0,.077,.077,.077,legColor)
+      cylinder(knee,0,-.122,0,.077,.068,.245,legColor)
+      oval(leg,0,-.087,0,.087,.154,.088,legColor)
+      oval(knee,0,-.238,.009,.07,.065,.069,0xffe4b9)
+      oval(knee, 0, -.298, .042, .089, .063, .138, shoe)
       this.legs.push(leg)
       const arm = group(body, side * .191, .981, .006)
       arm.rotation.z = .14 * side
       oval(arm, 0, -.08, 0, .066, .117, .063, shirt)
-      oval(arm, 0, -.243, .015, .043, .145, .046, skin)
-      oval(arm, 0, -.365, .02, .049, .069, .046, skin)
+      const elbow = group(arm, 0, -.171, 0)
+      oval(elbow, 0, -.079, .015, .043, .118, .046, skin)
+      oval(elbow, 0, -.194, .02, .049, .069, .046, skin)
+      if (side < 0) {
+        box(elbow, 0, -.143, .016, .095, .039, .095, 0x49372e, .014)
+        oval(elbow, .046, -.143, .016, .015, .032, .032, 0xf9d18b)
+      }
+      this.forearms.push(elbow)
       this.arms.push(arm)
     }
   }
 
-  pose(dt: number, walking: boolean, seated: boolean) {
+  pose(dt: number, walking: boolean, seated: boolean, sweep?: number, serving=false) {
+    const wasActive = this.idle >= 5
+    this.idle = walking || seated || serving || sweep !== undefined ? 0 : this.idle + dt
+    if (this.idle > 7.25) {
+      this.idle = 0
+      this.gesture = (this.gesture + 1) % 3
+    }
+    const time = Math.max(0, this.idle - 5)
+    const weight = Math.sin(Math.PI * Math.min(1, time / 2.25)) ** 2
+    const watch = this.gesture === 0 ? weight : 0
+    const scratch = this.gesture === 1 ? weight : 0
+    const sleepy = this.gesture === 2 ? weight : 0
+    const working = sweep !== undefined
+    this.eyes.forEach((eye,i)=>{
+      if(i%2) eye.visible=sleepy<.55
+      else eye.scale.y=.028-.024*sleepy
+    })
+    this.head.rotation.set(-.10 + .58 * watch + .55 * sleepy + (working ? .42 : serving ? .49 : 0), -.38 * watch, -.23 * scratch + .18 * sleepy)
+    this.body.rotation.set(working ? .13 : 0, working ? .34 * sweep : -.22 * watch, .065 * sleepy)
+
     this.phase += dt * (walking ? 12 : 2.6)
     this.sit = T.MathUtils.damp(this.sit, Number(seated), 12, dt)
-    this.body.position.y = -.25 * this.sit + Math.sin(this.phase * 2) * (walking ? .027 : .007)
+    this.body.position.z = this.sit*.098
+    this.body.position.y = -.105 * this.sit + Math.sin(this.phase * 2) * (walking ? .027 : .007)
+    if(this.hem) {
+      // Allow room for the leading knee while walking and drape over the lap when seated.
+      this.hem.rotation.x=-this.sit*.83
+      this.hem.scale.z=1+(walking ? .45*Math.abs(Math.sin(this.phase)):0)+.14*this.sit
+    }
     this.legs.forEach((leg, i) => {
       const swing = walking ? Math.sin(this.phase + i * Math.PI) * .53 : 0
-      leg.rotation.x = T.MathUtils.lerp(swing, -.63, this.sit)
-      leg.position.y = .65 - this.sit * .25
-      this.arms[i].rotation.x = T.MathUtils.lerp(-swing * .74, -.80, this.sit)
+      leg.rotation.x = T.MathUtils.lerp(swing, -1.32, this.sit)
+      this.knees[i].rotation.x=T.MathUtils.lerp(walking?Math.max(0,-swing)*.48:0,1.04,this.sit)
+      leg.position.y = .65 - this.sit * .105
+      const arm = this.arms[i]
+      const elbow = this.forearms[i]
+      const side = i ? 1 : -1
+      if(serving || seated) {
+        const stroke=serving && i ? Math.sin(this.phase*3) : 0
+        const reach=serving ? 1 : this.sit
+        arm.rotation.set(-reach*(1.19+.11*stroke),-side*.28*reach,.14*side)
+        elbow.rotation.set(-reach*(serving ? .64 : 1.18),0,.09*stroke)
+        return
+      }
+      const lift = i ? scratch * (2.26 + .11*Math.sin(time*19)) + .23*sleepy : watch*.78 + 1.17*sleepy
+      arm.rotation.set(working ? (i ? -1.22 : -.77) : T.MathUtils.lerp(-swing * .74, -.80, this.sit) - lift,
+        working ? -side * .52 : i ? -.12 * scratch : .42 * (watch+sleepy), side * (.14 + (i ? sleepy*2.28 : 0)))
+      elbow.rotation.set(working ? -.36 : i ? -.8*scratch-.48*sleepy : -1.36*watch-1.4*sleepy,
+        0, i ? .29*scratch+.36*sleepy : watch*.51+sleepy*.44)
     })
+    return serving || wasActive || this.idle >= 5 || Math.abs(this.sit-Number(seated))>.003
   }
 }

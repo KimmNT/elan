@@ -1,7 +1,27 @@
 import * as T from 'three'
-import { cat, plant } from './props.ts'
+import { petIds, type Pet } from '../content/home.ts'
+import { companion, group, plant } from './props.ts'
 
+const pot = (x: number, z: number, height: number, sx: number, sz: number) =>
+  ({ point: { x, z }, height, stand: { x: sx, z: sz }, radius: 1.24, hitOffset: .27 })
+export const arrangements = {
+  shelf: pot(-.265, -3.34, 2.64, -.265, -2.91),
+  desk: pot(-2.96, -1.51, 1.41, -2.96, -.63),
+  counter: pot(4.06, -1.28, 1.64, 3.6, -.77)
+}
 export const careTargets = {
+  window: pot(-4.37, 2.93, 1.17, -3.75, 2.80),
+  benchPot: pot(4.24, 2.91, 1.35, 3.52, 2.90),
+  tillPot: pot(4.12, -.34, .87, 3.63, -.21),
+  shelfPot: pot(-.65, -3.45, 2.75, -.65, -2.91),
+  cabinetPot: pot(4.07, -3.41, 1.78, 3.95, -2.71),
+  counterPot: pot(4.04, -1.75, 1.53, 3.89, -2.31),
+  deskPot: pot(-2.97, -1.52, 1.36, -2.97, -.64),
+  secondPot: pot(-.30, -1.52, 1.36, -.30, -.64),
+  arrangement: arrangements.counter,
+  kitten: pot(1.13, -3.0, .64, 1.14, -2.40),
+  rabbit: pot(-2.69, 3.06, .76, -2.69, 2.51),
+  dog: pot(1.72, 3.01, .71, 1.72, 2.40),
   plant: { point: { x: -4.12, z: -2.72 }, height: 1.46, stand: { x: -3.87, z: -2.02 }, radius: 1.02, hitOffset: .38 },
   cat: { point: { x: 2.21, z: -2.91 }, height: .54, stand: { x: 2.18, z: -2.32 }, radius: .85, hitOffset: .19 },
   dirt0: { point: { x: -3.06, z: .83 }, height: .24, stand: { x: -3.06, z: .83 }, radius: .87, hitOffset: .20 },
@@ -12,17 +32,20 @@ export const dirtTargets = ['dirt0', 'dirt1', 'dirt2'] as const
 export type CareTarget = keyof typeof careTargets
 
 export function buildCare(scene: T.Scene) {
-  const { plant: plantTarget, cat: catTarget } = careTargets
+  const { plant: plantTarget } = careTargets
   const setDry = plant(scene, plantTarget.point.x, 0, plantTarget.point.z, 1.34, 0xad8e70)
-  const setPetted = cat(scene, catTarget.point.x, catTarget.point.z)
-  const { x, z } = catTarget.point
+  const animals = petIds.map(id => {
+    const { x,z } = careTargets[id].point
+    const bed = group(scene,x,0,z)
+    const setPetted = companion(bed,id,0,0)
+    return { id, bed, setPetted, loved:false, active:false }
+  })
   const heartShape = new T.Shape()
   heartShape.moveTo(0, -.12)
   heartShape.bezierCurveTo(-.26, .025, -.12, .19, 0, .09)
   heartShape.bezierCurveTo(.12, .19, .26, .025, 0, -.12)
   const heartModel = new T.Mesh(new T.ShapeGeometry(heartShape),
     new T.MeshBasicMaterial({ color: 0xe78e9f, transparent: true, depthWrite: false }))
-  heartModel.position.set(x, .63, z + .08)
   heartModel.visible = false
   scene.add(heartModel)
 
@@ -68,6 +91,7 @@ export function buildCare(scene: T.Scene) {
     mud.position.set(point.x, .014, point.z)
     mud.rotation.set(-Math.PI / 2, 0, [-.72, .25, .84][index])
     mud.visible = false
+    mud.renderOrder = 4
     mud.receiveShadow = true
     scene.add(mud)
     return mud
@@ -75,7 +99,30 @@ export function buildCare(scene: T.Scene) {
 
   return {
     setDry,
-    setPetted,
+    setPets(pets: Pet[], cuddled: Pet[], latest?: Pet) {
+      for (const pet of animals) {
+        const {id,bed,setPetted}=pet
+        bed.visible = pets.includes(id)
+        pet.loved=cuddled.includes(id)
+        setPetted(pet.loved)
+        if (id === latest) heartModel.position.copy(bed.position)
+      }
+    },
+    // Limit extra frames to an occasional glance, staggered across the pet beds.
+    glance(elapsed:number) {
+      let changing=false
+      animals.forEach((pet,index)=>{
+        if(!pet.bed.visible)return
+        const time=(elapsed+index*.38)%9
+        const active=time<Math.PI*2/2.25
+        if(active || pet.active) {
+          pet.setPetted(pet.loved,active?time:0)
+          changing=true
+        }
+        pet.active=active
+      })
+      return changing
+    },
     setDirt(indices: number[]) {
       prints.forEach((print, i) => { print.visible = indices.includes(i) })
     },
@@ -85,7 +132,7 @@ export function buildCare(scene: T.Scene) {
       heartModel.visible = visible
       if (!visible) return changed
       heartModel.quaternion.copy(camera.quaternion)
-      heartModel.position.y = .66 + progress * .57
+      heartModel.position.y = .77 + progress * .57
       heartModel.scale.setScalar(.68 + Math.sin(Math.PI * progress) * .59)
       heartModel.material.opacity = Math.min(1, (1 - progress) * 3)
       return true

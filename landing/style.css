@@ -165,6 +165,9 @@ h1 em { color: #efd3a8; font-weight: 330; }
 .views button { padding: 9px 0; border-bottom: 2px solid transparent; font-weight: 740; }
 .views button[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
 .gameplay figure { margin: 0; }
+.gallery-note { margin: -6px 0 18px; font-size: 14px; color: #6a5e50; max-width: 80ch; }
+.gameplay #portraits a { background: #f3e4d2; }
+.gameplay #portraits img { max-height: 72vh; object-fit: contain; }
 .gameplay img { display: block; width: 100%; height: auto; }
 .gameplay figure a { display: block; cursor: zoom-in; }
 figcaption {
@@ -226,8 +229,13 @@ summary span { letter-spacing: .07em; }
 details p { margin: -6px 30px 27px 114px; }
 #lookbook { background: var(--olive); color: var(--paper); }
 .studio { grid-template-columns: 1fr 1fr; align-items: center; max-width: 1160px; }
+.studio > div { min-width: 0; }
 .studio .eyebrow, .studio em, .trend strong { color: var(--gold); }
 .studio p { color: #e0d8c6; }
+.mix, .mix label { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mix { margin-top: 20px; font-weight: 740; gap: 18px; }
+.mix input { width: 48px; height: 34px; background: var(--paper); border: 0; cursor: pointer; }
+.mix button { color: var(--gold); text-decoration: underline; text-underline-offset: 4px; }
 fieldset { display: flex; flex-wrap: wrap; gap: 12px; border: 0; padding: 0; margin-top: 23px; }
 legend { font-weight: 760; padding: 0; margin-bottom: 10px; }
 fieldset label {
@@ -265,7 +273,10 @@ fieldset input { opacity: 0; width: 100%; height: 100%; position: absolute; marg
 .trend summary::after { font-size: 21px; }
 .trend summary span { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--gold); margin-left: auto; }
 .pieces label { display: flex; justify-content: space-between; align-items: center; margin-block: 8px; }
-.pieces select { background: var(--olive); border: 1px solid #f1e1c679; border-radius: 3px; font: inherit; color: inherit; padding: 6px; width: 62%; }
+.pieces select, #recipe { background: var(--olive); border: 1px solid #f1e1c679; border-radius: 3px; font: inherit; color: inherit; padding: 6px; width: 62%; }
+#recipe { width: 100%; padding: 10px; margin-top: 16px; }
+#kit, #formula { font-size: 15px; margin-top: 8px; }
+#formula { color: #675947; }
 #match-room { color: var(--gold); text-decoration: underline; text-underline-offset: 4px; margin: 10px 0 20px; }
 .trend p { font-size: 15px; margin-top: 7px; }
 .sample { background: #f7f0e2; text-align: center; padding: 17% 11% 10%; color: var(--ink); }
@@ -273,42 +284,17 @@ dl { margin: 30px 0 0; font-variant-numeric: tabular-nums; }
 dl div { margin: 7px 0; }
 dl div:last-child { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 15px; font-weight: 800; font-size: 20px; }
 .nails {
-  --paint: #c68387;
   display: flex;
   justify-content: space-between;
   align-items: end;
   margin-bottom: 11%;
 }
-.nails i {
-  display: grid;
-  place-items: center;
-  width: 16%;
-  aspect-ratio: .58;
-  position: relative;
-  border-radius: 55% 55% 45% 45% / 58% 58% 29% 29%;
-  background: linear-gradient(105deg, #4c12301c 12%, transparent 32%, #ffffff47 51%, transparent 77%), var(--paint);
-  box-shadow: inset 2px -3px 7px #5919313d, 1px 6px 6px #80322130;
-}
-.nails i:first-child { transform: rotate(-12deg) translateY(8%); aspect-ratio: .72; }
-.nails i:nth-child(2) { transform: rotate(-6deg); }
-.nails i:nth-child(3) { transform: translateY(-10%); }
-.nails i:nth-child(4) { transform: rotate(6deg); }
-.nails i:last-child { transform: rotate(12deg) translateY(9%); width: 13%; }
-.nails i::before {
-  position: absolute;
-  content: '';
-  background: #ffffffa0;
-  width: 10%;
-  height: 29%;
-  left: 17%;
-  top: 16%;
-  transform: rotate(15deg);
-  border-radius: 100%;
-}
-.nails i::after { color: white; font: normal clamp(22px, 2.3vw, 38px)/1 Georgia, serif; }
-[data-accent=Daisy] i::after { content: '✿'; }
-[data-accent=Hearts] i::after { content: '♥'; }
-[data-accent=Glitter] i::after { content: '✦'; text-shadow: 7px -14px 0 #ffe68b, -6px 17px 0 #ffdc99; }
+.nails canvas { width: 16%; height: auto; filter: drop-shadow(1px 6px 4px #80322130); }
+.nails canvas:first-child { transform: rotate(-12deg) translateY(8%); aspect-ratio: .72; }
+.nails canvas:nth-child(2) { transform: rotate(-6deg); }
+.nails canvas:nth-child(3) { transform: translateY(-10%); }
+.nails canvas:nth-child(4) { transform: rotate(6deg); }
+.nails canvas:last-child { transform: rotate(12deg) translateY(9%); width: 13%; }
 output { font-size: clamp(22px, 2vw, 32px); font-style: italic; }
 
 .news { padding-block: 92px; max-width: 1160px; }

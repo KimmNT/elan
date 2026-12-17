@@ -110,7 +110,16 @@ const accents:Record<string,Move[]> = {
   'Paw prints':['cure','pad','toes','gloss'], Glitter:['glitter','gloss'],
   Daisies:['daisy','gloss'], Hearts:['heart','gloss'], Raindrops:['rain','gloss']
 }
+export function recolor(original: Design, color: string): Design {
+  if (color === original.color) return original
+  const shade = supplies.find(s => s.color === color)?.name ?? color.toUpperCase()
+  const name = original.id.startsWith('polish-')
+    ? shade + (original.accent === 'Plain' ? '' : ' · ' + original.accent)
+    : original.name + ' · ' + shade
+  return { ...original, id: original.id.split('@')[0] + '@' + color.slice(1), color, shade, name }
+}
+
 export function stepsFor(design:Design):Move[] {
-  return recipes.find(r=>'recipe-'+r.id===design.id)?.steps ?? accents[design.accent] ?? []
+  return recipes.find(r=>'recipe-'+r.id===design.id.split('@')[0])?.steps ?? accents[design.accent] ?? []
 }
 export const formula = (d:Design) => [d.shade,...stepsFor(d).map(move=>moves[move][0])].join(' → ')

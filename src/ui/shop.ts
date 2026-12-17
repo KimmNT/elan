@@ -1,22 +1,24 @@
 import { asDesign, formula, hasRecipe, recipes, stock, stocked, supplies, stepsFor, type Move } from '../content/recipes.ts'
+import { pets, petIds, styles as plantStyles, type PlantStyle, type Pet } from '../content/home.ts'
 import { shop } from '../game/salon.ts'
 import { recommendations } from '../content/salon.ts'
 import type { Design, SalonGame, State } from '../game/api.ts'
 import { shopImage } from '../world/index.ts'
+import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 
-type Tab='Polish colors'|'Nail art'|'Equipment'|'Décor'|'Storage'|'Recipes'
+type Tab='Polish colors'|'Nail art'|'Equipment'|'Décor'|'Plants'|'Pets'|'Storage'|'Recipes'
 type ReturnFn=()=>void
 type PracticeFn=(design:Design,back:ReturnFn)=>void
 const dialog=document.querySelector('dialog')!
-const tabs:Tab[]=['Polish colors','Nail art','Equipment','Décor','Storage','Recipes']
+const tabs:Tab[]=['Polish colors','Nail art','Equipment','Décor','Plants','Pets','Storage','Recipes']
 const spots:State['decorSpot'][]=['counter','shelf','desk']
 const sample=recommendations(['Cats'],'Christmas')[2]
 const styles=[sample,...recipes.map(asDesign)]
 const samples:Record<string,Move>={
   white:'french', spark:'glitter',petals:'bath',silver:'chrome',glaze:'pearl',bloom:'float',
   clay:'clay',gem:'gem',bow:'bow',star:'star',matte:'matte',glass:'gloss',
-  dot:'dot',light:'gloss',liner:'swirl',sponge:'fade',buff:'soap',magnet:'stripe',pick:'gem'
+  dot:'dot',light:'cure',liner:'swirl',sponge:'fade',buff:'soap',magnet:'stripe',pick:'gem'
 }
 const recipeOf=(d:Design)=>recipes.find(r=>'recipe-'+r.id===d.id)
 const preview=(d:Design)=>'<canvas width="192" height="336" data-sample="'+d.id+'" aria-label="'+d.name+' sample"></canvas>'
@@ -48,8 +50,26 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     return '<article class="product">'+(image?'<img alt="'+title+'" src="'+image+'">':'')+
       '<div><b>'+title+'</b><small>'+description+'</small>'+controls+'</div></article>'
   }
+  function family() {
+    const names = s.petNames
+    return '<p class="rack-note">Give each pet a name and a place in your salon. Walk up to a pet for a daily heart.</p>' +
+      '<div class="products family">' + petIds.map(id => product(id, pets[id].kind,
+        names[id] ? (s.cuddled.includes(id) ? 'Happy today ♥' : 'At home in the salon') : 'Looking for a home',
+        names[id] ? '<form data-pet="'+id+'"><input aria-label="'+pets[id].kind+' name" maxlength="18" required><button>Save name</button></form>' :
+          '<button class="primary" data-adopt="'+id+'">Adopt for free</button>')).join('') + '</div>'
+  }
+  function plants() {
+    return '<p class="rack-note">One purchase changes every plant, including desk and shelf pots. Switch owned styles for free. Seasonal flowers keep their blooms.</p>' +
+      '<div class="products">' + (Object.keys(plantStyles) as PlantStyle[]).map(id => {
+        const item = shop.find(i => i.id === id)
+        const action = id === s.plants ? '<small class="equipped">In use</small>'
+          : !item || s.owned.includes(item.id) ? '<button data-plant="'+id+'">Use everywhere</button>'
+          : '<button class="primary" data-buy="'+id+'" '+(s.cash < item.price ? 'disabled' : '')+'>Buy · '+item.price+' coins</button>'
+        return product('plant-'+id, plantStyles[id], item?.description ?? 'The original mix of leafy green plants.',action)
+      }).join('') + '</div>'
+  }
   function salon(){
-    const cards=shop.filter(item=>(item.id==='decor'||item.id==='lamp')===(tab==='Décor')).map(item=>{
+    const cards=shop.filter(item=>!Object.hasOwn(plantStyles,item.id) && (item.id==='decor'||item.id==='lamp')===(tab==='Décor')).map(item=>{
       const id=item.id
       const equipped=id==='lamp'?s.lampOn:s.decorOn
       const owned=s.owned.includes(id)
@@ -72,7 +92,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       '<div class="switcher">'+values.map(v=>'<button data-'+key+'="'+v+'" aria-pressed="'+(active===v)+'">'+v+'</button>').join('')+'</div>'
     const position=s.decorOn?
       '<div class="placement"><div>Placement'+switcher('spot',spots,s.decorSpot)+'</div><div>Display'+switcher('season',['Everyday',s.season],s.display??'Everyday')+'</div></div>':''
-    return '<p class="rack-note">Trending · '+s.trend+' &nbsp; / &nbsp; '+(s.trend==='Opening Day' && !s.lampOn && !s.decorOn?'20% room bonus active':'No room bonus')+' &nbsp; / &nbsp; Tomorrow · '+s.forecast+' guests</p>'+
+    return '<p class="rack-note">Trending · '+s.trend+' &nbsp; / &nbsp; '+(s.trend==='Opening Day' && !s.lampOn && !s.decorOn?'20% room bonus active':'No room bonus')+'</p>'+
       '<div class="current"><img src="'+shopImage(s.lampOn?'lamp':'sage')+'" alt=""><div><small>In the salon</small>'+
       (s.lampOn?'Brass':'Sage')+' lamp · '+(s.decorOn?(s.display??'Everyday')+' on the '+s.decorSpot:'Original furnishings')+'</div></div>'+
       position+'<div class="products">'+cards.join('')+'</div>'
@@ -87,7 +107,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     return '<p class="rack-note">Buy once and reuse on any set. Basic walk-in shades and event materials come with the salon.</p>'+
       '<div class="stock">'+list.map(item=>{
         const held=stocked(item.id,s.supplies)
-        const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="Example effect"></canvas>'
+        const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':item.kind==='Tools'?toolPicture(samples[item.id]).outerHTML:'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="Example effect"></canvas>'
         return '<article>'+icon+'<div><small>'+item.kind+'</small><b>'+item.name+'</b></div>'+
           (held?'<span class="equipped">'+(item.price?'Owned':'Starter')+'</span>':
             '<button data-supply="'+item.id+'" aria-label="Buy '+item.name+' for '+item.price+' coins" '+(s.cash<item.price?'disabled':'')+'>'+item.price+' coins</button>')+'</article>'
@@ -107,11 +127,11 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
   }
   function render(){
     const filters=tab==='Storage'?['All','Polish','Art','Tools']:tab==='Recipes'?['All','Ready',...new Set(recipes.map(r=>r.group))]:[]
-    dialog.classList.add('catalog')
-    dialog.innerHTML='<div class="shop-top"><div><span class="label">élan · Level '+s.level+'</span><h1 id="title">Salon computer</h1></div><b id="wallet">'+s.cash+' coins</b><button id="shopBack">Back</button></div>'+
-      '<div class="shop-tabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('')+
+    dialog.className='catalog'
+    dialog.innerHTML='<div class="shop-top"><div><span class="label">élan · Level '+s.level+'</span><h1 id="title">Salon computer</h1></div><b id="wallet">'+s.cash+' coins</b><button id="shopBack">'+iconLabel('Back')+'</button></div>'+
+      '<div class="shop-tabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+iconLabel(t)+'</button>').join('')+
       (filters.length?'<select id="filter" aria-label="Filter '+tab+'">'+filters.map(v=>'<option '+(category===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':'')+'</div>'+
-      '<div class="shelf" tabindex="0">'+(tab==='Décor'?salon():tab==='Recipes'?book():storage()+(tab==='Equipment'?salon():''))+'</div>'+
+      '<div class="shelf" tabindex="0">'+(tab==='Pets'?family():tab==='Plants'?plants():tab==='Décor'?salon():tab==='Recipes'?book():storage()+(tab==='Equipment'?salon():''))+'</div>'+
       '<div id="moreItems" hidden>Scroll for more ↓</div>'
     if(!dialog.open)dialog.showModal()
     shelf().scrollTop=scroll
@@ -121,6 +141,25 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     cue()
     drawSamples()
     on('#shopBack',back)
+    on('[data-adopt]',b=>{game.adopt(b.dataset.adopt as Pet);redraw()})
+    on('[data-plant]',b=>{game.setPlants(b.dataset.plant as PlantStyle);redraw()})
+    for (const form of dialog.querySelectorAll<HTMLFormElement>('form[data-pet]')) {
+      const pet = form.dataset.pet as Pet
+      const input = form.querySelector('input')!
+      input.value = s.petNames[pet]!
+      const button = form.querySelector('button')!
+      input.oninput = () => { input.setCustomValidity(''); button.textContent='Save name' }
+      form.onsubmit = e => {
+        e.preventDefault()
+        if (game.namePet(pet,input.value)) {
+          input.value = s.petNames[pet]!
+          button.textContent='Saved ✓'
+        } else {
+          input.setCustomValidity('Choose a name without angle brackets or blank spaces alone.')
+          input.reportValidity()
+        }
+      }
+    }
     on('[data-tab]',b=>{tab=b.dataset.tab as Tab;category='All';scroll=0;render()})
     const filter=dialog.querySelector<HTMLSelectElement>('#filter')
     if(filter)filter.onchange=()=>{category=filter.value;scroll=0;render()}

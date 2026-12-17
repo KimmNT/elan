@@ -116,7 +116,9 @@ export function renderArt(c:C,marks:Mark[],base:string) {
         const angle=Math.atan2(last.y-first.y,last.x-first.x)
         const dx=Math.sin(angle)*49,dy=-Math.cos(angle)*49
         const g=c.createLinearGradient(60-dx,105-dy,60+dx,105+dy)
-        ;['#132728','#346954','#c7ffd8','#518771','#0a312f'].forEach((v,i)=>g.addColorStop(i/4,v))
+        const stripe = base === '#28574f' ? ['#132728','#346954','#c7ffd8','#518771','#0a312f']
+          : ['#0c021880',base,'#fffcef',base,'#0c021880']
+        stripe.forEach((v,i)=>g.addColorStop(i/4,v))
         c.fillStyle=g;c.fillRect(0,0,120,210)
         break
       }

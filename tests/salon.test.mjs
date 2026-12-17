@@ -394,11 +394,11 @@ test('care pauses while painting, noon is persisted once, and cleaning at close 
   assert.ok(watered.care('cat'))
   assert.equal(watered.care('cat'), false)
   const closed = open(store)
-  assert.equal(closed.state.petted, true)
+  assert.equal(closed.state.cuddled.includes('cat'), true)
   assert.ok(closed.nextDay())
   assert.equal(closed.state.expected, 6)
   assert.deepEqual(closed.state.dirt, [1])
-  assert.equal(closed.state.petted, false)
+  assert.equal(closed.state.cuddled.includes('cat'), false)
   assert.ok(closed.care('cat'))
   assert.equal(closed.state.cleanliness, 85)
 })
@@ -410,7 +410,7 @@ test('version 2 renames guests, pending bills, receipts and histories without lo
   game.greet(2)
   game.start(2)
   game.finish(2, 95)
-  const { dry, petted, dirt, cleanliness, ...state } = structuredClone(game.state)
+  const { dry, petNames, cuddled, dirt, cleanliness, ...state } = structuredClone(game.state)
   state.guests[0].name = state.guests[0].bill.name = 'Mai'
   const old = ['Linh', 'Mai', 'An', 'Lan', 'Vy', 'Thảo', 'Hà', 'Chi', 'Ngọc']
   const names = ['Lily', 'Mia', 'Annie', 'Lucy', 'Violet', 'Grace', 'Hannah', 'Chloe', 'Nora']
@@ -425,7 +425,7 @@ test('version 2 renames guests, pending bills, receipts and histories without lo
   assert.equal(s.receipts[0].name, 'Lily')
   assert.deepEqual(Object.keys(s.history), names)
   for (const name of names) assert.equal(s.history[name][0].name, name)
-  assert.equal(s.petted, false)
+  assert.equal(s.cuddled.includes('cat'), false)
   assert.equal(s.dry, false)
   assert.equal(migrated.checkout(2).name, 'Mia')
   assert.deepEqual(open(store).state, s)
@@ -523,15 +523,15 @@ test('version 3 owned furniture starts equipped, preserving everyday display, ca
   game.start(11, 1)
   const bill = game.finish(11, 100)
   const { lampOn, decorOn, decorSpot, supplies, ...state } = game.state
-  const store = localStore(JSON.stringify({version: 3, state}))
+  const store = localStore(JSON.stringify({version: 3, state: {...state, petted:true}}))
   const migrated = open(store)
   assert.equal(migrated.state.lampOn, true)
   assert.equal(migrated.state.decorOn, true)
   assert.equal(migrated.state.display, null)
   assert.deepEqual(migrated.state.supplies, [])
-  assert.equal(migrated.state.petted, true)
+  assert.equal(migrated.state.cuddled.includes('cat'), true)
   assert.deepEqual(migrated.checkout(11), bill)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 4)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 5)
   assert.deepEqual(open(store).state, migrated.state)
 })
 
@@ -625,4 +625,115 @@ test('after the tutorial only fully stocked paid styles appear automatically, al
       assert.equal(game.checkout(21).design.id, 'recipe-cat')
     }
   }
+})
+
+test('a version 4 salon can name its cat and welcome other pets without losing a bill', () => {
+  const old = open()
+  old.care('cat')
+  old.greet(1)
+  old.start(1)
+  const bill = old.finish(1, 92)
+  const {petNames, cuddled, ...state} = old.state
+  const store = localStore(JSON.stringify({version:4,state:{...state,petted:true}}))
+  const game = open(store)
+  assert.equal(game.care('cat'), false)
+  assert.equal(game.care('dog'), false)
+  assert.equal(game.namePet('cat', '  '), false)
+  assert.equal(game.namePet('cat', '<script>'), false)
+  assert.ok(game.namePet('cat', '  Marmalade '))
+  for (const pet of ['dog', 'kitten', 'rabbit']) {
+    assert.ok(game.adopt(pet))
+    assert.equal(game.adopt(pet), false)
+    assert.ok(game.care(pet))
+    assert.equal(game.care(pet), false)
+  }
+  assert.ok(game.namePet('dog','Mocha'))
+  const again = open(store)
+  assert.equal(again.state.petNames.cat, 'Marmalade')
+  assert.equal(again.state.petNames.dog, 'Mocha')
+  assert.equal(again.care('dog'), false)
+  assert.deepEqual(again.checkout(1), bill)
+  again.closeEarly()
+  again.nextDay()
+  assert.ok(again.care('dog'))
+  assert.ok(again.care('cat'))
+})
+
+test('one plant purchase changes every pot while each pot has its own watering', () => {
+  const store = localStore()
+  const game = open(store)
+  assert.equal(game.setPlants('blush'), false)
+  assert.ok(game.buy('blush'))
+  assert.equal(game.state.plants, 'blush')
+  assert.equal(game.state.cash, 18)
+  assert.equal(game.buy('blush'), false)
+  assert.ok(game.setPlants('sage'))
+  game.greet(1)
+  game.tick(45)
+  assert.ok(game.care('window'))
+  assert.equal(game.care('window'), false)
+  assert.equal(game.state.dry, true)
+  for (const id of ['plant', 'benchPot', 'tillPot', 'deskPot', 'shelfPot', 'cabinetPot', 'counterPot']) {
+    assert.ok(game.care(id),id)
+  }
+  assert.equal(game.care('secondPot'), false)
+  assert.equal(game.care('arrangement'), false)
+  assert.ok(game.setPlants('blush'))
+  const resumed = open(store)
+  assert.equal(resumed.state.cash, 18)
+  assert.equal(resumed.state.plants, 'blush')
+  assert.equal(resumed.care('window'), false)
+  assert.equal(resumed.state.cleanliness, 100)
+})
+
+test('changing polish preserves the request and recipe but saves the actual shade through checkout', () => {
+  const store = localStore()
+  const game = open(store)
+  game.greet(1)
+  game.chooseStyle(1, 'minimal')
+  game.start(1)
+  assert.equal(game.setShade(1, 'invalid'), false)
+  assert.ok(game.setShade(1, '#28574f'))
+  const again = open(store)
+  const lily = again.state.guests[0]
+  assert.equal(lily.offers[0].design.shade, 'Bare pink')
+  assert.equal(lily.order.design.shade, 'Magnetic jade')
+  const bill = again.finish(1, 100)
+  assert.equal(bill.fit, 0)
+  assert.equal(bill.total, 24)
+  assert.ok(again.saveDesign(1))
+  assert.equal(again.setShade(1,'#ee1122'), false)
+  assert.deepEqual(open(store).state.lookbook[0], bill.design)
+  again.checkout(1)
+  again.tick(30)
+  again.greet(2)
+  again.start(2)
+  assert.ok(again.setShade(2, '#0f0f0f'))
+  assert.ok(again.setShade(2, '#ffab78'))
+  assert.equal(again.finish(2,100).fit, 100)
+})
+
+test('returning guests keep distinct interests and get their own matching recommendations', () => {
+  const game = open()
+  const favorites = new Map()
+  const suggestions = new Set()
+  for (let day = 1; day <= 4; day++) {
+    const { expected, duration } = game.state
+    for (let i=0; i<expected; i++) {
+      if (i) game.tick(duration / expected + .001)
+      const guest = game.state.guests[0]
+      if (favorites.has(guest.name)) assert.deepEqual(guest.favorites, favorites.get(guest.name))
+      favorites.set(guest.name,guest.favorites)
+      const result = visit(game)
+      if (result.kind === 'Favorite') {
+        assert.equal(result.fit,100)
+        suggestions.add(result.design.name)
+      }
+    }
+    tidy(game)
+    game.closeEarly()
+    game.nextDay()
+  }
+  assert.equal(new Set([...favorites.values()].flat()).size >= 14, true)
+  assert.ok(suggestions.size >= 5)
 })

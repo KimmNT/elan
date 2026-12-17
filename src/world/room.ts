@@ -1,3 +1,5 @@
+import { floorFinish, wallpaper, rugs, walnut } from './textiles.ts'
+import { contact, taskLight } from './lighting.ts'
 import * as T from 'three'
 import { bench, box, builtIns, canvasMaterial, counter, flowers, group, manicure, plant, wood } from './props.ts'
 import { buildCare } from './care.ts'
@@ -12,44 +14,48 @@ export const door = { x: -4.04, z: 1.27 }
 export const benchX = 4.01
 export const benchZ = 1.82
 
-function floorFinish() {
-  return canvasMaterial(1024, 768, ctx => {
-    let seed = 17481
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-      return seed / 4294967296
-    }
-    ctx.fillStyle = '#9d9181'
-    ctx.fillRect(0, 0, 1024, 768)
-    for (let j = 0; j < 12; j++) for (let i = 0; i < 16; i++) {
-      const tone = Math.floor(random() * 25)
-      ctx.fillStyle = `rgb(${180 + tone} ${163 + tone} ${145 + tone})`
-      ctx.fillRect(i * 64 + 1, j * 64 + 1, 62, 62)
-    }
-    for (let i = 0; i < 22000; i++) {
-      ctx.fillStyle = i % 3 ? 'rgba(92,65,38,.13)' : 'rgba(255,249,233,.32)'
-      const size = random() * 2.5
-      ctx.fillRect(random() * 1024, random() * 768, size, size)
-    }
-  })
-}
 export function buildRoom(scene: T.Scene) {
-  box(scene, 0, -.21, 0, width + .12, .42, depth + .12, 0x8d7b68, .07)
+  const timber=walnut()
+  box(scene,0,-.23,0,width+.16,.4,depth+.16,0x583d31,.09)
+  box(scene,0,-.3,0,width+.2,.045,depth+.2,0xc1995a)
+  box(scene,0,-.07,0,width+.2,.135,depth+.2,timber,.04)
+  rugs(scene)
+  contact(scene,3.52,-1.53,2.9,1.69)
+  contact(scene,4.14,1.63,1.24,4.2)
+  contact(scene,-4.12,-2.72,1.34,1.42)
+  contact(scene,3.72,-3.28,2,1.3)
+  for(const [x,z] of [[-4.37,2.93],[4.24,2.91],[4.12,-.34]])contact(scene,x,z,.78,.82)
   const surface = new T.Mesh(new T.PlaneGeometry(width, depth), floorFinish())
   surface.rotation.x = -Math.PI / 2
   surface.position.y = .005
   surface.receiveShadow = true
   scene.add(surface)
 
-  const wall = 0xa9a58b, trim = 0xc9ba9f, frame = 0x62594c
-  box(scene, 0, 1.43, -3.65, 9.72, 2.86, .18, wall)
-  box(scene, 0, .11, -3.54, 9.62, .22, .065, trim)
-  box(scene, 0, 2.87, -3.64, 9.73, .11, .21, trim)
-  box(scene, -4.81, 2.84, 0, .19, .13, 7.35, trim)
-  box(scene, -4.8, .25, -1.68, .17, .5, 3.75, wall)
-  box(scene, -4.8, .25, 2.87, .17, .5, 1.52, wall)
+  const wall=0x566753, trim=0xd0b78d, frame=0x65503c
+  box(scene,0,1.43,-3.65,9.72,2.86,.18,wall)
+  box(scene,0,1.43,-3.555,9.64,2.83,.015,wallpaper(),.001)
+  box(scene,0,.48,-3.53,9.65,.96,.06,wall)
+  for(let i=-6;i<=6;i++) box(scene,i*.744,.48,-3.482,.68,.78,.05,0x64745c)
+  for (const y of [.09,.92,2.78]) {
+    box(scene,0,y,-3.47,9.7,.105,.145,timber)
+    box(scene,0,y+.042,-3.394,9.7,.026,.025,trim)
+  }
+  for(const x of [-4.77,4.77]) box(scene,x,1.43,-3.56,.16,2.85,.24,frame)
+  box(scene,0,2.87,-3.62,9.87,.13,.29,frame)
+  box(scene,-4.8,2.86,0,.26,.16,7.43,frame)
+  for(const [z,d] of [[-1.59,4.1],[2.87,1.52]]) {
+    box(scene,-4.8,.25,z,.17,.5,d,wall)
+    box(scene,-4.74,.51,z,.29,.1,d,timber)
+    box(scene,-4.74,2.65,z,.18,.24,d,0xd8c396)
+  }
+  // Linen valance gathered against the end of the window.
+  for (let i=0;i<7;i++) {
+    const z=-3.36+i*.098
+    const pleat=box(scene,-4.66+(i%2)*.046,1.66,z, .09,2.16,.15,i%2?0xc2a883:0xe1c89f,.044)
+    pleat.rotation.x=i*.024
+  }
   const glass = new T.MeshStandardMaterial({
-    color: 0xd0e5d8, transparent: true, opacity: .21, roughness: .37, depthWrite: false
+    color: 0xb2d2ce, transparent: true, opacity: .32, roughness: .37, depthWrite: false
   })
   for (const z of [-3.62, -2.15, -.69, .43, 2.09, 3.63]) box(scene, -4.8, 1.42, z, .105, 2.76, .085, frame)
   box(scene, -4.8, 1.64, -1.60, .036, 2.30, 4.02, glass).castShadow = false
@@ -59,25 +65,32 @@ export function buildRoom(scene: T.Scene) {
   for (const z of [.5, 2.08]) box(scene, -4.71, 1.18, z, .076, 2.31, .05, frame)
   box(scene, -4.71, .055, 1.29, .08, .06, 1.60, frame)
   box(scene, -4.63, 1.12, .69, .065, .32, .065, 0xbb9b68)
-  box(scene, -4.11, .024, 1.26, 1.17, .035, 1.53, 0x848571, .018)
-  for (let i = 0; i < 10; i++) box(scene, -4.11, .044, .67 + i * .13, .98, .009, .015, 0x93947f, .003)
+  box(scene,-4.11,.024,1.26,1.17,.035,1.53,0x584531,.018)
 
-  plant(scene, -4.37, 0, 2.93, .88)
-  plant(scene, 4.24, 0, 2.91, 1.04, 0xc0a27d)
-  plant(scene, 4.12, 0, -.34, .65, 0xb3886f)
-  builtIns(scene)
+
+  const { shelfPot, cabinetPot, towels } = builtIns(scene)
+  const plants = [
+    plant(scene, -4.37, 0, 2.93, .88),
+    plant(scene, 4.24, 0, 2.91, 1.04, 0xc0a27d),
+    plant(scene, 4.12, 0, -.34, .65, 0xb3886f),
+    shelfPot, cabinetPot
+  ]
   const firstDesk = manicure(scene, deskX[0], deskZ)
   const secondDesk = manicure(scene, deskX[1], deskZ)
+  for(const desk of [firstDesk,secondDesk]) {
+    contact(desk.table,0,0,3.25,1.63)
+    contact(desk.table,0,-.81,1.22,1.28)
+  }
   bench(scene, 4.16, benchZ)
-  counter(scene, till.x, till.z)
+  plants.push(firstDesk.setPlant, secondDesk.setPlant, counter(scene, till.x, till.z))
   const care = buildCare(scene)
   const decoration = group(scene, 0, 0, 0)
   const everyday = group(decoration, 0, 0, 0)
-  plant(everyday, 0, 0, 0, .59, 0xe1c5a3)
+  plants.push(plant(everyday, 0, 0, 0, .59, 0xe1c5a3))
   const seasonal = flowers(decoration, 0, 0, 0)
   const spots = {
     counter: { x: till.x + .54, y: 1.016, z: till.z + .25, scale: .82 },
-    shelf: { x: .12, y: 2.085, z: -3.40, scale: .76 },
+    shelf: { x: -.265, y: 2.085, z: -3.34, scale: .59 },
     desk: { x: deskX[0] - .78, y: .886, z: deskZ - .15, scale: .66 }
   }
   function setDecor(visible: boolean, spot: WorldState['decorSpot'], display: WorldState['display']) {
@@ -87,6 +100,7 @@ export function buildRoom(scene: T.Scene) {
     decoration.position.set(x, y, z)
     decoration.scale.setScalar(scale)
     firstDesk.planter.visible = !visible || placement !== 'desk'
+    towels.visible = !visible || placement !== 'shelf'
     everyday.visible = display === null
     seasonal.model.visible = display !== null
     if (display !== null) seasonal.tint(display ?? 'Rainy season')
@@ -112,5 +126,31 @@ export function buildRoom(scene: T.Scene) {
   box(scene, -3.76, 1.92, -3.53, .61, .82, .066, wood)
   box(scene, -3.76, 1.92, -3.49, .53, .73, .02, frames, .004)
 
-  return { secondDesk: secondDesk.table, setDecor, care, lamps: [firstDesk.setLamp, secondDesk.setLamp] }
+  const lights=[taskLight(firstDesk.table),taskLight(secondDesk.table)]
+  const clock = group(scene,3.75,2.1,-3.43)
+  const dial=canvasMaterial(256,256,c=>{
+    c.fillStyle='#f8e7bf'
+    c.fillRect(0,0,256,256)
+    c.translate(128,128)
+    c.fillStyle='#584434'
+    for(let i=0;i<12;i++) {c.fillRect(-4,-116,8,i%3?11:20);c.rotate(Math.PI/6)}
+  })
+  for(const [r,z,material] of [[.36,0,0x765038],[.335,.03,0xd6ad6d],[.309,.054,dial]] as const) {
+    const disc=new T.Mesh(new T.CircleGeometry(r,48),typeof material==='number'?new T.MeshStandardMaterial({color:material}):material)
+    disc.position.z=z
+    clock.add(disc)
+  }
+  const hour=group(clock,0,0,.075),minute=group(clock,0,0,.083)
+  box(hour,0,.076,0,.032,.18,.02,frame)
+  box(minute,0,.115,0,.021,.26,.02,frame)
+  function setClock(progress:number){
+    const time=9+8*progress
+    hour.rotation.z=-time*Math.PI/6
+    minute.rotation.z=-time*Math.PI*2
+  }
+  function setPlants(style: WorldState['plants'], dry: boolean) {
+    care.setDry(dry, style)
+    for (const apply of plants) apply(false, style)
+  }
+  return { lights, setClock, setPlants, secondDesk: secondDesk.table, setDecor, care, lamps: [firstDesk.setLamp, secondDesk.setLamp] }
 }

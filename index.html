@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>élan · A nail salon management game</title>
-  <meta name="description" content="Explore élan, a nail salon management game set in Vietnam. Preview the 3D salon, recommend a set to Lily and see how her review changes tomorrow’s bookings.">
+  <meta name="description" content="Run a nail salon in Vietnam in élan. Preview 28 specialty manicures, practice magnetic cat-eye polish and help Lily choose her next set. Play on desktop.">
   <meta name="theme-color" content="#29271f">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23b49067'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4ead6'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./landing/style.css">
@@ -47,14 +47,14 @@
       <div class="wrap intro">
         <a class="status eyebrow" href="#updates">First playable · Desktop</a>
         <h1 id="headline">A salon of<br><em>your own.</em></h1>
-        <p>Open a nail salon in Vietnam. Start with one desk, learn your guests' tastes, and build a team you trust.</p>
+        <p>Open a nail salon in Vietnam. Start with one desk, learn your guests’ tastes and turn a favorite shade into a signature set.</p>
         <a class="cta" href="./game.html">Play élan
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </a>
       </div>
       <div class="gallery" role="group" aria-label="Preview salon styles">
         <div>
-          <span class="eyebrow" id="style-label">Salon style</span>
+          <span class="eyebrow" id="style-label">Room concept</span>
           <span id="style-name" aria-live="polite">Opening Day</span>
         </div>
         <button type="button" aria-label="Previous salon style">
@@ -67,30 +67,87 @@
     </section>
 
     <section class="wrap gameplay" id="game" aria-labelledby="play-title">
-      <div class="eyebrow">First playable · Keyboard and mouse</div>
+      <div class="eyebrow">Desktop · WebGL 2 · Keyboard and mouse</div>
       <h2 id="play-title">A day at <em>élan</em></h2>
-      <div class="views" role="group" aria-label="Gameplay screenshots">
-        <button type="button" aria-pressed="true" aria-controls="floor">Salon floor</button>
-        <button type="button" aria-pressed="false" aria-controls="bench">Manicure close-up</button>
+      <div class="views" role="group" aria-label="Salon artwork and gameplay screenshots">
+        <button type="button" aria-pressed="true" aria-controls="floor">Morning</button>
         <button type="button" aria-pressed="false" aria-controls="evening">After hours</button>
+        <button type="button" aria-pressed="false" aria-controls="portraits">Guests</button>
+        <button type="button" aria-pressed="false" aria-controls="stations">Two desks</button>
+        <button type="button" aria-pressed="false" aria-controls="computer">Computer</button>
+        <button type="button" aria-pressed="false" aria-controls="bench">Manicure</button>
+        <button type="button" aria-pressed="false" aria-controls="magnet">Cat-eye</button>
+        <button type="button" aria-pressed="false" aria-controls="paws">Snow Paws</button>
+        <button type="button" aria-pressed="false" aria-controls="decor">Décor</button>
+        <button type="button" aria-pressed="false" aria-controls="pets">Pets</button>
+        <button type="button" aria-pressed="false" aria-controls="plants">Plants</button>
       </div>
+      <p class="gallery-note">The first four views are renders of the current models. The remaining screenshots show the December 16 playtest, before the menu and lighting changes.</p>
       <figure id="floor">
-        <a href="./landing/images/opening-floor.webp" aria-label="Open full-size salon screenshot">
-          <img src="./landing/images/opening-floor.webp" width="1280" height="720" alt="Lily waits just inside the salon. The manicure station is ahead and the register is on the right.">
+        <a aria-label="Open full-size morning render">
+          <img src="./landing/images/salon-morning.webp" width="1280" height="720" alt="Lily waits just inside the salon. The manicure station is ahead and the register is on the right.">
         </a>
         <figcaption><strong>Welcome Lily</strong><span>Walk over with <kbd>WASD</kbd> and click to greet her. She’ll take an open seat. Walk to her desk and click again to hear what she’d like.</span></figcaption>
       </figure>
+      <figure id="portraits" hidden>
+        <a aria-label="Open the full guest lineup">
+          <img src="./landing/images/salon-guests.webp" width="660" height="940" alt="Nine salon guests with different hairstyles and outfits, from Lily in a rose blouse to Nora in round glasses.">
+        </a>
+        <figcaption><strong>Familiar faces</strong>Meet Lily, Mia, Annie, Lucy, Violet, Grace, Hannah, Chloe and Nora. Watch for each guest’s portrait and favorite things during a consultation.</figcaption>
+      </figure>
+      <figure id="stations" hidden>
+        <a aria-label="Open full-size two-desk render">
+          <img src="./landing/images/salon-stations.webp" width="1280" height="720" alt="Lily and Mia at separate desks under brass lamps, with a seasonal bouquet on the shelf and silver-blue plants around the room.">
+        </a>
+        <figcaption><strong>Room for two</strong>At level five, add a second station. Your technician can take a familiar order while you paint at the other desk.</figcaption>
+      </figure>
+      <figure id="computer" hidden>
+        <a aria-label="Open full-size salon computer screenshot">
+          <img src="./landing/images/computer.webp" width="1280" height="720" alt="The salon computer lists starter shades and prices for new polish, including Magnetic jade at 14 coins.">
+        </a>
+        <figcaption><strong>Stock your shelves</strong>Click Computer beside the register. Open Recipes to practice for free or see which supplies you need. Buy each polish, tool or charm once. Check Storage to see what you own.</figcaption>
+      </figure>
       <figure id="bench" hidden>
-        <a href="./landing/images/polish-play.webp" aria-label="Open full-size manicure screenshot">
+        <a aria-label="Open full-size manicure screenshot">
           <img src="./landing/images/polish-play.webp" width="1280" height="720" alt="Two rose pink nails finished, with three nails left to paint for Lily.">
         </a>
-        <figcaption><strong>Paint her set</strong>Drag from base to tip on all five nails. Undo a stroke or clean one nail, then finish the set and meet Lily at the register. Drawing and magnetic polish are planned for later.</figcaption>
+        <figcaption><strong>Paint her set</strong>Choose a swatch or mix any color for the whole set. Match Lily’s rose pink for the best tip. Drag from base to tip on all five nails, save the result and meet her at the register.</figcaption>
+      </figure>
+      <figure id="magnet" hidden>
+        <a aria-label="Open full-size cat-eye screenshot">
+          <img src="./landing/images/cat-eye.webp" width="1280" height="720" alt="A diagonal band of light shines across five jade practice nails and the enlarged detail view.">
+        </a>
+        <figcaption><strong>Catch the light</strong>Paint five nails with Magnetic jade and choose Add details. Drag the Magnet diagonally across the wet polish on the enlarged nail. Set it with the Lamp, then brush on Glass top.</figcaption>
+      </figure>
+      <figure id="paws" hidden>
+        <a aria-label="Open full-size Snow Paws screenshot">
+          <img src="./landing/images/snow-paws.webp" width="1280" height="720" alt="The Snow Paws lesson shows where to dot the last toe above a white paw pad on Silver blue polish.">
+        </a>
+        <figcaption><strong>One toe at a time</strong>Try the Snow Paws lesson with your starter kit. Set Silver blue under the Lamp. Use the Large dotter for the pad and the Small dotter for three toes. Seal with Glass top for two matching accents.</figcaption>
+      </figure>
+      <figure id="decor" hidden>
+        <a aria-label="Open full-size décor screenshot">
+          <img src="./landing/images/shop-decor.webp" width="1280" height="720" alt="The Décor tab previews a brass lamp and a seasonal display that unlock at level two.">
+        </a>
+        <figcaption><strong>Dress up the room</strong>At level 2, buy a seasonal display for 30 coins or a brass lamp for 45. Move the display between the shelf, desk and counter. Switch back to your original furnishings for free.</figcaption>
+      </figure>
+      <figure id="pets" hidden>
+        <a aria-label="Open full-size pet portraits">
+          <img src="./landing/images/pets.webp" width="1280" height="720" alt="The ginger cat, tuxedo kitten, puppy and rabbit on their cushions in the Pets tab.">
+        </a>
+        <figcaption><strong>Meet the family</strong>Open Pets from the menu to name your ginger cat. Adopt a kitten, a puppy and a rabbit for free. Walk over to each for a little heart every day.</figcaption>
+      </figure>
+      <figure id="plants" hidden>
+        <a aria-label="Open full-size plant styles">
+          <img src="./landing/images/plants.webp" width="1280" height="720" alt="Garden green, Blush leaves and Silver blue pots in the Plants tab.">
+        </a>
+        <figcaption><strong>Pick your leaves</strong>Choose one style for all the plants in your salon. Switch between styles you own for free. Walk up to any pot to water it.</figcaption>
       </figure>
       <figure id="evening" hidden>
-        <a href="./landing/images/after-hours.webp" aria-label="Open full-size after-hours screenshot">
-          <img src="./landing/images/after-hours.webp" width="1280" height="720" alt="The salon at 17:00 with footprints to sweep, a thirsty plant and a sleeping ginger cat.">
+        <a aria-label="Open full-size evening render">
+          <img src="./landing/images/salon-evening.webp" width="1280" height="720" alt="Four pets settle down among blush plants in the lamplit salon at 17:00.">
         </a>
-        <figcaption><strong>Stay a little longer</strong>The doors close at 17:00. Sweep the floor, water the plant and pet the cat. Check your income and reviews, try a new display and open tomorrow when you’re ready.</figcaption>
+        <figcaption><strong>Stay a little longer</strong>Stop arrivals early or close at 17:00. Once your last guest leaves, check your earnings and reviews. Stay to sweep the floor and care for your pets, then open the next morning when you’re ready.</figcaption>
       </figure>
     </section>
 
@@ -101,10 +158,10 @@
           <h2 id="guest-title">“What would <em>you</em> pick?”</h2>
           <p>Some guests know their shade. Today Lily wants your advice. She likes cats, quiet afternoons and sweet treats. Pick a set for her December visit.</p>
           <fieldset class="choices">
-            <legend>Design and price before tips</legend>
+            <legend>Classic polish before tips and room bonuses</legend>
             <label><input type="radio" name="offer" value="favorite" checked><span>Milk Tea<small>Favorite · Caramel nude</small></span><b>20 coins</b></label>
             <label><input type="radio" name="offer" value="wildcard"><span>Neon Pop<small>Wild card · Electric glitter</small></span><b>30 coins</b></label>
-            <label><input type="radio" name="offer" value="seasonal"><span>Snow Paws<small>Seasonal · Silver paw prints</small></span><b>45 coins</b></label>
+            <label><input type="radio" name="offer" value="seasonal"><span>Snow Paws<small>Seasonal · Paws on silver blue</small></span><b>45 coins</b></label>
           </fieldset>
         </div>
         <div class="review">
@@ -114,8 +171,8 @@
           <label for="holiday">Salon decorations</label>
           <select id="holiday">
             <option value="0">Everyday décor</option>
-            <option value="1">Christmas lights</option>
-            <option value="-1">Halloween pumpkins</option>
+            <option value="1">Christmas display</option>
+            <option value="-1">Expired Halloween display</option>
           </select>
           <label for="condition">Cleanliness</label>
           <select id="condition">
@@ -127,39 +184,39 @@
           <div aria-live="polite">
             <h3 id="rating"></h3>
             <p id="response"></p>
-            <div class="forecast">Tomorrow’s guests <b id="visitors"></b></div>
+            <div class="forecast"><b id="care-tip"></b></div>
           </div>
-          <small>This example starts with four guests. Below 80% cleanliness, you lose one booking. Tidy up before opening to win it back.</small>
+          <small>Keep cleanliness at 80% or higher. A display that fits the season helps attract guests.</small>
         </div>
       </div>
     </section>
 
     <section class="wrap day" aria-labelledby="day-title">
       <div>
-        <div class="eyebrow">Planned progression</div>
+        <div class="eyebrow">Salon progression</div>
         <h2 id="day-title">From nail artist<br>to <em>salon owner</em></h2>
-        <p>Collect coins and reputation at checkout. At closing time, see what you earned, read reviews and plan tomorrow’s shift. Happy guests return, bring friends and sometimes book a special occasion.</p>
+        <p>Collect coins and reputation at checkout. Spend coins on supplies and upgrades as your reputation unlocks new options. At closing time, see what you earned and how your reviews affect tomorrow’s bookings.</p>
       </div>
       <div class="levels">
         <details open>
           <summary><span>Level 1</span>Welcome your first guest</summary>
-          <p>Handle each appointment from the door to the register. A careful rose pink manicure for Lily can earn 20 coins plus a 5-coin tip before bonuses. Save her set so you remember it next time.</p>
+          <p>Paint Lily’s rose pink nails for 20 coins plus a possible 5-coin tip. Your starter kit also covers Minimalist and Lip Gloss. From day two, guests can ask for specialties you’ve bought supplies for.</p>
         </details>
         <details>
           <summary><span>Levels 2–3</span>Find your style</summary>
-          <p>Learn gel and freehand nail art. Weekly trends bring new patterns to practice, and seasonal sets earn a premium. Order rare shades, tools and furniture from visiting suppliers.</p>
+          <p>Level 2 brings glitter requests and new décor. At level 3, guests can ask for gel, daisies or hearts. Classic and gel use the same brush. Follow the guides to add details to two accent nails.</p>
         </details>
         <details>
           <summary><span>Level 4</span>Hire a technician</summary>
-          <p>Hire a technician for 150 coins. Choose a specialty in speed, fine detail or guest care. They can repeat saved sets while you greet guests and handle checkout.</p>
+          <p>Hire a technician for 150 coins to repeat direct requests that match your saved sets. You still greet guests and take payment. Faster tools cost 80 coins and shorten your technician’s appointments.</p>
         </details>
         <details>
-          <summary><span>Level 5</span>Open the room next door</summary>
-          <p>Spend 120 coins on a second room with its own desk. Serve two guests at once and welcome regulars back for VIP bookings, like a wedding manicure with a keepsake design.</p>
+          <summary><span>Level 5</span>Add a second station</summary>
+          <p>Spend 120 coins on a second desk inside the salon. You and your technician can now work on different guests at the same time.</p>
         </details>
         <details>
-          <summary><span>Level 6+</span>Run the whole salon</summary>
-          <p>Train staff to run appointments from greeting to payment. Assign shifts, manage the queue and save for a pedicure lounge. Staffed rooms can earn a limited amount while you’re away.</p>
+          <summary><span>Planned</span>Beyond the first salon</summary>
+          <p>We’re planning freehand nail art, more rooms, staff specialties and touch controls. For now, play on desktop and explore the previews on your phone.</p>
         </details>
       </div>
     </section>
@@ -169,33 +226,35 @@
         <div>
           <div class="eyebrow">Lookbook preview</div>
           <h2 id="look-title">Price a <em>request</em></h2>
-          <p>Try a direct request and see what a perfect match would earn at checkout. The weekly room bonus applies separately from seasonal nail trends.</p>
+          <p>Mix a shade for any recipe or try a pair of accents. Prices assume your guest asked for this exact set. Changing a direct request in the salon can cost you the tip.</p>
           <form>
             <fieldset class="services">
               <legend>Service</legend>
-              <label><input type="radio" name="service" value="classic" data-fee="20" data-tip="5" checked>Classic polish</label>
-              <label><input type="radio" name="service" value="gel" data-fee="35" data-tip="10">Gel manicure</label>
+              <label><input type="radio" name="service" value="classic" checked>Classic polish</label>
+              <label><input type="radio" name="service" value="gel">Gel manicure</label>
             </fieldset>
-            <fieldset class="colors">
-              <legend>Polish</legend>
-              <label style="--paint:#c68387"><input type="radio" name="polish" value="Rose pink" checked><span>Rose pink</span></label>
-              <label style="--paint:#d79974"><input type="radio" name="polish" value="Peach"><span>Peach</span></label>
-              <label style="--paint:#9683a4"><input type="radio" name="polish" value="Lavender"><span>Lavender</span></label>
-              <label style="--paint:#5f8c7a"><input type="radio" name="polish" value="Jade"><span>Jade</span></label>
-              <label style="--paint:#933f4a"><input type="radio" name="polish" value="Cherry"><span>Cherry</span></label>
-              <label style="--paint:#819cac"><input type="radio" name="polish" value="Sky blue"><span>Sky blue</span></label>
+            <fieldset class="services">
+              <legend>Design</legend>
+              <label><input type="radio" name="design" value="specialty" checked>Specialty</label>
+              <label><input type="radio" name="design" value="standard">Polish &amp; accents</label>
             </fieldset>
-            <fieldset class="accents">
-              <legend>Accent</legend>
-              <label><input type="radio" name="accent" value="Plain" data-fee="0">Plain</label>
-              <label><input type="radio" name="accent" value="Glitter" data-fee="10">Glitter</label>
-              <label><input type="radio" name="accent" value="Daisy" data-fee="15" checked>Daisy</label>
-              <label><input type="radio" name="accent" value="Hearts" data-fee="15">Hearts</label>
-            </fieldset>
+            <div id="specialty">
+              <select id="recipe" aria-label="Specialty recipe"></select>
+              <p id="kit"></p>
+            </div>
+            <div id="standard" hidden>
+              <fieldset class="colors"><legend>Polish</legend></fieldset>
+              <fieldset class="accents"><legend>Accent</legend></fieldset>
+            </div>
+            <div class="mix">
+              <label>Mix a color <input type="color" id="tint"></label>
+              <button type="button" id="restore">Original shade</button>
+            </div>
           </form>
           <div class="trend">
             <h3>Trending Decoration</h3>
-              <p>Use all five pieces from <strong id="trend-name"></strong> to earn 20% more on services and nail art. The featured collection changes every Monday at 00:00 UTC.</p>
+            <p>Match all five pieces from <strong id="trend-name"></strong> to add 20% to the service and art fees. The trend changes on Mondays at 00:00 UTC.</p>
+            <p>Try all three collections here. In the game, only the original furnishings can earn the bonus during Opening Day weeks. Swapping the lamp or display breaks the match.</p>
             <details>
               <summary>Mix furniture <span id="matches"></span></summary>
               <div class="pieces"></div>
@@ -204,14 +263,13 @@
           </div>
         </div>
         <div class="sample">
-          <div class="nails" data-accent="Daisy" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i>
-          </div>
-          <output aria-live="polite">Rose pink · Daisy</output>
+          <div class="nails" aria-hidden="true"></div>
+          <output aria-live="polite"></output>
+          <p id="formula"></p>
           <dl aria-live="polite">
             <div><dt>Service</dt><dd id="fee">20</dd></div>
             <div><dt>Requested art</dt><dd id="art">15</dd></div>
-            <div><dt>Trending Decoration</dt><dd id="bonus">0</dd></div>
+            <div><dt>Room bonus</dt><dd id="bonus">0</dd></div>
             <div><dt>Matching tip</dt><dd id="tip">5</dd></div>
             <div><dt>Total</dt><dd id="total">40 coins</dd></div>
           </dl>
@@ -221,6 +279,29 @@
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
+      <article>
+        <time datetime="2026-12-17">December 17, 2026</time>
+        <div>
+          <h3>From window light to lamplight</h3>
+          <p>Step onto the parquet floor and follow the hands of the wall clock. As closing time approaches, the light softens and the lamp catches the polish bottles on your desk. <a href="#game">See the room in the morning and after hours</a>.</p>
+          <p>Spot Lily’s bow and Lucy’s glasses among nine different looks. Watch the pets blink and flick their tails. The <a href="./game.html">salon</a> now has closer guest portraits, illustrated menu shortcuts and a new brush with a brass band.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-16">December 16, 2026</time>
+        <div>
+          <h3>Four little faces to come home to</h3>
+          <p>Name your cat and adopt a tuxedo kitten, puppy or rabbit in <a href="./game.html">élan</a>. Water any plant and pick a matching look for every pot. Watch your stylist sweep, check the time or stretch between visits.</p>
+          <p>Guests have new favorites, and you can <a href="#lookbook">mix any polish color</a>. Your closing report waits until the last guest leaves. Close up under the moon and start the next morning with a sunrise.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-16">December 16, 2026</time>
+        <div>
+          <h3>Magnetic polish and tiny paw prints</h3>
+          <p>Open Recipes on the <a href="./game.html">salon computer</a> to practice 28 specialties and the Snow Paws lesson for free. Try drawing a streak of light across Magnetic jade. Buy the polish and Magnet for 26 coins, then choose <strong>Offer a specialty</strong> before confirming a direct request. Each specialty adds 15 coins to the service. <a href="#lookbook">Preview your set and its price</a>.</p>
+        </div>
+      </article>
       <article>
         <time datetime="2026-12-16">December 16, 2026</time>
         <div>
@@ -239,7 +320,7 @@
         <time datetime="2026-12-16">December 16, 2026</time>
         <div>
           <h3>From the front door to the register</h3>
-          <p>Explore the <a href="#game">overhead salon and manicure concepts</a>, then <a href="#guests">recommend a set to Lily</a>. Try changing your technique or swapping Christmas lights for pumpkins to see how tomorrow’s guest count changes.</p>
+          <p>Explore the <a href="#game">overhead salon and manicure concepts</a>, then <a href="#guests">recommend a set to Lily</a>. Try changing your technique or swapping Christmas lights for pumpkins to see how Lily reacts and what to tidy up.</p>
         </div>
       </article>
       <article>
@@ -264,7 +345,12 @@
       <a href="#home">Back to top ↑</a>
     </div>
   </footer>
-  <script>
+  <script type="module">
+    import { accents, colors, polish } from './src/content/salon.ts'
+    import { asDesign, formula, recipes, recolor, stepsFor, stock } from './src/content/recipes.ts'
+    import { collection, quote } from './src/game/orders.ts'
+    import { drawTip, example } from './src/ui/art.ts'
+
     const menu = document.querySelector('.menu')
     const navigation = document.querySelector('nav')
     const links = [...navigation.querySelectorAll('a')]
@@ -310,13 +396,12 @@
       return select
     })
     let featured
-    // Opening Day starts the rotation on Monday, December 14, 2026 (UTC).
     function updateTrend() {
-      const week = Math.floor((Date.now() - Date.UTC(2026, 11, 14)) / (7 * 24 * 60 * 60 * 1000))
-      featured = (week % rooms.length + rooms.length) % rooms.length
-      document.querySelector('#trend-name').textContent = rooms[featured].dataset.title
+      const trend = collection(Date.now())
+      featured = rooms.findIndex(room => room.dataset.title === trend)
+      document.querySelector('#trend-name').textContent = trend
       document.querySelector('#style-label').textContent =
-        roomIndex === featured ? 'Trending Decoration' : 'Salon style'
+        roomIndex === featured ? 'Trending concept' : 'Room concept'
       preview()
     }
     function showRoom(index) {
@@ -335,7 +420,7 @@
     const views = document.querySelectorAll('.views button')
     for (const button of views) {
       const figure = document.getElementById(button.getAttribute('aria-controls'))
-      // Vite fingerprints the image but leaves the full-size link untouched.
+      // Use the same URL for the full-size link and Vite's fingerprinted image.
       figure.querySelector('a').href = figure.querySelector('img').src
       button.addEventListener('click', () => {
         for (const view of views) {
@@ -362,38 +447,90 @@
       const stars = 1 + [40, 60, 75, 90].filter(threshold => score >= threshold).length
       const seasonalDecor = Number(document.querySelector('#holiday').value)
       const cleanliness = Number(document.querySelector('#condition').value)
-      const tomorrow = Math.max(2, 4 + stars - 3 + seasonalDecor - (cleanliness < 80 ? 1 : 0))
       document.querySelector('#accuracy').textContent = success + '%'
       document.querySelector('#rating').textContent = 'Lily’s review · ' + stars + '/5'
-      const comment = success < 65 ? 'Could we touch up those uneven edges? ' : ''
+      const comment = success < 75 ? 'Could we touch up those uneven edges? ' : ''
       document.querySelector('#response').textContent = '“' + comment + offer.comment + '”'
-      document.querySelector('#visitors').textContent = tomorrow + ' guests'
+      document.querySelector('#care-tip').textContent = [
+        cleanliness < 80 ? 'Water the tall plant.' : 'Clean enough to open.',
+        ['Time to change the display.', 'Everyday décor.', 'Christmas display in season.'][seasonalDecor + 1]
+      ].join(' ')
     }
     guestPreview.addEventListener('input', forecast)
     window.addEventListener('pageshow', forecast)
     forecast()
 
     const form = document.querySelector('form')
-    const nails = document.querySelector('.nails')
-    function preview() {
-      const polish = form.querySelector('[name=polish]:checked')
-      const service = form.querySelector('[name=service]:checked')
-      const request = form.querySelector('[name=accent]:checked')
-      const accent = request.value
-      const fee = Number(service.dataset.fee)
-      const art = Number(request.dataset.fee)
-      const tip = Number(service.dataset.tip)
+    const recipe = document.querySelector('#recipe')
+    for (const category of new Set(recipes.map(r => r.group))) {
+      const group = document.createElement('optgroup')
+      group.label = category
+      for (const r of recipes.filter(r => r.group === category)) {
+        group.append(new Option(r.name, r.id))
+      }
+      recipe.append(group)
+    }
+    recipe.value = 'cat'
+    function addChoice(group, name, index, title, color) {
+      const label = document.createElement('label')
+      const radio = document.createElement('input')
+      radio.type = 'radio'
+      radio.name = name
+      radio.value = index
+      radio.checked = index === 0
+      const text = document.createElement('span')
+      text.textContent = title
+      if (color) label.style.setProperty('--paint', color)
+      label.append(radio, text)
+      form.querySelector(group).append(label)
+    }
+    colors.forEach(([name, color], i) => addChoice('.colors', 'polish', i, name, color))
+    accents.forEach((name, i) => addChoice('.accents', 'accent', i, name))
+
+    const nails = Array.from({ length: 5 }, () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 240
+      canvas.height = 420
+      document.querySelector('.nails').append(canvas)
+      const context = canvas.getContext('2d')
+      context.scale(2, 2)
+      return context
+    })
+    const tint = document.querySelector('#tint')
+    let mixed = false
+    tint.addEventListener('input', () => { mixed = true; preview() })
+    document.querySelector('#restore').addEventListener('click', () => { mixed = false; preview() })
+    function preview(event) {
+      if ([recipe, ...form.elements.design, ...form.elements.polish].includes(event?.target)) mixed = false
+      const fields = form.elements
+      const specialty = fields.design.value === 'specialty'
+      document.querySelector('#specialty').hidden = !specialty
+      document.querySelector('#standard').hidden = specialty
+      const style = recipes.find(r => r.id === recipe.value)
+      const original = specialty ? asDesign(style) : polish(Number(fields.polish.value), Number(fields.accent.value))
+      if (!mixed) tint.value = original.color
+      const design = recolor(original, tint.value)
+      if (specialty) {
+        const cost = style.needs.reduce((sum, id) => sum + stock(id).price, 0)
+        document.querySelector('#kit').textContent = cost
+          ? 'Supplies cost ' + cost + ' coins with the starter kit. Reuse anything you already own.'
+          : 'Your starter kit has everything you need.'
+      }
       const matches = slots.filter(select => select.selectedIndex === featured).length
-      const bonus = matches === slots.length ? Math.floor((fee + art) * 0.2) : 0
+      const { base, art, tip, bonus, price } = quote(fields.service.value, design, matches === slots.length, '')
       document.querySelector('#matches').textContent = matches + ' of ' + slots.length + ' matched'
-      document.querySelector('#fee').textContent = fee
+      document.querySelector('#fee').textContent = base
       document.querySelector('#art').textContent = art
       document.querySelector('#tip').textContent = tip
       document.querySelector('#bonus').textContent = bonus
-      document.querySelector('#total').textContent = (fee + art + bonus + tip) + ' coins'
-      nails.style.setProperty('--paint', polish.parentElement.style.getPropertyValue('--paint'))
-      nails.dataset.accent = accent
-      document.querySelector('output').textContent = polish.value + ' · ' + accent
+      document.querySelector('#total').textContent = (price + bonus + tip) + ' coins'
+      document.querySelector('output').textContent = design.name
+      document.querySelector('#formula').textContent = design.accent === 'Plain' ? '' : formula(design)
+      const marks = stepsFor(design).map(move => ({ move, points: example(move) }))
+      nails.forEach((context, i) => {
+        context.clearRect(0, 0, 120, 210)
+        drawTip(context, design.color, specialty || i === 1 || i === 3 ? marks : [])
+      })
     }
     form.addEventListener('change', preview)
     pieces.addEventListener('change', preview)

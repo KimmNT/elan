@@ -1,3 +1,4 @@
+import type { Pet, PlantStyle } from '../content/home.ts'
 import { World } from './scene.ts'
 export { shopImage } from './shop-image.ts'
 
@@ -9,7 +10,9 @@ export interface WorldState {
   lamp?: boolean
   technicianDesk?: number
   dry?: boolean
-  petted?: boolean
+  pets?: Pet[]
+  cuddled?: Pet[]
+  plants?: PlantStyle
   dirt?: number[]
   decorSpot?: 'counter' | 'shelf' | 'desk'
   display?: string | null
@@ -17,7 +20,9 @@ export interface WorldState {
 
 export interface SalonWorld {
   sync(state: WorldState): void
-  update(dt: number, paused: boolean): void
+  update(dt: number, paused: boolean, progress: number, closed: boolean): void
+  departing(): boolean
+  sweep(id: string, done: () => void): void
   arrived(id: number): boolean
   target(id: string): { x: number; y: number; near: boolean } | null
   dispose(): void

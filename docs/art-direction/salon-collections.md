@@ -2,6 +2,12 @@
 
 Players start with simple equipment and choose how their space evolves. A collection offers a coordinated look for the whole room. Players can also combine pieces from different collections. Use [Opening Day](../../landing/images/opening-day.webp) as the reference for the muted olive palette, rainy daylight, soft brushwork and warm pool of task light.
 
+## Current room and character references
+
+Compare the [morning](../../landing/images/salon-morning.webp) and [evening](../../landing/images/salon-evening.webp) lighting on the same parquet floor. The botanical wallpaper, woven rug, paired brass sconces and wall clock belong to the starting interior. The clock follows salon time. The desk lamp casts a stronger pool of light toward closing. Use the [two-station view](../../landing/images/salon-stations.webp) to check sight lines when both desks, four pets and the shelf display are present.
+
+The [guest lineup](../../landing/images/salon-guests.webp) follows the English names in the [guest catalog](../../src/content/salon.ts), left to right by row. Hair, clothes and accessories carry through to consultation portraits. A stylist wears a sage apron, a technician wears rose. Both have crossed apron straps so they remain recognizable facing away. These images use the game’s models rendered offline. Verify shadows, labels and movement in WebGL.
+
 ## The first makeover
 
 Open with a plain desk, two simple seats, a task light, a small polish shelf and a basic tool kit. Keep the room welcoming through muted colors, window light and the sleeping cat. Save the more elaborate finishes for player choices.

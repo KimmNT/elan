@@ -1,5 +1,5 @@
 import type { Design } from '../game/api.ts'
-import { stepsFor, supplies } from '../content/recipes.ts'
+import { recolor, stepsFor, supplies } from '../content/recipes.ts'
 import { detailBench } from './detail.ts'
 import { renderArt } from './art.ts'
 
@@ -68,7 +68,10 @@ function measure(i: number, strokes: Stroke[]) {
   return { coverage, score }
 }
 
-export function paint(design: Design, done: (quality:number)=>void) {
+export function paint(start: Design, done: (quality:number, result:Design)=>void,
+  original = start, change?: (color:string)=>boolean) {
+  // Only the local working copy changes. The confirmed request remains available for comparison.
+  const design = { ...start }
   const get = (id:string) => document.getElementById(id)!
   const canvas = get('polish') as HTMLCanvasElement
   const ctx = canvas.getContext('2d')!
@@ -87,30 +90,47 @@ export function paint(design: Design, done: (quality:number)=>void) {
     finish.textContent='Finish set'
   })
   const shades=get('shades')
-  let chosen=!layers.length
   get('repeat').textContent=all?'Applies to all five':'Applies to two accents'
   get('detail').hidden=true
   clean.hidden=false
-  shades.hidden=chosen
-  shades.replaceChildren()
-  if (!chosen) {
-    const title=document.createElement('b')
-    title.textContent='Choose '+design.shade
-    shades.append(title)
-    const options=[{name:design.shade,color:design.color},...supplies.filter(s=>s.color && s.price===0 && s.color!==design.color).slice(0,2)]
-    for (const option of options.sort((a,b)=>a.name.localeCompare(b.name))) {
-      const b=document.createElement('button')
-      b.style.setProperty('--shade',option.color!)
-      b.textContent=option.name
-      b.onclick=()=>{
-        if(option.color!==design.color){title.textContent='Try '+design.shade+' first';return}
-        chosen=true
-        shades.hidden=true
-        refresh()
-      }
-      shades.append(b)
+  shades.hidden=false
+  const title = document.createElement('b')
+  const palette = document.createElement('div')
+  palette.className = 'palette'
+  const custom = document.createElement('input')
+  custom.type = 'color'
+  const label = document.createElement('label')
+  label.append(custom,'Mix a color')
+  const note = document.createElement('small')
+  shades.replaceChildren(title,palette,label,note)
+  function showShade() {
+    title.textContent = design.shade
+    custom.value = design.color
+    for (const button of palette.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed',String(button.value === design.color))
     }
+    note.textContent = (change ? 'Requested' : 'Original') + ' · ' + original.shade +
+      (change && design.color !== original.color ? ' · A different shade can lower the tip and art fee.' : '')
   }
+  function select(color:string) {
+    if (drag || detail.active() || (change && !change(color))) return
+    Object.assign(design,recolor(original,color))
+    showShade()
+    draw()
+  }
+  const colors = new Map([[original.color,original.shade]])
+  for (const item of supplies) if (item.color) colors.set(item.color,item.name)
+  for (const [color,name] of colors) {
+    const button = document.createElement('button')
+    button.style.setProperty('--shade',color)
+    button.title = name
+    button.value = color
+    button.setAttribute('aria-label',name)
+    button.onclick = () => select(color)
+    palette.append(button)
+  }
+  custom.onchange = () => select(custom.value)
+  showShade()
   let drag: {id:number; points:Stroke} | null = null
   const point = (e:PointerEvent) => {
     const rect = canvas.getBoundingClientRect()
@@ -128,7 +148,9 @@ export function paint(design: Design, done: (quality:number)=>void) {
       const shine = ctx.createLinearGradient(x-w/2,y,x+w/2,y)
       shine.addColorStop(0,'#300f124d')
       shine.addColorStop(.33,'#ffffff00')
-      shine.addColorStop(.66,'#fff9ea48')
+      shine.addColorStop(.54,'#fff9ea16')
+      shine.addColorStop(.64,'#fff9ea68')
+      shine.addColorStop(.71,'#fff9ea38')
       shine.addColorStop(.85,'#fffcf000')
       shine.addColorStop(1,'#42101038')
       const marks = i===current && drag ? [...strokes[i],drag.points] : strokes[i]
@@ -175,10 +197,25 @@ export function paint(design: Design, done: (quality:number)=>void) {
       gradient.addColorStop(.6,'#72665d')
       gradient.addColorStop(1,'#302521')
       ctx.fillStyle=gradient
+      ctx.shadowColor='#2917245a'
+      ctx.shadowBlur=9
+      ctx.shadowOffsetX=5
       ctx.fillRect(-6,18,12,67)
       ctx.beginPath()
       ctx.roundRect(-18,65,36,125,9)
       ctx.fill()
+      ctx.shadowColor='transparent'
+      const collar=ctx.createLinearGradient(-18,0,18,0)
+      collar.addColorStop(0,'#986539')
+      collar.addColorStop(.34,'#ffe8b0')
+      collar.addColorStop(.65,'#c68f52')
+      collar.addColorStop(1,'#774d30')
+      ctx.fillStyle=collar
+      ctx.fillRect(-18,78,36,8)
+      ctx.fillRect(-18,89,36,2)
+      ctx.textAlign='center'
+      ctx.font='italic 24px Georgia'
+      ctx.fillText('é',0,129)
       ctx.fillStyle=design.color
       ctx.fill(new Path2D('M-16 0 Q0 -6 16 0 L6 32 H-6Z'))
       for (let j=-14;j<16;j+=3) {
@@ -198,12 +235,12 @@ export function paint(design: Design, done: (quality:number)=>void) {
     clean.disabled = !strokes[current].length
     undo.disabled = !history.length
     get('quality').textContent = count+' / 5 nails'+(count?'  ·  '+quality+'%':'')
-    get('guide').textContent = !chosen?'Choose your base shade':count===5 ? 'All five painted' : 'Drag down each nail ↓'
+    get('guide').textContent = count===5 ? 'All five painted' : 'Drag down each nail ↓'
     draw()
   }
 
   canvas.onpointerdown = e=>{
-    if (drag || e.button!==0 || !chosen || detail.active()) return
+    if (drag || e.button!==0 || detail.active()) return
     const p = point(e)
     const i = nearest(p)
     if (i<0) return
@@ -213,7 +250,7 @@ export function paint(design: Design, done: (quality:number)=>void) {
     draw(p)
   }
   canvas.onpointermove = e=>{
-    if(!chosen || detail.active()){canvas.style.cursor='default';return}
+    if(detail.active()){canvas.style.cursor='default';return}
     const p = point(e)
     if (drag && e.pointerId===drag.id) drag.points.push(p)
     canvas.style.cursor = drag || nearest(p)>=0 ? 'none':'default'
@@ -251,7 +288,7 @@ export function paint(design: Design, done: (quality:number)=>void) {
     if (finish.disabled || drag) return
     if (!detail.complete()) return detail.open()
     finish.disabled=true
-    done(Math.max(0,quality-detail.penalty()))
+    done(Math.max(0,quality-detail.penalty()), design)
   }
   refresh()
 }

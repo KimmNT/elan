@@ -5,8 +5,9 @@
  *  No travel callbacks. Greet -> station (or wait -> station), finish -> till.
  *  Animate toward the current location. Remove the guest on checkout.
  */
-export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech'
-export type CareTarget = 'plant' | 'cat' | 'dirt0' | 'dirt1' | 'dirt2'
+import type { Pet, PlantStyle, Pot } from '../content/home.ts'
+export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech' | Exclude<PlantStyle, 'sage'>
+export type CareTarget = Pot | Pet | 'dirt0' | 'dirt1' | 'dirt2'
 export type Service = 'classic' | 'gel'
 export interface Design {
   id: string
@@ -48,6 +49,7 @@ export interface Guest {
   station: 0 | 1 | null
   patience: number // seconds remaining, -1 for tutorial
   offers: Offer[] // one direct or three recommendations
+  originalDesign?: Design // before a manual polish change
   order: Offer | null // confirmed, resume painting after reload
   staff: boolean
   remaining: number // staff seconds
@@ -59,7 +61,10 @@ export interface State {
   duration: number
   phase: 'open' | 'closing' | 'closed'
   dry: boolean
-  petted: boolean
+  watered: Pot[]
+  plants: PlantStyle
+  petNames: Partial<Record<Pet, string>>
+  cuddled: Pet[]
   dirt: number[] // occupied dirt spots, indices 0–2
   cleanliness: number // below 80 costs one guest tomorrow
   expected: number
@@ -89,11 +94,15 @@ export interface ShopItem { id: Item; name: string; price: number; level: number
 export interface SalonGame {
   readonly state: State
   tick(seconds: number): void // paused automatically during manual orders
+  setPlants(style: PlantStyle): boolean
+  adopt(id: Pet): boolean
+  namePet(id: Pet, name: string): boolean
   care(target: CareTarget): boolean // available through closing, except while painting
   greet(id: number): boolean
   chooseStyle(guestId: number, recipeId: string): boolean // change an unconfirmed direct request, then call start
   // Use guest.offers[index]. Optional lookbook design id to reuse. Staff auto-serves matching requests.
   start(id: number, index?: number, designId?: string): boolean
+  setShade(id: number, color: string): boolean
   finish(id: number, quality: number): Bill | null
   saveDesign(id: number): boolean // guest id, accepts pending or paid bills today
   checkout(id: number): Bill | null // only front id can pay

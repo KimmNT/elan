@@ -1,3 +1,4 @@
+import { toolPicture } from './pictures.ts'
 import type { Design } from '../game/api.ts'
 import { formula, moves, stepsFor, type Move } from '../content/recipes.ts'
 import { drawTip, nailPath, place, showGuide, strokeFits, taps, type Mark, type Point } from './art.ts'
@@ -85,7 +86,7 @@ export function detailBench(design:Design, repaint:()=>void) {
     for(const move of choices){
       const b=document.createElement('button')
       b.dataset.tool=move
-      b.textContent=moves[move][0]
+      b.append(toolPicture(move),moves[move][0])
       b.onclick=()=>choose(move)
       rack.append(b)
     }

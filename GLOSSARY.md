@@ -36,8 +36,10 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Specialty** is a recipe the owner can offer in place of an unconfirmed direct request. A stocked specialty can also appear as a guest request from day two.
 
+**Plant style** is one reusable look for every leafy plant in the salon. Each pot keeps its own watering state.
+
 **Cleanliness** is the condition of the floor and tall plant. It affects tomorrow’s expected visits separately from guest reviews and seasonal décor.
 
 **Closing** starts when arrivals stop. Welcomed guests still receive service and pay.
 
-**After hours** begins when the salon is closed and all welcomed guests have checked out. The owner can move, clean and decorate with the clock stopped. Opening the next day commits the forecast.
+**After hours** begins when the salon is closed and all guests have left. The owner can move, clean and decorate with the clock stopped. Opening the next day commits the forecast.

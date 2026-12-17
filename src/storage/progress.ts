@@ -2,6 +2,8 @@ import { accents, balance, colors, people, polish, shop } from '../content/salon
 import { supplies } from '../content/recipes.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
 
+import { pets, validName, isPot, styles } from '../content/home.ts'
+
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'elan.salon'
 
@@ -38,6 +40,7 @@ function guest(g: Guest) {
   if (!g || !count(g.id) || !known(g.name) || !Array.isArray(g.favorites) || !g.favorites.every(text)
     || !Array.isArray(g.offers) || ![1, 3].includes(g.offers.length) || !g.offers.every(offer)
     || !Number.isFinite(g.patience) || !Number.isFinite(g.remaining) || typeof g.staff !== 'boolean'
+    || (g.originalDesign !== undefined && !design(g.originalDesign))
     || (g.order !== null && !offer(g.order))) return false
   if (g.location === 'till') return g.station === null && !!g.order && !!g.bill && bill(g.bill) && g.bill.guestId === g.id
   if (g.bill !== null) return false
@@ -50,9 +53,13 @@ function valid(s: State) {
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
     || typeof s.decorOn !== 'boolean' || (s.decorOn && !s.owned.includes('decor'))
     || (!s.decorOn && s.display !== null) || !['counter', 'shelf', 'desk'].includes(s.decorSpot)
+    || !Object.hasOwn(styles, s.plants) || (s.plants !== 'sage' && !s.owned.includes(s.plants))
+    || !Array.isArray(s.watered) || !unique(s.watered) || !s.watered.every(isPot)
     || !Array.isArray(s.supplies) || !unique(s.supplies)
     || !s.supplies.every(id => supplies.some(item => item.id === id && item.price > 0))
-    || typeof s.dry !== 'boolean' || typeof s.petted !== 'boolean' || !Array.isArray(s.dirt)
+    || typeof s.dry !== 'boolean' || !s.petNames?.cat
+    || !Object.entries(s.petNames).every(([key,name]) => Object.hasOwn(pets,key) && validName(name))
+    || !Array.isArray(s.cuddled) || !unique(s.cuddled) || !s.cuddled.every(id => Object.hasOwn(s.petNames,id)) || !Array.isArray(s.dirt)
     || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
     || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > people.length
     || s.arrived < 1 || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
@@ -87,7 +94,7 @@ function migrateV2(s: State) {
   // Start old saves with clean floors. Respect the current hour for the plant.
   s.dirt = []
   s.dry = s.elapsed >= balance.noon
-  s.petted = false
+  s.cuddled = []
   return s
 }
 
@@ -101,9 +108,11 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 4 && valid(save.state)) return save.state
-    if (save?.version === 2 || save?.version === 3) {
-      const migrated = migrateV3(save.version === 2 ? migrateV2(save.state) : save.state)
+    if (save?.version === 5 && valid(save.state)) return save.state
+    if ([2,3,4].includes(save?.version)) {
+      const { petted, ...old } = save.state
+      const state = save.version === 4 ? old : migrateV3(save.version === 2 ? migrateV2(old) : old)
+      const migrated: State = { ...state, plants: 'sage', watered: [], petNames: { cat: pets.cat.name }, cuddled: petted ? ['cat'] : [] }
       return valid(migrated) ? migrated : initial
     }
     if (save?.version === 1 && wallet(save) && Array.isArray(save.designs)) {
@@ -123,7 +132,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 4, state }))
+    store.setItem(key, JSON.stringify({ version: 5, state }))
     return true
   } catch { return false }
 }

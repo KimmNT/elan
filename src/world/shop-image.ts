@@ -1,8 +1,16 @@
 import * as T from 'three'
 import { Person } from './people.ts'
-import { flowers, manicure, manicureTools, plant, taskLamp } from './props.ts'
+import { people } from '../content/salon.ts'
+import { petIds, styles, type PlantStyle } from '../content/home.ts'
+import { companion, flowers, manicure, manicureTools, plant, taskLamp } from './props.ts'
 
 const subjects: Record<string, (model: T.Group) => void> = {
+  ...Object.fromEntries(people.map((p,i) => [p.name, (model: T.Group) => {
+    const person = new Person(model, i, 'guest')
+    person.root.rotation.y = .30
+  }])),
+  ...Object.fromEntries(petIds.map(id => [id, (model: T.Group) => companion(model,id,0,0)(true)])),
+  ...Object.fromEntries(Object.keys(styles).map(id => ['plant-'+id, (model: T.Group) => plant(model,0,0,0,1)(false,id as PlantStyle)])),
   lamp: model => taskLamp(model, 0, 0, 0)(true),
   sage: model => taskLamp(model, 0, 0, 0)(false),
   decor: model => { flowers(model, 0, 0, 0).tint('Rainy season') },
@@ -39,11 +47,21 @@ function rendererForBatch() {
 function framedCamera(model: T.Group, id: string) {
   const bounds = new T.Box3().setFromObject(model, true)
   const center = bounds.getCenter(new T.Vector3())
-  const angle = id === 'tech' ? new T.Vector3(1.3, 1.4, 7) : new T.Vector3(3.1, 2.8, 6)
+  const portrait=people.some(p=>p.name===id)
+  if(portrait)center.set(0,1.22,0)
+  const angle = portrait ? new T.Vector3(1.32,.8,6) : id === 'tech' ? new T.Vector3(1.3, 1.4, 7) : new T.Vector3(3.1, 2.8, 6)
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, .1, 30)
   camera.position.copy(center).add(angle)
   camera.lookAt(center)
   camera.updateMatrixWorld()
+  if(portrait){
+    camera.left=-.60
+    camera.right=.60
+    camera.bottom=-.45
+    camera.top=.45
+    camera.updateProjectionMatrix()
+    return camera
+  }
   const screenBounds = new T.Box2()
   model.traverse(object => {
     if (!(object instanceof T.Mesh)) return

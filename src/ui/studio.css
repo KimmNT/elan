@@ -1,14 +1,18 @@
 /* The shop sits on the computer, with a fixed balance and a scrolling catalog. */
-dialog.catalog{width:min(59em,95vw);padding:0;background:#f7f2e9;overflow:hidden}
+dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;overflow:hidden}
 .catalog[open]{display:flex;flex-direction:column;height:min(43em,90vh)}
 .shop-top,.shop-tabs,.current,.stock article,.product,.book article,.switcher,.purchases,.placement,.placement>div{display:flex;align-items:center;gap:.72em}
-.shop-top{padding:1.3em 1.7em .72em}
+.shop-top{padding:1.15em 1.7em;background:linear-gradient(115deg,#39493c,#263330);color:#fff6e3}
+.shop-top .label,#wallet{color:#f6d29a}
+#shopBack{display:flex;align-items:center;gap:.4em;color:#fff6eb;border:1px solid #fff5;background:#ffffff10}
+.shop-tabs .symbol{margin:0 .38em .18em 0}
 .shop-top h1{margin:.1em 0}
-#wallet{margin-left:auto;color:#4c5941;font-size:1.25em}
+#wallet{margin-left:auto;font-size:1.25em}
 .shop-tabs{gap:.15em;flex-wrap:wrap;padding:0 1.55em;border-bottom:1px solid #d5cbb8}
-.shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.75em;font-size:.94em;border-bottom:3px solid transparent}
+.shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .62em;font-size:.91em;border-bottom:3px solid transparent}
 .shop-tabs button[aria-pressed=true]{border-color:#516147;color:#3b4b32}
 .shop-tabs select{font:inherit;color:inherit;border:1px solid #cfc5b3;border-radius:6px;background:#fcf8ee;margin-left:auto;padding:.28em;font-size:.9em;max-width:12em}
+.shop-tabs button[aria-pressed=true]{background:#e9ecdc}
 .shelf{min-height:0;overflow:auto;padding:.65em 1.7em 1.4em;scrollbar-color:#bfb39b transparent}
 #moreItems{color:#62563f;text-align:center;font-weight:700;font-size:.85em;padding:.55em;border-top:1px solid #e4dbce}
 .rack-note{color:#655a4a;font-size:.95em;margin:.4em 0 1em}
@@ -42,9 +46,7 @@ dialog.catalog{width:min(59em,95vw);padding:0;background:#f7f2e9;overflow:hidden
 #computer{font-size:.8em}
 #detail,#shades,#leavePractice{position:fixed}
 #shades,.tools{left:var(--g);top:50%;transform:translateY(-50%);display:grid;gap:.55em;padding:1em}
-#shades button{padding:.38em .75em;text-align:left}
-#shades button,#hint,#toolRack button{background:#f4ecde;color:#302b21}
-#shades button:before{content:'';display:inline-block;height:1em;width:1em;vertical-align:middle;background:var(--shade);border-radius:100%;margin-right:.6em;border:1px solid #5d453230}
+#hint,#toolRack button{background:#f4ecde;color:#302b21}
 #detail{inset:0;pointer-events:none}
 #detail>*{position:absolute;pointer-events:auto}
 .tools{width:min(26vw,21em);font-size:.93em;max-height:68%;overflow:auto;gap:.35em}
@@ -60,7 +62,7 @@ dialog.catalog{width:min(59em,95vw);padding:0;background:#f7f2e9;overflow:hidden
 #tip{width:min(15vw,21vh);height:auto;touch-action:none;cursor:crosshair}
 #leavePractice{top:calc(var(--g) + 4em);right:var(--g);font-size:.86em}
 @media(max-width:1050px){
-  .shelf{padding:1em}.shop-tabs{padding:0 1em}.shop-tabs button{font-size:.85em;padding:.55em}
+  .shop-tabs .symbol{display:none}.shelf{padding:1em}.shop-tabs{padding:0 1em}.shop-tabs button{font-size:.85em;padding:.55em}
   .product{align-items:flex-start;flex-direction:column}.product img{width:100%;max-height:17vh;object-fit:contain;background:#f2e5d4}
   .tools{font-size:.84em;max-height:58%}
   .stock{grid-template-columns:1fr}
@@ -75,3 +77,41 @@ dialog.catalog{width:min(59em,95vw);padding:0;background:#f7f2e9;overflow:hidden
   #guide{display:none}
   .tools{max-height:57%}
 }
+
+.family form {display:flex; flex-wrap:wrap; gap:.45em}
+.family input {font:inherit; padding:.4em .6em; width:100%; min-width:0; border:1px solid #cfc5b3; border-radius:6px; background:#fffdf8; color:inherit; user-select:text}
+.family .product>div {min-width:0}
+.family button {background:#485a40;color:white}
+.nailSample {width:2em;height:auto;flex:none;filter:drop-shadow(0 2px 2px #45211522)}
+#client .nailSample {width:1.7em}
+.portrait {width:4.2em;border-radius:12px}
+#shades {width:min(25vw,17em);display:block;font-size:.88em;max-height:64vh;overflow:auto}
+#shades small {color:#ffe5bf}
+#shades .palette {display:grid;grid-template-columns:repeat(5,1fr);gap:.45em;margin:.8em 0}
+#shades .palette button {padding:0;aspect-ratio:1;border-radius:50%;border:1px solid #ffffff52;background:linear-gradient(120deg,#fff0 20%,#fff5 37%,#fff0 60%,#0002),var(--shade)}
+#shades .palette [aria-pressed=true] {outline:2px solid white;outline-offset:2px}
+#shades label {display:flex;align-items:center;gap:.55em}
+#shades input {padding:0;width:2.5em;height:2em;border:0;cursor:pointer}
+#shades b {display:block;overflow-wrap:anywhere}
+#client {max-width:65vw}
+#toolRack button {display:flex;align-items:center;gap:.4em}
+#toolRack svg,.stock svg {height:1.35em;width:1.35em;flex:none}
+.stock svg {width:2em;height:2em;margin:0 .52em;color:#685137}
+
+.catalog .product img,.current img{border:1px solid #dfcdb5}
+.shelf{background:linear-gradient(135deg,#fffdf6,#f5eddf)}
+.stock article>div b,.product>div>b,.book article>div>b{font-weight:820;color:#373e31}
+.stock article>div small{font-size:.72em;text-transform:uppercase;letter-spacing:.1em;font-weight:850;color:#876b51}
+.stock .equipped{border-radius:6px;padding:.27em .62em;background:#e7ebde}
+.bottle:after{content:'é';position:absolute;inset:28% 17% 20%;display:grid;place-content:center;font:italic .8em Georgia,serif;background:#fff4dded;color:#664b36;border-radius:2px}
+#shades .palette{gap:.65em;margin:.88em 0 1em}
+#shades .palette button{box-shadow:inset 1px 2px 3px #ffffff70,inset 0 -3px 4px #2c140f47,0 2px 4px #0003}
+#shades .palette button:hover{transform:translateY(-2px)}
+#shades .palette [aria-pressed=true]{outline-color:#ffe1a7}
+#shades label{border-top:1px solid #fff3;padding:.8em 0 .55em;cursor:pointer}
+#shades input{border-radius:6px;background:#efe4cd}
+#shades b{font:500 1.48em Fraunces,serif;color:#fff3dc}
+#zoom b,#layer{color:#f9dfb2}
+#tip{filter:drop-shadow(2px 6px 7px #07050266)}
+@media(max-width:1200px){.shop-tabs .symbol{display:none}}
+@media(max-height:575px){#shades{max-height:53vh}}

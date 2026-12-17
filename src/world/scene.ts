@@ -1,5 +1,8 @@
+import { lighting, contact } from './lighting.ts'
 import * as T from 'three'
-import { careTargets, dirtTargets, type CareTarget } from './care.ts'
+import { isPet, isPot, visiblePot } from '../content/home.ts'
+import { arrangements, careTargets, dirtTargets, type CareTarget } from './care.ts'
+import { box, cylinder, group } from './props.ts'
 import { Person } from './people.ts'
 import { buildRoom, benchX, benchZ, depth, deskX, deskZ, door, till, width } from './room.ts'
 import type { SalonWorld, WorldState } from './index.ts'
@@ -8,7 +11,7 @@ type Point = { x: number; z: number }
 type Anchor = { point: Point; height: number; stand: Point; radius?: number; hitOffset?: number }
 type Guest = WorldState['guests'][number]
 type Actor = { model: Person; guest: Guest; path: Point[]; exiting?: boolean }
-const entrance = { x: -4.22, z: 2.52 }
+const entrance = { x: -4.45, z: 1.28 }
 const checkout = (index: number) => ({ x: 3.06 - index % 2 * .75, z: -.60 + Math.floor(index / 2) * .63 })
 const deskSeat = (i: number) => ({ x: deskX[i], z: deskZ - .81 })
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
@@ -19,6 +22,11 @@ export class World implements SalonWorld {
   private scene = new T.Scene()
   private camera = new T.OrthographicCamera()
   private room
+  private light: (progress:number)=>void
+  private clock = -1
+  private evening = 0
+  private reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+  private petFrame=-1
   private player: Person
   private employee: Person
   private marker: T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
@@ -29,6 +37,8 @@ export class World implements SalonWorld {
   private iw = 0
   private ih = 0
   private pointer?: { x: number; y: number }
+  private broom = group(this.scene, 0, 0, 0)
+  private sweeping?: { point: Point; time: number; done: () => void }
   private elapsed = 0
   private petTime = -Infinity
   private paused = false
@@ -44,27 +54,24 @@ export class World implements SalonWorld {
     this.renderer.shadowMap.type = T.PCFShadowMap
     this.renderer.toneMapping = T.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = .96
-    this.scene.background = new T.Color(0x383733)
+    this.light=lighting(this.scene)
+    this.light(0)
     this.camera.position.set(3.2, 11.4, 12.6)
-    this.camera.lookAt(0, .70, -.18)
+    this.camera.lookAt(0, .87, -.18)
     this.camera.near = .1
     this.camera.far = 65
     this.camera.updateMatrixWorld()
-    this.scene.add(new T.HemisphereLight(0xfff2dd, 0x85766f, 2.0))
-    const sun = new T.DirectionalLight(0xffe6c1, 2.5)
-    sun.position.set(-5, 10, 4)
-    sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
-    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: .5, far: 26 })
-    sun.shadow.bias = -.00032
-    sun.shadow.normalBias = .022
-    sun.shadow.radius = 3
-    this.scene.add(sun)
     this.room = buildRoom(this.scene)
+    this.broom.visible = false
+    cylinder(this.broom,0,.65,0,.022,.022,1.3,0xb57a44)
+    box(this.broom,0,.135,0,.44,.078,.115,0x466354)
+    for (let i=-5;i<=5;i++) box(this.broom,.039*i,.062,0,.037,.12,.095,i%2?0xd59a50:0xe7b968,.008)
     this.player = new Person(this.scene, 2, 'player')
+    contact(this.player.root,0,0,.82,.59,.7)
     this.player.root.position.set(-3.06, 0, 1.42)
     this.player.root.rotation.y = -1
     this.employee = new Person(this.scene, 5, 'staff')
+    contact(this.employee.root,0,0,.82,.59,.7)
     this.employee.root.position.set(.55, 0, -.44)
     this.employee.root.rotation.y = Math.PI
     this.marker = new T.Mesh(new T.ConeGeometry(.109, .173, 3), new T.MeshBasicMaterial({ color: 0xffeed2 }))
@@ -89,11 +96,11 @@ export class World implements SalonWorld {
   sync(state: WorldState) {
     this.redraw = true
     const first = this.actors.size === 0 && this.elapsed === 0
-    if (Boolean(state.dry) !== Boolean(this.state.dry)) this.room.care.setDry(Boolean(state.dry))
-    if (Boolean(state.petted) !== Boolean(this.state.petted)) {
-      this.room.care.setPetted(Boolean(state.petted))
-      this.petTime = state.petted && !first ? this.elapsed : -Infinity
-    }
+    this.room.setPlants(state.plants, Boolean(state.dry))
+    const latest = state.cuddled?.find(id => !this.state.cuddled?.includes(id))
+    this.room.care.setPets(state.pets ?? [], state.cuddled ?? [], latest)
+    if (latest && !first) this.petTime = this.elapsed
+    if (!state.cuddled?.length) this.petTime = -Infinity
     this.room.care.setDirt(state.dirt ?? [])
     this.state = state
     this.room.secondDesk.visible = state.secondDesk
@@ -103,7 +110,11 @@ export class World implements SalonWorld {
     this.employee.root.position.z = state.technicianDesk !== undefined ? -.64 : -2.16
     this.employee.root.rotation.y = state.technicianDesk !== undefined ? Math.PI : 0
     const player = this.player.root.position
-    if (!this.walkable(player, true)) player.z = deskZ + .70
+    if (!this.walkable(player, true)) {
+      // A newly adopted pet or a second desk can occupy the player's last position.
+      const bed = state.pets?.find(id => difference(player,careTargets[id].point) < .47)
+      player.z = bed ? careTargets[bed].stand.z : deskZ + .70
+    }
     for (const setLamp of this.room.lamps) setLamp(Boolean(state.lamp))
 
     const incoming = new Set(state.guests.map(guest => guest.id))
@@ -125,6 +136,7 @@ export class World implements SalonWorld {
         continue
       }
       const model = new Person(this.scene, guest.person, 'guest')
+      contact(model.root,0,0,.82,.59,.7)
       const origin = first ? destination : entrance
       model.root.position.set(origin.x, 0, origin.z)
       model.root.rotation.y = this.facing(guest)
@@ -132,6 +144,10 @@ export class World implements SalonWorld {
         model, guest: { ...guest }, path: first ? [] : this.route(origin, destination)
       })
     }
+  }
+
+  departing() {
+    return [...this.actors.values()].some(actor => actor.exiting)
   }
 
   arrived(id: number) {
@@ -159,6 +175,7 @@ export class World implements SalonWorld {
     if (Math.abs(x - till.x) < .96 && Math.abs(z - till.z) < .65) return false
     if (x > (player ? 3.75 : 4.26) && z > .55) return false
     if (x < -3.60 && z < -2.25) return false
+    if (this.state.pets?.some(id => difference(point, careTargets[id].point) < .47)) return false
     return !deskX.some((center, i) => (i === 0 || this.state.secondDesk)
       && Math.abs(x - center) < 1.20 && Math.abs(z - deskZ) < (player && z < deskZ ? .98 : .59))
   }
@@ -236,22 +253,57 @@ export class World implements SalonWorld {
           this.rotate(root, Math.atan2(dx, dz), dt)
         }
       } else if (actor.exiting) {
+        if (difference(root.position, entrance) > .05) {
+          actor.path = this.route(root.position, entrance)
+          continue
+        }
         root.removeFromParent()
         this.actors.delete(id)
         continue
       } else if (difference(root.position, this.destination(actor.guest)) > .05) {
         actor.path = this.route(root.position, this.destination(actor.guest))
       } else this.rotate(root, this.facing(actor.guest), dt)
-      actor.model.pose(dt, Boolean(next), !actor.path.length && ['bench', 'desk'].includes(actor.guest.place))
+      if (actor.model.pose(dt, Boolean(next), !actor.exiting && !actor.path.length && ['bench', 'desk'].includes(actor.guest.place))) this.redraw = true
     }
   }
 
+  sweep(id: string, done: () => void) {
+    const anchor = this.anchor(id)
+    if (!anchor || this.sweeping) return
+    this.clearKeys()
+    this.sweeping = { point: anchor.point, time: 0, done }
+  }
+
   private movePlayer(dt: number) {
+    const sweep = this.sweeping
+    if (sweep) {
+      sweep.time += dt
+      const root = this.player.root
+      const offset = .34 * Math.sin(sweep.time * Math.PI * 3)
+      const dx = sweep.point.x - root.position.x, dz = sweep.point.z - root.position.z
+      const yaw = Math.atan2(dx,dz)
+      this.rotate(root,yaw,dt)
+      this.player.pose(dt,false,false,offset/.34)
+      const head = this.broom.position
+      head.set(sweep.point.x + offset*Math.cos(yaw), .025, sweep.point.z - offset*Math.sin(yaw))
+      const hand = new T.Vector3(.04,.84,.29).applyQuaternion(root.quaternion).add(root.position)
+      const up = hand.sub(head).normalize()
+      this.broom.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),up)
+      this.broom.rotateY(yaw)
+      this.broom.visible = true
+      this.settle = .35
+      if (sweep.time >= 1.34) {
+        this.sweeping = undefined
+        this.broom.visible = false
+        sweep.done()
+      }
+      return
+    }
     const right = Number(this.keys.has('KeyD')) - Number(this.keys.has('KeyA'))
     const up = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'))
     const root = this.player.root
     if (!right && !up) {
-      this.player.pose(dt, false, false)
+      if (this.player.pose(dt, false, false)) this.redraw = true
       return
     }
     const forward = this.camera.getWorldDirection(new T.Vector3())
@@ -274,6 +326,9 @@ export class World implements SalonWorld {
 
   private anchor(id: string): Anchor | null {
     if (Object.hasOwn(careTargets, id)) {
+      if (isPet(id) && !this.state.pets?.includes(id)) return null
+      if (isPot(id) && !visiblePot(id,this.state.secondDesk,this.state.decor,this.state.decorSpot)) return null
+      if (id === 'arrangement') return arrangements[this.state.decorSpot ?? 'counter']
       const target = id as CareTarget
       const dirtIndex = dirtTargets.findIndex(dirt => dirt === target)
       return dirtIndex >= 0 && !this.state.dirt?.includes(dirtIndex) ? null : careTargets[target]
@@ -281,7 +336,7 @@ export class World implements SalonWorld {
     if (id === 'door') {
       const guest = [...this.actors.values()].find(actor => actor.guest.place === 'door' && !actor.exiting)
       const point = guest?.model.root.position ?? door
-      return { point, height: 1.56, stand: point }
+      return { point, height: 1.81, stand: point }
     }
     if (id === 'till' || id === 'computer') {
       const player = this.player.root.position
@@ -296,7 +351,7 @@ export class World implements SalonWorld {
     const index = id === 'desk0' ? 0 : id === 'desk1' && this.state.secondDesk ? 1 : -1
     if (index < 0) return null
     return {
-      point: { x: deskX[index], z: deskZ - .26 }, height: 1.48,
+      point: { x: deskX[index], z: deskZ - .54 }, height: 1.91,
       stand: { x: deskX[index], z: deskZ + .68 }
     }
   }
@@ -329,13 +384,14 @@ export class World implements SalonWorld {
     const radius = Math.max(24, this.ih * .085)
     let closest = radius
     let result: string | undefined
-    for (const id of ['door', 'desk0', 'desk1', 'computer','till', 'plant', 'cat', ...dirtTargets]) {
+    for (const id of ['door', 'desk0', 'desk1', 'computer','till', ...Object.keys(careTargets)]) {
       const anchor = this.anchor(id)
       if (!anchor) continue
       const care = anchor.hitOffset !== undefined
       if (!care && !this.state.guests.some(g => (g.place === 'desk' ? 'desk' + g.index : g.place) === id)) continue
       const position = this.project(anchor)
-      const center = position.y + radius * (anchor.hitOffset ?? .54)
+      const offset=id==='door' || id.startsWith('desk')? .94 : .54
+      const center = position.y + radius * (anchor.hitOffset ?? offset)
       const distance = Math.hypot(x - position.x, y - center)
       if (distance < closest && (!care || distance < radius * .67)) {
         closest = distance
@@ -377,7 +433,7 @@ export class World implements SalonWorld {
     this.ih = h
     const ratio = w / h
     this.redraw = true
-    const span = Math.max(8.35, 11.65 / ratio)
+    const span = Math.max(9.38, 11.95 / ratio)
     this.camera.left = -span * ratio / 2
     this.camera.right = span * ratio / 2
     this.camera.top = span / 2
@@ -386,7 +442,20 @@ export class World implements SalonWorld {
     this.renderer.setSize(w, h, false)
   }
 
-  update(dt: number, paused: boolean) {
+  update(dt: number, paused: boolean, progress: number, closed: boolean) {
+    const minute = Math.floor(progress*480)
+    if (this.clock!==minute) {
+      this.clock=minute
+      this.room.setClock(minute/480)
+      this.redraw=true
+    }
+    const light = closed && !this.departing() ? 1 : minute/480
+    if (light!==this.evening) {
+      this.evening=light
+      this.light(light)
+      for (const lamp of this.room.lights) lamp(light)
+      this.redraw=true
+    }
     this.resize()
     this.paused = paused
     const step = Math.min(.18, Math.max(0, dt))
@@ -395,11 +464,16 @@ export class World implements SalonWorld {
     if (paused) this.clearKeys()
     else {
       this.elapsed += step
+      const frame=Math.floor(this.elapsed*16)
+      if(!this.reducedMotion.matches && frame!==this.petFrame) {
+        this.petFrame=frame
+        if(this.room.care.glance(this.elapsed)) this.redraw=true
+      }
       this.movePlayer(step)
       this.updateActors(step)
-      this.employee.pose(step, false, false)
+      if (this.employee.root.visible && this.employee.pose(step, false, false, undefined, this.state.technicianDesk!==undefined)) this.redraw = true
     }
-    this.marker.position.y = 1.74 + Math.sin(this.elapsed * 4) * .037
+    this.marker.position.y = 1.94 + Math.sin(this.elapsed * 4) * .037
     const heartChanged = this.room.care.heart(this.camera, (this.elapsed - this.petTime) / .95)
     const hovered = !paused && this.pointer ? this.hit(this.pointer.x, this.pointer.y) : undefined
     const anchor = hovered ? this.anchor(hovered) : null
@@ -426,11 +500,12 @@ export class World implements SalonWorld {
     this.canvas.removeEventListener('pointercancel', this.pointerLeave)
     this.canvas.style.cursor = ''
     this.room.care.dispose()
+    if(this.scene.background instanceof T.Texture)this.scene.background.dispose()
     this.scene.traverse(object => {
       if (object instanceof T.DirectionalLight) object.shadow.dispose()
       if (object instanceof T.Mesh) {
         const material = object.material
-        if (material instanceof T.MeshStandardMaterial && material.map) {
+        if (material.map) {
           material.map.dispose()
           material.dispose()
         }

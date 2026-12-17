@@ -1,22 +1,22 @@
 # élan first playable
 
-Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. The public preview lives at `index.html`. The images below show the current game.
+Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. The public preview lives at `index.html`. The room images are offline renders of the current models. The manicure screenshot shows the December 16 playtest.
 
 ## Current playable scope
 
 Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
 
-The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Pet the orange cat for a heart once per day.
+The salon opens at 09:00. At noon the tall plant needs water. Some guests leave muddy footprints at checkout. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Each pot can be visited separately. Choose a shared look under **Plants**. Open **Pets** to name the ginger cat or adopt a tuxedo kitten, puppy and rabbit for free. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
 
-Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For detailed orders, select the shade and build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
+Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For any set, choose a swatch or mix a custom shade before adding details. For detailed orders, build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
 
 Buying the second station adds a desk to the same interior. A technician can serve direct requests from the lookbook. The starter furniture qualifies during Opening Day weeks. Equipping a different lamp or display breaks the matching set. Switch back for free. Other complete furniture sets, room geometry expansion, unrestricted freehand art, staff specializations and touch controls remain planned.
 
 ## On the salon floor
 
-![Greeting Lily beside the entrance, with the nail station and register visible](../landing/images/opening-floor.webp)
+![Greeting Lily beside the entrance, with the nail station and register visible](../landing/images/salon-morning.webp)
 
-Keep the full playable view inside a present-day Vietnamese salon. Guests arrive just inside the door. Leave the exterior out of the camera view. Dress the artist in a practical apron and guests in everyday clothes. Keep the models softly stylized, with matte materials, simple silhouettes and natural proportions. Use plain charcoal controls, clear white sans-serif labels and a single marker for the player. Carry the sage task lamp and dusty rose towel into the close-up.
+Keep the full playable view inside a present-day Vietnamese salon. Guests arrive just inside the door. Leave the exterior out of the camera view. Dress the artist in a practical apron and guests in everyday clothes. Keep the models softly stylized, with matte materials, simple silhouettes and natural proportions. Use charcoal controls, ivory labels, brass line icons and one marker for the player. Place interaction prompts above faces. Switch to cream for the nearby service action and green for care tasks. Carry the sage task lamp and dusty rose towel into the close-up.
 
 Start with an orthographic camera approximately 55° above the floor. Cut away the roof and near walls. Keep the entrance, bench, manicure desk, till and the paths between them visible. Use muted [Opening Day](../landing/images/opening-day.webp) colors and soft lighting. Keep the scene legible when a character stands behind furniture. Use separate 3D models for swappable [room pieces](art-direction/salon-collections.md).
 
@@ -26,9 +26,9 @@ WASD moves relative to the screen. Normalize diagonal speed. Highlight the neare
 2. **Consult.** Walk to the occupied desk and click the guest. Reveal either a direct request or three [recommendations](gameplay.md#consultations). Show the requested design, its price, the potential tip and any bonus. Confirm before starting. Keep the confirmed order fixed.
 3. **Work.** Transition to the close-up below. Finishing records the quality, freezes the bill and offers to save the design. A lookbook entry helps choose a design and later trains staff. The owner still paints each manual order.
 4. **Check out.** The guest stands, frees the seat and walks to the till. A new guest can take the station. Queue bills in order of arrival at the till. Approach the register, click it and confirm the front guest’s itemized bill. Collect coins, reputation and feedback exactly once. The guest leaves with a short, specific comment.
-5. **Close.** Stop arrivals at 17:00 or close early from the menu. Once all welcomed guests have checked out, show the [closing report and tomorrow's forecast](gameplay.md#closing-the-salon). Choose **Stay in salon** to clean and decorate without a timer. Use **Day report** to open the next day.
+5. **Close.** Stop arrivals at 17:00 or close early from the menu. Wait for everyone to walk out after checkout, then fade into the evening and show the [closing report](gameplay.md#closing-the-salon). Keep tomorrow’s head count hidden. Choose **Stay in salon** to clean and decorate without a timer. Use **Day report** to open the next day.
 
-![After hours with two sets of footprints, a wilted plant and the cat](../landing/images/after-hours.webp)
+![After hours with the task lamp, blush plants and four pets](../landing/images/salon-evening.webp)
 
 ## At the desk
 

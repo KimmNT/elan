@@ -1,6 +1,6 @@
 # élan recipe book
 
-These are game rules for 28 specialty styles. The grouped aliases share a recipe. Leopard is the first playable animal print. Each row starts with a base shade. Paint all five nails, choose **Add details**, then follow the tools from left to right on the enlarged nail. Use **Recipe** to check the next layer. A wrong tool costs two technique points, up to ten. A missed gesture can be retried for free. Undo removes the latest point or layer.
+These are game rules for 28 specialty styles. The grouped aliases share a recipe. Leopard is the first playable animal print. Each row starts with the original base shade. Select any swatch or **Mix a color** for the whole set before adding details. This keeps the tools and supply requirements. A different shade on a direct request loses the matching tip and any art and seasonal fees. Paint all five nails, choose **Add details**, then follow the tools from left to right on the enlarged nail. Use **Recipe** to check the next layer. A wrong tool costs two technique points, up to ten. A missed gesture can be retried for free. Undo removes the latest point or layer.
 
 ## From the computer to the desk
 

@@ -1,3 +1,4 @@
+import type { Pet, PlantStyle } from '../content/home.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -52,8 +53,10 @@ export function group(parent: T.Object3D, x: number, y: number, z: number) {
 export function plant(parent: T.Object3D, x: number, y: number, z: number, size: number, pot = 0xb77f68) {
   const model = group(parent, x, y, z)
   model.scale.setScalar(size)
-  cylinder(model, 0, .22, 0, .25, .19, .44, pot)
-  cylinder(model, 0, .42, 0, .255, .248, .055, pot)
+  const vessel = cylinder(model, 0, .22, 0, .25, .19, .44, pot)
+  const rim = cylinder(model, 0, .42, 0, .255, .248, .055, pot)
+  cylinder(model,0,.36,0,.244,.242,.023,0xe9c08a)
+  cylinder(model,0,.047,0,.201,.196,.028,0x7c533b)
   cylinder(model, 0, .447, 0, .226, .226, .02, 0x544138)
   const soil = new T.Vector3(0, .45, 0)
   const leafColors = [0x637649, 0x88945a, 0x899c64, 0x516946]
@@ -62,17 +65,21 @@ export function plant(parent: T.Object3D, x: number, y: number, z: number, size:
     stalk: ReturnType<typeof stem>; leaf: ReturnType<typeof oval>
     tip: T.Vector3; wilt: T.Vector3; angle: number; index: number
   }[] = []
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const angle = i * 2.4
-    const offset = .25 + (i % 3) * .08
-    const tip = new T.Vector3(Math.cos(angle) * offset, .74 + (i % 5) * .14, Math.sin(angle) * offset)
+    const offset = .21 + (i % 4) * .081
+    const tip = new T.Vector3(Math.cos(angle) * offset, .70 + (i % 5) * .14, Math.sin(angle) * offset)
     const stalk = stem(model, soil, tip, .013, 0x657449)
     const leaf = oval(model, tip.x, tip.y, tip.z, .11, .23, .035, leafColors[i % 4])
     leaf.rotation.set(.48, -angle, -.65)
     const wilt = new T.Vector3(Math.cos(angle) * (offset + .18), .62 + (i % 5) * .085, Math.sin(angle) * (offset + .18))
     shoots.push({ stalk, leaf, tip, wilt, angle, index: i % 4 })
   }
-  return (dry: boolean) => {
+  return (dry: boolean, style: PlantStyle = 'sage') => {
+    const pink = style === 'blush', blue = style === 'silver'
+    vessel.material = rim.material = finish(pink ? 0xa75843 : blue ? 0x5a8593 : pot)
+    const colors = pink ? [0x823f5d, 0xe99499, 0xa45565, 0xf6baba]
+      : blue ? [0x538786, 0x86bdc4, 0x397378, 0xabc8d1] : leafColors
     for (const { stalk, leaf, tip, wilt, angle, index } of shoots) {
       const end = dry ? wilt : tip
       const direction = end.clone().sub(soil)
@@ -81,14 +88,17 @@ export function plant(parent: T.Object3D, x: number, y: number, z: number, size:
       stalk.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), direction.normalize())
       stalk.material = finish(dry ? 0x9b703e : 0x657449)
       leaf.position.copy(end)
-      leaf.rotation.set(.48, -angle, dry ? -1.97 : -.65)
-      leaf.material = finish((dry ? dryColors : leafColors)[index])
+      leaf.rotation.order='YXZ'
+      leaf.rotation.set(dry ? 2.18 : .69+(index%3)*.36, Math.PI/2-angle, .13*index-.18)
+      leaf.scale.set(pink ? .18 : blue ? .107 : .143, blue ? .33 : .252, .034)
+      leaf.material = finish((dry ? dryColors : colors)[index])
     }
   }
 }
 function polish(parent: T.Object3D, x: number, y: number, z: number, color: number) {
   box(parent, x, y + .066, z, .095, .132, .089, color, .012)
-  cylinder(parent, x, y + .18, z, .031, .031, .1, ivory)
+  cylinder(parent, x, y+.191, z, .033,.033,.12, ivory)
+  cylinder(parent, x, y+.143, z, .037,.037,.026, gold)
 }
 export function taskLamp(parent: T.Object3D, x: number, y: number, z: number) {
   const base = group(parent, x, y, z)
@@ -99,6 +109,9 @@ export function taskLamp(parent: T.Object3D, x: number, y: number, z: number) {
     cylinder(base, -.29, .655, -.24, .09, .18, .20, sage)
   ]
   coat[3].rotation.z = .28
+  cylinder(base,0,.046,0,.155,.155,.021,gold)
+  oval(base,0,.585,-.07,.055,.055,.055,gold)
+  cylinder(base,-.26,.55,-.24,.18,.185,.028,gold).rotation.z=.28
   oval(base, -.275, .55, -.24, .13, .024, .13, bulb)
   return (upgraded: boolean) => {
     for (const part of coat) part.material = upgraded ? brass : finish(sage)
@@ -125,11 +138,25 @@ export function manicure(parent: T.Object3D, x: number, z: number) {
   box(table, -.16, .92, .15, .66, .11, .24, rose, .05)
   const colors = [0xc57278, 0xa877a5, 0x80a995, 0xe7aa83]
   colors.forEach((color, i) => polish(table, .29 + i * .13, .89, -.13, color))
+  box(table,0,.713,.415,1.78,.145,.035,0x9c6645,.015)
+  for(const dx of [-.46,.46]) box(table,dx,.715,.446,.19,.029,.04,gold,.012)
+  for(const side of [-1,1]) {
+    box(table,-.16+side*.27,.979,.15,.02,.011,.216,0xf5d1b5)
+    for(const dz of [-.31,.31]) cylinder(table,side*.91,.066,dz,.094,.091,.095,brass)
+  }
+  cylinder(table,-.56,.96,-.18,.077,.062,.155,ivory)
+  for(let i=0;i<4;i++) {
+    const stick=group(table,-.56,1.01,-.18)
+    stick.rotation.z=(i-1.5)*.28
+    cylinder(stick,0,.07,0,.011,.011,.17,i%2?iron:gold)
+    oval(stick,0,.165,0,.021,.04,.021,0x745444)
+  }
+  box(table,.23,.913,.205,.23,.018,.039,ivory,.009).rotation.y=-.2
   const planter = group(table, -.79, .887, -.16)
-  plant(planter, 0, 0, 0, .32, ivory)
+  const setPlant = plant(planter, 0, 0, 0, .32, ivory)
   const setLamp = taskLamp(table, .85, .875, .18)
   seat(table, 0, -.81, sage)
-  return { table, planter, setLamp }
+  return { table, planter, setPlant, setLamp }
 }
 function seat(parent: T.Object3D, x: number, z: number, color: number) {
   box(parent, x, .44, z, .60, .13, .52, color, .064)
@@ -142,6 +169,7 @@ export function bench(parent: T.Object3D, x: number, z: number) {
   box(model, 0, .3, 0, 2.52, .25, .62, wood)
   box(model, 0, .45, 0, 2.48, .16, .64, rose, .07)
   box(model, 0, .72, -.29, 2.51, .52, .19, 0xad7272, .07)
+  for(let i=-4;i<=4;i++) oval(model,i*.24,.774,-.193,.022,.022,.016,0xe7b488)
   for (const dx of [-1.08, 1.08]) box(model, dx, .13, 0, .12, .26, .5, wood)
   const pillow = box(model, -.97, .66, .03, .37, .34, .18, 0xdcc7a0, .085)
   pillow.rotation.z = .22
@@ -152,6 +180,9 @@ export function counter(parent: T.Object3D, x: number, z: number) {
   box(model, 0, .49, 0, 1.52, .96, .84, sage, .085)
   box(model, 0, .96, 0, 1.65, .11, .94, wood, .053)
   for (let i = -6; i <= 6; i++) box(model, i * .105, .47, .422, .026, .75, .026, 0x6d7962)
+  for (const y of [.112,.848]) box(model,0,y,.434,1.36,.023,.02,gold)
+  box(model,-.21,1.027,.267,.46,.026,.14,0x403832)
+  for(let i=0;i<3;i++) box(model,-.21,1.043,.222+i*.039,.39,.009,.023,0x827264,.002)
   box(model, -.21, 1.04, 0, .37, .06, .3, iron)
   box(model, -.21, 1.18, 0, .09, .22, .09, iron)
   const screen = box(model, -.21, 1.31, 0, .61, .37, .075, iron)
@@ -169,7 +200,7 @@ export function counter(parent: T.Object3D, x: number, z: number) {
   box(model,-.21,1.317,.04,.55,.31,.01,desktop,.002).rotation.x=-.16
   box(model, .34, 1.09, .14, .29, .14, .22, iron)
   box(model, .34, 1.173, .14, .17, .025, .13, ivory)
-  plant(model, .52, 1.017, -.22, .34)
+  return plant(model, .52, 1.017, -.22, .34)
 }
 export function canvasMaterial(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
@@ -182,9 +213,20 @@ export function canvasMaterial(width: number, height: number, paint: (ctx: Canva
   return new T.MeshStandardMaterial({ map, roughness: .89 })
 }
 export function builtIns(parent: T.Object3D) {
-  box(parent, -1.12, 2.03, -3.48, 2.84, .11, .43, wood)
-  for (let i = 0; i < 10; i++) polish(parent, -2.37 + i * .15, 2.085, -3.53, [rose, 0xa16a70, 0xcda48b, 0x99696c, sage][i % 5])
-  for (let i = 0; i < 3; i++) box(parent, -.36, 2.122 + i * .074, -3.53, .47, .074, .22, i % 2 ? ivory : 0xc9ae9a)
+  box(parent,-1.39,2.03,-3.36,2.66,.11,.43,wood)
+  for(const x of [-2.48,-.23]) {
+    box(parent,x,1.88,-3.49,.045,.27,.055,brass)
+    box(parent,x,1.88,-3.35,.043,.32,.043,brass).rotation.x=.83
+  }
+  box(parent,-1.39,2.04,-3.137,2.61,.02,.02,gold)
+  box(parent,-1.51,1.423,-3.38,2.42,.076,.37,wood)
+  for(let i=0;i<9;i++) polish(parent,-1.72+i*.15,1.465,-3.34,[0xb14451,0x864749,0xd88085,0xe6c2a0,0xb57f96,0x8d739d,0x699895,0x4b6665,0x453643][i])
+  for(let i=0;i<4;i++) {
+    box(parent,-2.33,1.51+i*.094,-3.36,.52,.095,.28,i%2?0xebccac:rose,.043)
+  }
+  for (let i = 0; i < 10; i++) polish(parent, -2.54 + i * .162, 2.085, -3.34, [rose, 0xa16a70, 0xcda48b, 0x99696c, sage][i % 5])
+  const towels=group(parent,0,0,0)
+  for (let i = 0; i < 3; i++) box(towels, -.31, 2.122 + i * .074, -3.36, .36, .074, .22, i % 2 ? ivory : 0xc9ae9a)
   const sign = canvasMaterial(512, 256, ctx => {
     ctx.fillStyle = '#e9dbc0'
     ctx.fillRect(0, 0, 512, 256)
@@ -201,32 +243,74 @@ export function builtIns(parent: T.Object3D) {
   box(parent, 1.24, 2.1, -3.64, 1.53, .82, .07, wood)
   box(parent, 1.24, 1.88, -3.53, 1.72, .87, .065, wood)
   box(parent, 1.24, 1.88, -3.49, 1.66, .81, .02, sign, .005)
-  plant(parent, -.65, 2.085, -3.45, .44, ivory)
+  const shelfPot = plant(parent, -.65, 2.085, -3.45, .44, ivory)
   box(parent, 3.74, .47, -3.38, 1.22, .94, .62, 0x868771)
   box(parent, 3.74, .95, -3.38, 1.29, .085, .68, wood)
   for (const dx of [-.31, .31]) box(parent, 3.74 + dx, .46, -3.055, .58, .76, .045, sage)
   for (const dx of [-.08, .08]) box(parent, 3.74 + dx, .52, -3.02, .028, .14, .04, gold)
-  plant(parent, 4.07, 1, -3.41, .56, ivory)
+  const cabinetPot = plant(parent, 4.07, 1, -3.41, .56, ivory)
   box(parent, 3.49, 1.10, -3.4, .43, .20, .36, 0xc3a27e)
   box(parent, 3.49, 1.21, -3.4, .46, .045, .38, 0xb38e6b)
+  return { shelfPot, cabinetPot, towels }
 }
-export function cat(parent: T.Object3D, x: number, z: number) {
+export function companion(parent: T.Object3D, id: Pet, x: number, z: number) {
   const base = group(parent, x, 0, z)
-  oval(base, 0, .115, 0, .49, .13, .35, 0x939074)
-  oval(base, .04, .29, -.01, .33, .16, .23, 0xc48a58)
-  const head = group(base, -.20, .29, .08)
-  oval(head, 0, 0, 0, .17, .125, .15, 0xd09c6c)
-  oval(head, 0, -.035, .10, .108, .062, .075, ivory)
-  const tail = oval(base, .11, .24, .18, .22, .058, .065, 0xa97148)
-  for (const dx of [-.115, .115]) {
-    const ear = mesh(head, shape('cat ear', () => new T.ConeGeometry(.066, .14, 8)), 0xc48a58, dx, .108, -.007)
-    ear.rotation.z = dx * -3
-    oval(head, dx * .65, .015, .132, .027, .01, .008, iron)
+  const dog = id === 'dog', bunny = id === 'rabbit', tux = id === 'kitten'
+  const fur = dog ? 0xb87c50 : bunny ? 0xe8dfd1 : tux ? 0x38383a : 0xd49454
+  const dark = dog ? 0x693f28 : bunny ? 0xb59588 : tux ? 0x242425 : 0xa45934
+  const cream = 0xffebd1
+  if (tux || bunny) base.scale.setScalar(.85)
+  oval(base, 0, .09, 0, .51, .11, .36, dog ? 0x72929b : bunny ? 0xbb8898 : 0x939074)
+  const back=oval(base,.08,.30,-.04,.30,.185,.22,fur)
+  const eyes:T.Mesh[]=[],glints:T.Mesh[]=[]
+  for (const side of [-1, 1]) oval(base, -.18 + side * .09, .208, .19, .073, .05, .105, cream)
+  const head = group(base, -.16, .393, .082)
+  oval(base,0,.059,0,.511,.068,.362,dog?0x476374:bunny?0x996677:0x68694c)
+  oval(base,0,.08,0,.517,.027,.37,0xe9c697)
+  if (id==='cat') for(let i=0;i<3;i++) {
+    oval(base,.12+i*.062,.475-i*.015,-.05,.021,.015,.093,dark)
   }
-  return (petted: boolean) => {
-    head.position.y = petted ? .36 : .29
-    head.rotation.set(petted ? -.23 : 0, petted ? .20 : 0, petted ? -.22 : 0)
-    tail.rotation.z = petted ? .22 : 0
+  if(dog) {
+    cylinder(base,-.14,.316,.056,.177,.186,.062,0xb34d3d)
+    oval(base,-.015,.277,.221,.036,.038,.019,gold)
+  }
+  oval(head, 0, 0, 0, .197, .17, .17, fur)
+  if (tux) oval(head, 0, -.025, .132, .055, .104, .046, cream)
+  if (id === 'cat') for (const dx of [-.064,0,.064]) {
+    oval(head, dx, .132, .085, .014, .028, .051, dark).rotation.x = -.62
+  }
+  for (const side of [-1, 1]) {
+    if (dog) {
+      oval(head, side*.176, -.012, .006, .077, .176, .104, dark).rotation.z = side*.28
+    } else if (bunny) {
+      const ear = group(head, side*.084, .116, -.02)
+      ear.rotation.z = -side * .32
+      oval(ear, 0, .13, 0, .063, .18, .044, fur)
+      oval(ear, 0, .135, .029, .036, .135, .018, 0xd59d9c)
+    } else {
+      const ear = mesh(head, shape('cat ear', () => new T.ConeGeometry(.09, .18, 8)), fur, side*.126,.134,0)
+      ear.rotation.z = -side*.34
+      oval(head,side*.127,.151,.045,.034,.045,.012,0xd98682).rotation.z=-side*.34
+    }
+    eyes.push(oval(head,side*.084,.023,.151,.021,.026,.017,0x281f1b))
+    glints.push(oval(head,side*.084,.032,.166,.007,.008,.006,cream))
+    oval(head,side*.036,-.05,.155,.063,.055,.051,cream)
+  }
+  oval(head,0,-.025,.202,dog?.038:.022,dog?.027:.016,.017,dog?0x33261f:0xb3615a)
+  const tail = group(base,.28,.29,-.08)
+  if (bunny) oval(tail,.084,.06,0,.09,.09,.09,cream)
+  else if (dog) oval(tail,.096,.096,0,.052,.17,.055,fur).rotation.z=-.7
+  else oval(tail,-.09,-.034,.257,.215,.052,.061,dark)
+  return (petted: boolean, time=0) => {
+    const breath=Math.sin(time*2.25)
+    const blink=Math.max(0,1-Math.abs(time-.84)*6)
+    back.scale.y=.185+breath*.009
+    head.position.y=(petted ? .444 : .393)+breath*.009
+    head.rotation.set((petted ? -.36 : -.18)+blink*.06, .25+breath*.085, petted ? -.26 : 0)
+    tail.rotation.z=(petted ? .25 : 0)+Math.sin(time*(dog?11:4))*.23
+    if(!dog && !bunny)tail.rotation.y=.22*breath
+    for(const eye of eyes)eye.scale.y=.026-.022*blink
+    for(const glint of glints)glint.visible=blink<.5
   }
 }
 const arrangements = {

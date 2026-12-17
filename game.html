@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>élan · My salon</title>
   <meta name="theme-color" content="#282823">
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23b49067'%3E%3Ccircle cx='16' cy='8' r='7'/%3E%3Ccircle cx='25' cy='14' r='7'/%3E%3Ccircle cx='21' cy='24' r='7'/%3E%3Ccircle cx='10' cy='24' r='7'/%3E%3Ccircle cx='7' cy='14' r='7'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f4ead6'/%3E%3C/svg%3E">
   <link rel="preload" href="/assets/manicure.webp" as="image">
   <link rel="stylesheet" href="./src/ui/salon.css">
   <link rel="stylesheet" href="./src/ui/studio.css">
@@ -14,7 +14,7 @@
   <canvas id="world" aria-label="Salon floor. Move with WASD and click to interact."></canvas>
   <main id="floor" hidden>
     <div class="upper left shift">
-      <div class="glass row"><span id="day"></span><b id="clock"></b><span id="hours"></span></div>
+      <div class="glass row"><div class="time"><span id="day"></span><b id="clock"></b><span id="hours"></span></div></div>
       <button id="care" class="glass" aria-expanded="false" aria-controls="chores">
         <span>Cleanliness <b id="score"></b></span>
         <span class="track"><span id="meter"></span></span>
@@ -22,13 +22,13 @@
       <div class="glass" id="chores" hidden></div>
     </div>
     <div class="upper right row">
-      <div class="glass row"><span id="stars" title="Reputation"></span><b id="cash"></b></div>
+      <div class="glass row wallet"><span id="stars" title="Reputation"></span><b id="cash"></b></div>
       <button class="glass" id="menu" aria-label="Salon menu and pause" title="Menu (Esc)">☰</button>
     </div>
     <div id="targets"></div>
     <div class="lower left glass row controls"><kbd>WASD</kbd> Move <kbd>Click</kbd> Interact</div>
     <div class="lower right glass row" id="tasks">
-      <span id="task" role="status"></span><button id="skip" hidden>Skip wait</button>
+      <div class="prompt"><span id="task" role="status"></span></div><button id="skip" hidden>Skip wait</button>
       <button id="decorate" hidden>Decorate</button><button id="report" hidden>Day report</button>
     </div>
   </main>
@@ -60,6 +60,7 @@
     <button id="leavePractice" class="glass" hidden>Leave practice</button>
   </section>
   <div id="notice" class="glass" role="status" hidden></div>
+  <div id="turn" hidden role="status"></div>
   <dialog aria-labelledby="title"></dialog>
   <div id="loading" class="glass">Opening élan…</div>
   <script>

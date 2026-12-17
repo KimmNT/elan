@@ -4,7 +4,7 @@ The [first playable](first-playable.md) follows one guest from the salon entranc
 
 ## Consultations
 
-Give each guest a persistent name, three favorite tags and a short visit history. Show the tags during consultation. Lily likes cats, quiet afternoons and sweet treats. She can still order plain rose pink. Always honor an explicit request over guessed preferences.
+Give each guest a persistent name, three favorite tags and a short visit history. Show the tags and portrait during consultation. Each guest has a signature recommendation, such as Mia’s Peach Blossom or Hannah’s Matcha Picnic. Lily likes cats, quiet afternoons and sweet treats. She can still order plain rose pink. Always honor an explicit request over guessed preferences.
 
 Start with a guided direct order. Once the three choices are available, alternate direct requests and advice, aiming for about one consultation in three asking for advice. Keep the same choices if the player leaves the desk or reloads. Provide all three prices up front. Require the player to select one and confirm it with the guest.
 
@@ -19,7 +19,7 @@ These are classic polish prices in coins, before tips and furniture bonuses. Cha
 ## Hands-on techniques
 
 - **Polish.** Drag from base to tip. Score each nail from 0 to 100 using 70% coverage, 20% clean edges and 10% stroke direction. Unpainted nails score zero. Average the five scores.
-- **Details.** Pick the base shade, paint five nails and open Add details. Choose a tool for each layer, then trace, tap or drag on the enlarged nail. Use Undo to correct a mark. The finished detail repeats on the accent nails or across the set. [Recipes](nail-recipes.md) gives each sequence and its shopping list.
+- **Details.** Pick any swatch or mix a custom base for the whole set, paint five nails and open Add details. Choose a tool for each layer, then trace, tap or drag on the enlarged nail. Use Undo to correct a mark. The finished detail repeats on the accent nails or across the set. [Recipes](nail-recipes.md) gives each sequence and its shopping list.
 - **Cat-eye.** Drag the magnet diagonally through wet Magnetic jade, then use the lamp and Glass top. Snow Paws takes a different path. Set Silver blue before dotting the pad and three toes.
 - **Scoring.** Round the average polish score, then subtract two points per wrong tool, up to ten. An incomplete gesture can be retried. Manual work is untimed. Practice offers free samples without paying out a guest order.
 
@@ -47,7 +47,7 @@ Three systems affect different decisions.
 - **Seasonal collection.** Introduce limited designs, ingredients and decorative accents. The featured nail set earns a 10-coin premium during its event. Owned designs remain available afterward at their normal art price. Start with October Halloween and December Christmas. Use rainy-season collections during quieter months.
 - **Trending Decoration.** Matching five room slots to the featured furniture collection earns the [weekly 20% bonus](progression.md#trending-decoration). A separate seasonal window display affects foot traffic. A player can keep Noir furniture and hang Christmas lights together.
 
-Use the current UTC calendar for weekly and seasonal changes. Snapshot the active premiums at service confirmation. Show tomorrow’s event at closing so a player can replace expired decorations before opening.
+Use the current UTC calendar for weekly and seasonal changes. Snapshot the active premiums at service confirmation. Check the current event under Décor and replace expired decorations before opening.
 
 ## Salon care
 
@@ -57,17 +57,18 @@ Click the cleanliness meter to see the checklist. Move within reach of a task an
 | --- | --- | --- |
 | First, third and subsequent odd-numbered payments each day | A muddy patch appears at the first free spot, up to three. Each costs 15 cleanliness points. | Sweep a patch to restore 15. |
 | Clock reaches noon | The tall plant wilts once and costs 25 points while dry. | Water it to restore 25. |
-| Pet the cat | The cat shows a heart once per day. | Optional, with no cleanliness effect. |
+| Visit a pet | Name each animal in Pets. Each can show one heart per day. | Optional, with no cleanliness effect. |
+| Visit a small pot or display | Water it independently once per day. | Optional, with no cleanliness effect. |
 
-Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next day. A healthy plant and a spotless floor always restore 100. Cleaning changes the booking forecast immediately. Completed guest ratings and payments stay fixed.
+Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next day. A healthy plant and a spotless floor always restore 100. Choosing a plant style changes the foliage and pots throughout the room. Seasonal blooms keep their event colors. Cleaning changes the internal booking forecast immediately. Completed guest ratings and payments stay fixed.
 
 ## Closing the salon
 
-Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills before opening the report. After hours the clock stays stopped until the player explicitly opens the next day.
+Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills. Wait until the last departing character has walked out, then play the evening transition and show the report. After hours the clock stays stopped until the player explicitly opens the next day.
 
-Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, spending, net change, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor and see the forecast change as they clean or decorate.
+Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, spending, net change, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor to clean or decorate. Start a new day with a sunrise transition. Keep the following demand calculation internal.
 
-1. Start with four guests for one room. Add two per extra staffed room. Reputation unlocks the ability to open more rooms and attracts more complex requests. Reserve VIP and returning appointments within the forecast.
+1. Start with four guests. Add two when the salon has both a second desk and a technician.
 2. Average the day’s checked-out guest reviews, round to the nearest whole star with halves up and subtract three. This gives a change of −2 to +2 guests. With no reviews, use zero change.
 3. Add one guest for a current seasonal display, zero for everyday décor, or subtract one for an expired event display. For example, Halloween pumpkins in December cost one guest. Apply this once per salon.
 4. Subtract one guest if cleanliness is below 80%. Remove that penalty if the player tidies up before opening.

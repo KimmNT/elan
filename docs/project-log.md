@@ -13,6 +13,12 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-17 · Owner facing on quick turns
+
+- [x] **Reproduce.** Hold W in open space, release it and tap S briefly, then reverse the sequence. At 60 fps a single frame in the opposite direction left the owner facing about 141° away from the last step. Holding either key long enough already gave the correct direction.
+- [x] **Fix.** [World.movePlayer](../src/world/scene.ts#L329) used to turn gradually toward the requested direction only while a key was down. Now the owner faces the actual step after collision checks, even on the first frame. A fully blocked step keeps the last facing and stops the walking animation. Guests and sweeping retain smooth turns.
+- [x] **Regression check.** In isolated Chrome, W moved up the screen away from the camera and S moved down toward it. Both one-frame reversals, A/D, all four diagonals and sliding along the desk and wall had 0° measured error. A blocked corner preserved facing. Checked the [landing update](../index.html#updates) at 390 and 1280 px. The production build passed with the existing chunk size warning.
+
 ## 2026-12-17 · Named owners, Fashion and Wardrobe
 
 - [x] **Look and save.** Version 7 stores the name, appearance and purchased wardrobe. Start with a null look and pause until setup completes. A migrated shift with a prior season must wait to refresh the calendar. Verified a version 6 salon with a running technician, an unpaid bill, lookbook, room finishes, cash and reputation. A damaged outfit falls back to a valid starter look without wiping the ledger. Use [wardrobe tests](../tests/wardrobe.test.mjs) for migration and reset checks.

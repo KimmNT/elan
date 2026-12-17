@@ -326,12 +326,16 @@ export class World implements SalonWorld {
     forward.normalize()
     const heading = new T.Vector3(-forward.z, 0, forward.x).multiplyScalar(right).addScaledVector(forward, up).normalize()
     const dx = heading.x * dt * 2.9, dz = heading.z * dt * 2.9
-    const nextX = { x: root.position.x + dx, z: root.position.z }
+    const { x, z } = root.position
+    const nextX = { x: x + dx, z }
     if (this.walkable(nextX, true)) root.position.x = nextX.x
-    const nextZ = { x: root.position.x, z: root.position.z + dz }
+    const nextZ = { x: root.position.x, z: z + dz }
     if (this.walkable(nextZ, true)) root.position.z = nextZ.z
-    this.rotate(root, Math.atan2(dx, dz), dt)
-    this.player.pose(dt, true, false)
+    // Even a one-frame tap should face the step that cleared the furniture.
+    const movedX = root.position.x - x, movedZ = root.position.z - z
+    const walking = movedX !== 0 || movedZ !== 0
+    if (walking) root.rotation.y = Math.atan2(movedX, movedZ)
+    this.player.pose(dt, walking, false)
   }
 
   private rotate(root: T.Group, yaw: number, dt: number) {

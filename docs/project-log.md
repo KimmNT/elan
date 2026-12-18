@@ -14,6 +14,14 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-18 · Playtest fixes: facing, right-click, staff hours, Settings
+
+- [x] **Owner walks backwards after a look change.** Repro: face the owner more than 90° from the camera's forward, change any outfit item, then walk with WASD. Cause: [scene.ts](../src/world/scene.ts) copied the old owner's quaternion onto the rebuilt one; past 90° three.js reads that back as x = z = 180°, and WASD steps set only `rotation.y`, so the flip stayed. Now only the yaw is copied. Checked live: after a forced rebuild at yaw 2.5 the rotation is `[0, 2.5, 0]` and a step faces forward.
+- [x] **Right-click movement sometimes late.** Route planning takes at most about 12 ms, and the frame rate was 49 fps with four desks. On Windows the browser fires `contextmenu` only when the right button is released, so the walk waited for the release. The route now starts on the right button's `pointerdown`; `contextmenu` is only suppressed. Checked live: the route is planned 0.5 ms after the press with no release.
+- [x] **Staff hours.** At closing every employee walks to the entrance and hides; on opening they reappear at the entrance and walk to their posts. Hidden staff no longer block the owner's path, and the cleaner picks up chores again after returning. Checked live with four technicians, a greeter, cashier and cleaner through close and day 2.
+- [x] **Settings.** The pause menu's Movement tile became Settings: Movement choices, plus Sound and Language shown disabled (no sound or translations exist yet).
+- [ ] **Still to check.** A save reloaded after hours shows the team walking out once. Hiring while closed shows the new hire walking out. Decide whether either needs handling.
+
 ## 2026-12-18 · Blush fix and eight hairstyles
 
 - [x] **Dark rim around blush, fixed.** Cause: [softSpot](../src/world/owner-shapes.ts) faded the cheek gradient to transparent *black*, so the edge texels carried black colour into texture filtering. It now fades to the blush colour at zero alpha, like the trial's `blushTexture`. Checked Curly crop in Side on the comparison page: the game owner's cheek matches the Smooth trial.

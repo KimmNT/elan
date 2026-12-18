@@ -37,4 +37,13 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Live check: decline, dream request, buying supplies, brush switch, handle art
 - [x] Landing page update entry
 - [ ] Run `npm test` (needs the user's go-ahead)
-- [ ] Live check: trend premium, technician skipping a dream request, declined count in the closing report
+- [ ] Live check: trend premium, technician skipping a dream request, declined count in the closing report (declined count seen 2026-12-18)
+
+## 2026-12-18 playtest feedback
+- [x] Owner walks backwards after a look change (copy yaw only)
+- [x] Right-click walk starts on press, not release
+- [x] Staff walk out at closing, walk in at opening
+- [x] Settings menu: Movement, Sound (disabled), Language (disabled)
+- [x] Typecheck, build, landing and game gates, log and landing entries
+- [ ] User picks: customer-count model, 3x3 expansion and camera
+- [ ] Commit and push (when asked)

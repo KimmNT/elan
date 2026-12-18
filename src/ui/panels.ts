@@ -208,15 +208,22 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
   function creator() {
     dressOwner(dialog,game,back)
   }
-  function controls() {
+  // One place for player preferences. Sound and other languages are planned, so they show as unavailable.
+  function settings() {
     const mouse=movement()
-    panel('Salon controls','Movement',
+    panel('Salon settings','Settings',
+      '<h3 class="setting">Movement</h3>'+
       '<p>Choose how to walk around the salon. Left-click a nearby guest or object to interact.</p>'+
       '<div class="choices">'+
       ['WASD','Right-click to move'].map((title,i)=>
         '<button class="choice" aria-pressed="'+(mouse===!!i)+'"><span>'+title+'<small>'+
         (i?'Right-click the floor to walk there. Right-click another spot to change course.':'Hold a key to walk. Combine two directions to move diagonally.')+
-        '</small></span></button>').join('')+'</div>',[['Back',menu],['Resume',back,'primary']])
+        '</small></span></button>').join('')+'</div>'+
+      '<h3 class="setting">Sound</h3>'+
+      '<label class="setting-row"><input type="checkbox" disabled> Music and sound effects <small>Coming soon</small></label>'+
+      '<h3 class="setting">Language</h3>'+
+      '<label class="setting-row"><select disabled><option>English</option></select> <small>More languages later</small></label>',
+      [['Back',menu],['Resume',back,'primary']])
     dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((button,i)=>{
       button.onclick=()=>{
         movement(!!i)
@@ -240,13 +247,13 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
       ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
       ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],
-      ['Wardrobe',()=>dressOwner(dialog,game,menu)],['Movement',controls]]
+      ['Wardrobe',()=>dressOwner(dialog,game,menu)],['Settings',settings]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel('Day '+s.day+' · Paused','élan',
       '<div class="profile"><span>Level '+s.level+'</span><span>'+symbol('cash').outerHTML+s.cash+' coins</span><span>'+symbol('stars').outerHTML+s.reputation+' reputation</span></div>'+
-      '<details class="help"><summary>How to play</summary><p>Choose WASD or right-click in Movement. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
+      '<details class="help"><summary>How to play</summary><p>Choose WASD or right-click in Settings. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
       '<p>Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Opening the next day pays all expenses.</p></details>'+
       '<small>'+(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons)
     const actions=dialog.querySelector('.actions')!

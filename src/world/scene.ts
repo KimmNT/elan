@@ -17,6 +17,9 @@ type Employee = {
   yaw: number
   path: Point[]
   speed: number
+  // After closing, staff walk out (leaving) and stay hidden (away) until the salon opens again.
+  leaving?: boolean
+  away?: boolean
 }
 type Actor = { model: Person; guest: Guest; path: Point[]; speed: number; exiting?: boolean }
 const entrance = { x: -4.45, z: 1.28 }
@@ -121,6 +124,7 @@ export class World implements SalonWorld {
     window.addEventListener('keyup', this.keyUp)
     window.addEventListener('blur', this.clearInput)
     window.addEventListener('contextmenu', this.contextMenu)
+    window.addEventListener('pointerdown', this.rightPress)
     canvas.addEventListener('pointermove', this.pointerMove)
     canvas.addEventListener('pointerleave', this.pointerLeave)
     canvas.addEventListener('pointerdown', this.pointerDown)
@@ -154,7 +158,9 @@ export class World implements SalonWorld {
       const current = this.player.root
       const replacement = new Person(this.scene, 2, 'player', state.look ?? undefined)
       replacement.root.position.copy(current.position)
-      replacement.root.quaternion.copy(current.quaternion)
+      // Copy only the yaw. A copied quaternion past 90° reads back as x = z = 180°, and since steps
+      // set rotation.y alone, that leftover flip made the owner walk backwards after a look change.
+      replacement.root.rotation.set(0, current.rotation.y, 0)
       // The marker and contact shadow belong to the world, independent of the outfit.
       replacement.root.add(this.marker, this.playerShadow)
       this.player.dispose()
@@ -224,6 +230,10 @@ export class World implements SalonWorld {
         model.root.rotation.y=yaw
         employee={model,serving,destination:{x,z},yaw,path:[],speed:0}
         this.employees.set(key,employee)
+      } else if (employee.leaving || employee.away) {
+        // Keep walking out; the new post is used when the salon opens again.
+        employee.destination={x,z}
+        employee.yaw=yaw
       } else if (employee.destination.x!==x || employee.destination.z!==z) {
         const from=employee.model.root.position
         employee.destination={x,z}
@@ -243,9 +253,10 @@ export class World implements SalonWorld {
     if (state.cashier) show('cashier',3,0x718da0,3.38,-2.43,0)
     if (state.cleaner) {
       show('cleaner',6,0x7b9d91,-1.9,2.82,0)
-      const root=this.employees.get('cleaner')!.model.root
+      const cleaner=this.employees.get('cleaner')!
+      const root=cleaner.model.root
       const chore=state.dry?'plant':state.dirt?.length ? dirtTargets[state.dirt[0]] : null
-      if (chore!==this.cleanerChore) {
+      if (chore!==this.cleanerChore && !cleaner.leaving && !cleaner.away) {
         this.cleanerChore=chore ?? null
         this.cleanerBroom.visible=this.wateringCan.visible=false
         const target=chore ? careTargets[chore].stand : {x:-1.9,z:2.82}
@@ -312,7 +323,7 @@ export class World implements SalonWorld {
     if (x < -3.60 && z < -2.25) return false
     if (this.state.pets?.some(id => difference(point, careTargets[id].point) < .47)) return false
     if (player && !ignoreEmployees && [...this.employees.values()].some(employee =>
-      difference(point,employee.model.root.position)<.40)) return false
+      !employee.away && difference(point,employee.model.root.position)<.40)) return false
     return !deskX.some((center, i) => i < this.stationCount
       && Math.abs(x - center) < 1.20 && Math.abs(z - deskZ) < (player && z < deskZ ? .98 : .59))
   }
@@ -418,6 +429,55 @@ export class World implements SalonWorld {
         break
       }
     }
+  }
+
+  /**
+   * Staff go home once the salon closes and come back through the door when it opens.
+   * Returns true while the employee is leaving or away, so the usual post behaviour is skipped.
+   */
+  private commute(key:string,employee:Employee,closed:boolean,dt:number) {
+    const root=employee.model.root
+    if (closed) {
+      if (employee.away) return true
+      if (!employee.leaving) {
+        employee.leaving=true
+        employee.path=this.route(root.position,entrance)
+        employee.speed=2.7
+        if (key==='cleaner') {
+          this.cleanerChore=null
+          this.cleanerPath=[]
+          this.cleanerBroom.visible=this.wateringCan.visible=false
+        }
+      }
+      if (employee.path.length) {
+        this.walkActor(root,employee.path,employee.speed*dt,dt)
+        employee.model.pose(dt,true,false)
+      } else {
+        root.visible=false
+        employee.away=true
+        employee.leaving=false
+      }
+      this.redraw=true
+      return true
+    }
+    if (!employee.away && !employee.leaving) return false
+    // A new day: step in at the entrance and walk to the post.
+    employee.away=employee.leaving=false
+    root.visible=true
+    root.position.set(entrance.x,0,entrance.z)
+    const post=key==='cleaner' ? {x:-1.9,z:2.82} : employee.destination
+    const path=this.route(entrance,post)
+    if (key==='cleaner') {
+      // Chores found while away are picked up again by the next sync.
+      this.cleanerChore=null
+      this.cleanerPath=path
+      this.cleanerSpeed=2.7
+    } else {
+      employee.path=path
+      employee.speed=2.7
+    }
+    this.redraw=true
+    return false
   }
 
   private updateCleaner(dt:number,employee:Employee,closed=false) {
@@ -562,6 +622,7 @@ export class World implements SalonWorld {
     // A worker can be assigned to a nearby desk while the owner is standing there.
     // Let the owner move away from such an overlap.
     return [...this.employees.values()].every(employee=>{
+      if (employee.away) return true
       const point=employee.model.root.position
       const distance=difference(to,point)
       return distance>=.40 || distance>difference(from,point)
@@ -669,11 +730,21 @@ export class World implements SalonWorld {
     this.clearKeys()
     this.cancelPath()
   }
+  // The browser menu stays suppressed over the floor and labels; the walk itself starts on press.
   private contextMenu = (event:MouseEvent) => {
-    if (!this.state.rightClick || this.paused || this.sweeping) return
+    if (this.state.rightClick && this.moveTarget(event)) event.preventDefault()
+  }
+  private moveTarget(event:MouseEvent) {
     const target=event.target
     const pin=target instanceof Element ? target.closest('#targets .pin') : null
-    if (target!==this.canvas && !pin) return
+    return target===this.canvas || pin ? { pin } : null
+  }
+  // Windows fires contextmenu only when the right button is released, which made walks feel late.
+  private rightPress = (event:PointerEvent) => {
+    if (event.button !== 2 || !this.state.rightClick || this.paused || this.sweeping) return
+    const hit=this.moveTarget(event)
+    if (!hit) return
+    const pin=hit.pin
     event.preventDefault()
     const anchor=pin ? this.anchor(pin.id) : null
     const rect=this.canvas.getBoundingClientRect()
@@ -765,6 +836,7 @@ export class World implements SalonWorld {
       this.movePlayer(step)
       this.updateActors(step)
       for (const [key,employee] of this.employees) {
+        if (this.commute(key,employee,closed,step)) continue
         if(key==='cleaner') this.updateCleaner(step,employee,closed)
         else if (employee.path.length) {
           this.walkActor(employee.model.root,employee.path,employee.speed*step,step)
@@ -804,6 +876,7 @@ export class World implements SalonWorld {
     window.removeEventListener('keyup', this.keyUp)
     window.removeEventListener('blur', this.clearInput)
     window.removeEventListener('contextmenu', this.contextMenu)
+    window.removeEventListener('pointerdown', this.rightPress)
     this.canvas.removeEventListener('pointermove', this.pointerMove)
     this.canvas.removeEventListener('pointerleave', this.pointerLeave)
     this.canvas.removeEventListener('pointerdown', this.pointerDown)

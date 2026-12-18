@@ -8,7 +8,7 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and ch
 
 Enter your name and choose your owner before the clock starts. Gender stays fixed for that salon. **Esc → Wardrobe** lets you rename your owner, change features and clothing, and remove the sage apron. Try on new pieces at **Computer → Fashion**. Buying adds the piece to your Wardrobe. Select **Wear now** to put it on immediately.
 
-Use WASD to walk, or choose **Esc → Movement → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
+Use WASD to walk, or choose **Esc → Settings → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 

@@ -35,6 +35,9 @@ kbd+kbd{margin-left:.65em}
 #meter{display:block;height:100%;background:#b0c89f;transition:width .3s}
 .low #meter{background:#edaf71}
 #chores{white-space:pre-line;line-height:1.75;font-size:.85em}
+.setting{margin:1.1em 0 .35em;font-size:.95em}
+.setting-row{display:flex;align-items:center;gap:.6em;opacity:.62}
+.setting-row small{display:inline}
 #trend{display:grid;gap:.2em;width:100%;padding:.6em 1em;font-size:.84em}
 #trend b{color:#f3d79a}
 #trend small{color:#e4dccb;line-height:1.35}

@@ -22,6 +22,8 @@ export type WardrobeItem = {
   level: number
   colors: number[]
   style?: string
+  // A colourway's colour and garment, so a translated name can put them in that language's order.
+  colorway?: [color: string, garment: string]
 }
 
 function item(slot: Slot, id: string, name: string, colors: number[], price = 0, level = 1): WardrobeItem {
@@ -130,7 +132,8 @@ const colorwayNames: Record<string, string[]> = {
 for (const [slot, prefix, name, style, colors, price, level] of colorways) {
   for (const [index, palette] of colors.entries()) {
     const colorName = colorwayNames[prefix][index]
-    wardrobeItems.push({ ...item(slot, `${prefix}-${index + 1}`, `${colorName} ${name.toLowerCase()}`, palette, price, level), style })
+    wardrobeItems.push({ ...item(slot, `${prefix}-${index + 1}`, `${colorName} ${name.toLowerCase()}`, palette, price, level), style,
+      colorway: [colorName, name] })
   }
 }
 for (const [id, name, color] of [

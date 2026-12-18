@@ -11,58 +11,58 @@
   <link rel="stylesheet" href="./src/ui/studio.css">
 </head>
 <body>
-  <canvas id="world" aria-label="Salon floor. Move with WASD and click to interact."></canvas>
+  <canvas id="world" aria-label="Salon floor. Move with WASD and click to interact." data-t-aria-label></canvas>
   <main id="floor" hidden>
     <div class="upper left shift">
       <div class="glass row"><div class="time"><span id="day"></span><b id="clock"></b><span id="hours"></span></div></div>
       <button id="care" class="glass" aria-expanded="false" aria-controls="chores">
-        <span>Cleanliness <b id="score"></b></span>
+        <span><span data-t>Cleanliness</span> <b id="score"></b></span>
         <span class="track"><span id="meter"></span></span>
       </button>
       <div class="glass" id="chores" hidden></div>
       <div class="glass" id="trend" role="status">
-        <span>Trending · <b id="trendName"></b></span>
+        <span><span data-t>Trending</span> · <b id="trendName"></b></span>
         <small id="trendStyles"></small>
       </div>
     </div>
     <div class="upper right row">
-      <div class="glass row wallet"><span id="stars" title="Reputation"></span><b id="cash"></b></div>
-      <button class="glass" id="menu" aria-label="Salon menu and pause" title="Menu (Esc)">☰</button>
+      <div class="glass row wallet"><span id="stars" title="Reputation" data-t-title></span><b id="cash"></b></div>
+      <button class="glass" id="menu" aria-label="Salon menu and pause" title="Menu (Esc)" data-t-aria-label data-t-title>☰</button>
     </div>
     <div id="targets"></div>
-    <div class="lower left glass row controls"><kbd id="movementKey">WASD</kbd> Move <kbd>Left click</kbd> Interact</div>
+    <div class="lower left glass row controls"><kbd id="movementKey">WASD</kbd> <span data-t>Move</span> <kbd data-t>Left click</kbd> <span data-t>Interact</span></div>
     <div class="lower right glass row" id="tasks">
-      <div class="prompt"><span id="task" role="status"></span></div><button id="skip" hidden>Skip wait</button>
-      <button id="decorate" hidden>Decorate</button><button id="report" hidden>Day report</button>
+      <div class="prompt"><span id="task" role="status"></span></div><button id="skip" hidden data-t>Skip wait</button>
+      <button id="decorate" hidden data-t>Decorate</button><button id="report" hidden data-t>Day report</button>
     </div>
   </main>
-  <section id="work" aria-label="Manicure" hidden>
-    <canvas id="polish" width="1672" height="941" aria-label="Drag down each nail to paint"></canvas>
+  <section id="work" aria-label="Manicure" data-t-aria-label hidden>
+    <canvas id="polish" width="1672" height="941" aria-label="Drag down each nail to paint" data-t-aria-label></canvas>
     <div class="upper left glass row" id="client"></div>
     <div class="upper right glass" id="quality" role="status"></div>
     <div id="shades" class="glass" hidden></div>
-    <section id="detail" hidden aria-label="Detail workbench">
+    <section id="detail" hidden aria-label="Detail workbench" data-t-aria-label>
       <div class="tools glass">
-        <div class="row"><b id="layer"></b><button id="hint" aria-controls="instructions">Recipe</button></div>
+        <div class="row"><b id="layer"></b><button id="hint" aria-controls="instructions" data-t>Recipe</button></div>
         <div id="instructions" hidden></div>
         <p id="instruction" role="status"></p>
         <div id="toolRack"></div>
         <small id="applied"></small>
       </div>
       <div id="zoom" class="glass">
-        <b>Work on this nail</b>
-        <canvas id="tip" width="360" height="630" aria-label="Enlarged nail for detail work"></canvas>
+        <b data-t>Work on this nail</b>
+        <canvas id="tip" width="360" height="630" aria-label="Enlarged nail for detail work" data-t-aria-label></canvas>
         <span id="repeat"></span>
       </div>
     </section>
     <div class="lower left row">
-      <button class="glass" id="undo">↶ Undo</button>
-      <button class="glass" id="clean">Clean nail</button>
-      <button class="glass" id="brushPick" hidden>Brush</button>
+      <button class="glass" id="undo" data-t>↶ Undo</button>
+      <button class="glass" id="clean" data-t>Clean nail</button>
+      <button class="glass" id="brushPick" hidden data-t>Brush</button>
     </div>
-    <div class="lower glass" id="guide">Drag from base to tip ↓</div>
-    <button class="lower right primary" id="finish" disabled>Finish set</button>
-    <button id="leavePractice" class="glass" hidden>Leave practice</button>
+    <div class="lower glass" id="guide" data-t>Drag from base to tip ↓</div>
+    <button class="lower right primary" id="finish" disabled data-t>Finish set</button>
+    <button id="leavePractice" class="glass" hidden data-t>Leave practice</button>
   </section>
   <div id="notice" class="glass" role="status" hidden></div>
   <div id="turn" hidden role="status"></div>
@@ -73,7 +73,7 @@
       document.getElementById('loading').innerHTML = 'Open élan through the local web server. Run <code>npm run dev</code> from the project folder. <a href="./index.html">Back to preview</a>'
     }
   </script>
-  <aside id="small">Play élan on a wider screen with a keyboard and mouse.<a href="./index.html">Visit the salon preview</a></aside>
+  <aside id="small"><span data-t>Play élan on a wider screen with a keyboard and mouse.</span><a href="./index.html" data-t>Visit the salon preview</a></aside>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

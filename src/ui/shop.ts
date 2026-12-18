@@ -11,6 +11,7 @@ import type { Design, SalonGame } from '../game/api.ts'
 import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
+import { t, tn } from '../i18n/index.ts'
 
 type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Recipes'
 type ReturnFn=()=>void
@@ -25,7 +26,8 @@ const samples:Record<string,Move>={
   dot:'dot',light:'cure',liner:'swirl',sponge:'fade',buff:'soap',magnet:'stripe',pick:'gem'
 }
 const recipeOf=(d:Design)=>recipes.find(r=>'recipe-'+r.id===d.id)
-const preview=(d:Design)=>'<canvas width="192" height="336" data-sample="'+d.id+'" aria-label="'+d.name+' sample"></canvas>'
+const preview=(d:Design)=>'<canvas width="192" height="336" data-sample="'+d.id+'" aria-label="'+t('{name} sample',{name:tn(d.name)})+'"></canvas>'
+const coins=(n:number)=>t('{n} coins',{n})
 export function drawSamples(){
   for(const canvas of dialog.querySelectorAll<HTMLCanvasElement>('[data-art]')){
     const move=samples[canvas.dataset.art!]
@@ -63,54 +65,57 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     }
   }
   function brushes(){
-    return '<p class="rack-note">Decorate the handle of the brush you paint with. Switch between owned handles here or at the manicure table.</p>'+
+    return '<p class="rack-note">'+t('Decorate the handle of the brush you paint with. Switch between owned handles here or at the manicure table.')+'</p>'+
       '<div class="stock brushes">'+handles.map(h=>{
         const owned=!h.price||s.handles.includes(h.id)
-        const reason=h.level>s.level?'Unlocks at level '+h.level:h.price>s.cash?'Need '+(h.price-s.cash)+' more coins':''
-        const control=s.handle===h.id?'<span class="equipped">In use</span>':
-          owned?'<button data-handle-use="'+h.id+'">Use</button>':
-          '<button data-handle-buy="'+h.id+'" aria-label="Buy '+h.name+' for '+h.price+' coins" '+(reason?'disabled':'')+'>'+h.price+' coins</button>'+
+        const name=t(h.name)
+        const reason=h.level>s.level?t('Unlocks at level {n}',{n:h.level}):h.price>s.cash?t('Need {n} more coins',{n:h.price-s.cash}):''
+        const control=s.handle===h.id?'<span class="equipped">'+t('In use')+'</span>':
+          owned?'<button data-handle-use="'+h.id+'">'+t('Use')+'</button>':
+          '<button data-handle-buy="'+h.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:h.price})+'" '+(reason?'disabled':'')+'>'+coins(h.price)+'</button>'+
           (reason?'<small>'+reason+'</small>':'')
-        return '<article><canvas data-brush="'+h.id+'" width="48" height="159" aria-label="'+h.name+' handle"></canvas>'+
-          '<div><small>Brush handle</small><b>'+h.name+'</b><small>'+h.description+'</small></div>'+control+'</article>'
+        return '<article><canvas data-brush="'+h.id+'" width="48" height="159" aria-label="'+t('{name} handle',{name})+'"></canvas>'+
+          '<div><small>'+t('Brush handle')+'</small><b>'+name+'</b><small>'+t(h.description)+'</small></div>'+control+'</article>'
       }).join('')+'</div>'
   }
   function price(id:string){
     const item=stock(id)
-    return '<button data-supply="'+id+'" '+(s.cash<item.price?'disabled':'')+'>Buy '+item.name+' · '+item.price+'</button>'
+    return '<button data-supply="'+id+'" '+(s.cash<item.price?'disabled':'')+'>'+t('Buy {name} · {n}',{name:t(item.name),n:item.price})+'</button>'
   }
   function storage(){
     const list=supplies.filter(item=>tab==='Storage'?stocked(item.id,s.supplies) && (category==='All'||category===item.kind)
       :item.kind===(tab==='Polish colors'?'Polish':tab==='Nail art'?'Art':'Tools'))
-    return '<p class="rack-note">Buy once and reuse on any set. Basic walk-in shades and event materials come with the salon.</p>'+
+    return '<p class="rack-note">'+t('Buy once and reuse on any set. Basic walk-in shades and event materials come with the salon.')+'</p>'+
       '<div class="stock">'+list.map(item=>{
         const held=stocked(item.id,s.supplies)
-        const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':item.kind==='Tools'?toolPicture(samples[item.id]).outerHTML:'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="Example effect"></canvas>'
-        return '<article>'+icon+'<div><small>'+item.kind+'</small><b>'+item.name+'</b></div>'+
-          (held?'<span class="equipped">'+(item.price?'Owned':'Starter')+'</span>':
-            '<button data-supply="'+item.id+'" aria-label="Buy '+item.name+' for '+item.price+' coins" '+(s.cash<item.price?'disabled':'')+'>'+item.price+' coins</button>')+'</article>'
+        const name=t(item.name)
+        const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':item.kind==='Tools'?toolPicture(samples[item.id]).outerHTML:'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="'+t('Example effect')+'"></canvas>'
+        return '<article>'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b></div>'+
+          (held?'<span class="equipped">'+t(item.price?'Owned':'Starter')+'</span>':
+            '<button data-supply="'+item.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:item.price})+'" '+(s.cash<item.price?'disabled':'')+'>'+coins(item.price)+'</button>')+'</article>'
       }).join('')+'</div>'
   }
   function book(){
     const list=styles.filter(d=>category==='All'||recipeOf(d)?.group===category||(category==='Ready'&&(!recipeOf(d)||hasRecipe(recipeOf(d)!.id,s.supplies))))
-    return '<p class="rack-note">Practice with samples for free. Stock the missing items to offer a specialty during a direct consultation.</p>'+
+    return '<p class="rack-note">'+t('Practice with samples for free. Stock the missing items to offer a specialty during a direct consultation.')+'</p>'+
       '<div class="book">'+list.map(d=>{
         const r=recipeOf(d)
         const needs=r?.needs??['ice','light','dot','white','glass']
         const missing=needs.filter(id=>!stocked(id,s.supplies))
-        return '<article>'+preview(d)+'<div><b>'+d.name+'</b><small>'+formula(d)+'</small>'+
-          '<details><summary>'+(missing.length?missing.length+' missing':'Kit ready')+' · supplies</summary><small>'+needs.map(id=>stock(id).name).join(', ')+'</small></details>'+
-          '<div class="purchases">'+missing.map(price).join('')+'</div></div><button class="primary" data-practice="'+d.id+'">Practice</button></article>'
+        return '<article>'+preview(d)+'<div><b>'+tn(d.name)+'</b><small>'+tn(formula(d))+'</small>'+
+          '<details><summary>'+(missing.length?t('{n} missing',{n:missing.length}):t('Kit ready'))+' · '+t('supplies')+'</summary><small>'+needs.map(id=>t(stock(id).name)).join(', ')+'</small></details>'+
+          '<div class="purchases">'+missing.map(price).join('')+'</div></div><button class="primary" data-practice="'+d.id+'">'+t('Practice')+'</button></article>'
       }).join('')+'</div>'
   }
   function render(){
     const filters=tab==='Storage'?['All','Polish','Art','Tools']:tab==='Recipes'?['All','Ready',...new Set(recipes.map(r=>r.group))]:[]
     dialog.className=tab==='Fashion'?'catalog fashion':'catalog'
-    dialog.innerHTML='<div class="shop-top"><div><span class="label">élan · Level '+s.level+'</span><h1 id="title">Salon computer</h1></div><div id="wallet">'+s.cash+' coins<small>'+bills(s).total+' due</small></div><button id="shopBack">'+iconLabel('Back')+'</button></div>'+
-      '<div class="shop-tabs">'+tabs.map(t=>'<button data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+iconLabel(t)+'</button>').join('')+
-      (filters.length?'<select id="filter" aria-label="Filter '+tab+'">'+filters.map(v=>'<option '+(category===v?'selected':'')+'>'+v+'</option>').join('')+'</select>':'')+'</div>'+
+    dialog.innerHTML='<div class="shop-top"><div><span class="label">'+t('élan · Level {n}',{n:s.level})+'</span><h1 id="title">'+t('Salon computer')+'</h1></div><div id="wallet">'+coins(s.cash)+'<small>'+t('{n} due',{n:bills(s).total})+'</small></div><button id="shopBack">'+iconLabel('Back')+'</button></div>'+
+      '<div class="shop-tabs">'+tabs.map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
+      // Option values stay English: they are compared with the supply kinds and recipe groups.
+      (filters.length?'<select id="filter" aria-label="'+t('Filter {tab}',{tab:t(tab)})+'">'+filters.map(v=>'<option value="'+v+'" '+(category===v?'selected':'')+'>'+t(v)+'</option>').join('')+'</select>':'')+'</div>'+
       '<div class="shelf" tabindex="0">'+content()+'</div>'+
-      '<div id="moreItems" hidden>Scroll for more ↓</div>'
+      '<div id="moreItems" hidden>'+t('Scroll for more ↓')+'</div>'
     if(!dialog.open)dialog.showModal()
     shelf().scrollTop=scroll
     const scroller=shelf()

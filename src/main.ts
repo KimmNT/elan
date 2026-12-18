@@ -8,6 +8,9 @@ import { recipes } from './content/recipes.ts'
 import type { CareTarget, Guest, SalonGame } from './game/api.ts'
 import { createWorld, type WorldState } from './world/index.ts'
 import { dialog, get, painting, panels } from './ui/panels.ts'
+import { t, tn, translatePage } from './i18n/index.ts'
+
+translatePage()
 
 const game: SalonGame = new Salon()
 // A browser control preference is independent of the salon and survives Start over.
@@ -19,9 +22,9 @@ function movement(mouse = rightClick) {
     rightClick = mouse
     try { localStorage.setItem(movementKey,mouse?'mouse':'keys') } catch { /* Use this tab only. */ }
   }
-  const key = mouse?'Right click':'WASD'
+  const key = t(mouse?'Right click':'WASD')
   text(get('movementKey'),key)
-  get('world').setAttribute('aria-label','Salon floor. Move with '+key+' and left-click to interact.')
+  get('world').setAttribute('aria-label',t('Salon floor. Move with {key} and left-click to interact.',{key}))
   return rightClick
 }
 const small = matchMedia('(max-width:650px),(max-height:420px)')
@@ -88,9 +91,9 @@ function open() {
     const overlay = get('turn')
     overlay.classList.toggle('morning',morning)
     const sub = document.createElement('small')
-    sub.textContent = morning ? '09:00 · Salon open' : 'Salon closed'
+    sub.textContent = t(morning ? '09:00 · Salon open' : 'Salon closed')
     overlay.replaceChildren(createElement(morning ? Sunrise : Moon),
-      morning ? 'Day '+(game.state.day+1) : 'Good evening',sub)
+      morning ? t('Day {n}',{n:game.state.day+1}) : t('Good evening'),sub)
     overlay.hidden=false
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 1350
     const fade = overlay.animate([{opacity:0},{opacity:1,offset:.28},{opacity:1,offset:.72},{opacity:0}],duration)
@@ -125,34 +128,34 @@ function open() {
   }
   function act(id:string) {
     if (dialog.open || painting() || busy()) return
-    const move=rightClick?'Right-click the floor':'Use WASD'
+    const move=t(rightClick?'Right-click the floor':'Use WASD')
     if(id==='computer'){
-      if(!world.target(id)?.near)return notify(move+' to reach the computer at the register.')
+      if(!world.target(id)?.near)return notify(t('{move} to reach the computer at the register.',{move}))
       get('notice').hidden=true
       return ui.computer()
     }
     if (isCare(id)) {
-      const subject=isPet(id)?game.state.petNames[id]:isPot(id)?'the plant':'the footprints'
-      if (!world.target(id)?.near) return notify(move+' to walk closer to '+subject+'.')
+      const subject=isPet(id)?game.state.petNames[id]!:t(isPot(id)?'the plant':'the footprints')
+      if (!world.target(id)?.near) return notify(t('{move} to walk closer to {subject}.',{move,subject}))
       if (isPet(id)) return ui.pet(id)
       if (isPot(id)) return ui.plant(id)
       sweeping=true
       world.sweep(id,()=>{
         sweeping=false
-        if (game.care(id)) notify('Floor swept · '+game.state.cleanliness+'% clean')
+        if (game.care(id)) notify(t('Floor swept · {n}% clean',{n:game.state.cleanliness}))
       })
       return
     }
     const g=guests()[id]
     if (!g) return
-    if (id!=='door' && !world.arrived(g.id)) return notify(g.name+' is on the way.')
+    if (id!=='door' && !world.arrived(g.id)) return notify(t('{name} is on the way.',{name:g.name}))
     const underway=game.state.guests.find(other=>other.order && other.location==='station' && !other.staff)
-    if (id.startsWith('desk') && underway && underway.id!==g.id) return notify('Finish '+underway.name+'’s set first.')
-    if (!world.target(id)?.near) return notify(move+' to walk closer to '+(id==='till'?'the register':id==='door'?g.name:'the desk')+'.')
+    if (id.startsWith('desk') && underway && underway.id!==g.id) return notify(t('Finish {name}’s set first.',{name:underway.name}))
+    if (!world.target(id)?.near) return notify(t('{move} to walk closer to {subject}.',{move,subject:id==='till'?t('the register'):id==='door'?g.name:t('the desk')}))
     get('notice').hidden=true
     if (id==='door') game.greet(g.id)
     else if (id==='till' && g.bill) ui.checkout(g.bill)
-    else if (g.staff) notify('Your technician is working on this set.')
+    else if (g.staff) notify(t('Your technician is working on this set.'))
     else ui.consult(g)
   }
   get('menu').onclick=()=>{if (!busy()) ui.menu()}
@@ -186,7 +189,7 @@ function open() {
     if (!paused && !sweeping) game.tick(dt)
     if (game.state.receipts.length>paid) {
       const receipt=game.state.receipts.at(-1)!
-      notify(receipt.name+' paid · +'+receipt.total+' coins · '+receipt.stars+'★')
+      notify(t('{name} paid · +{total} coins · {stars}★',{name:receipt.name,total:receipt.total,stars:receipt.stars}))
     }
     const s=game.state
     if (s.phase!=='closed') reported=false
@@ -205,7 +208,7 @@ function open() {
         drop.style.top=target.y+'px'
         document.body.append(drop)
         drop.animate([{opacity:1,transform:'translate(-50%,-130%)'},{opacity:0,transform:'translate(-50%,45%)'}],900).onfinish=()=>drop.remove()
-        notify(pots[id]+' watered')
+        notify(t('{plant} watered',{plant:t(pots[id])}))
       }
     }
     watered=s.watered.length
@@ -216,21 +219,21 @@ function open() {
     if(moon.hasAttribute('hidden')===dusk) moon.toggleAttribute('hidden',!dusk)
     const pad=(n:number)=>String(n).padStart(2,'0')
     text(get('clock'),pad(Math.floor(minutes/60))+':'+pad(minutes%60))
-    text(get('day'),'Day '+s.day)
-    text(get('hours'),s.phase==='open'?'Open until 17:00':s.phase==='closing'?'Finishing visits':'After hours')
+    text(get('day'),t('Day {n}',{n:s.day}))
+    text(get('hours'),t(s.phase==='open'?'Open until 17:00':s.phase==='closing'?'Finishing visits':'After hours'))
     text(get('score'),s.cleanliness+'%')
     get('care').classList.toggle('low',s.cleanliness<80)
     get('meter').style.width=s.cleanliness+'%'
     const checklist=[
-      s.dry?'Water the tall plant (+25)':'Plant watered',
-      s.dirt.length?'Sweep '+s.dirt.length+' dirty '+(s.dirt.length===1?'spot':'spots')+' (+15 each)':'Floor clean',
-      'Pets greeted · '+s.cuddled.length+' / '+Object.keys(s.petNames).length,
-      s.cleanliness<80?'Below 80% · booking penalty':'Keep 80% for full bookings'
+      t(s.dry?'Water the tall plant (+25)':'Plant watered'),
+      s.dirt.length?t(s.dirt.length===1?'Sweep {n} dirty spot (+15 each)':'Sweep {n} dirty spots (+15 each)',{n:s.dirt.length}):t('Floor clean'),
+      t('Pets greeted · {n} / {total}',{n:s.cuddled.length,total:Object.keys(s.petNames).length}),
+      t(s.cleanliness<80?'Below 80% · booking penalty':'Keep 80% for full bookings')
     ]
     text(get('chores'),checklist.join('\n'))
-    text(get('trendName'),s.trend)
-    text(get('trendStyles'),(trending[s.trend]??[]).map(id=>recipes.find(r=>r.id===id)?.name??id).join(' · ')+' · +'+trendPremium+' coins')
-    text(get('cash'),s.cash+' coins')
+    text(get('trendName'),t(s.trend))
+    text(get('trendStyles'),(trending[s.trend]??[]).map(id=>tn(recipes.find(r=>r.id===id)?.name??id)).join(' · ')+' · +'+t('{n} coins',{n:trendPremium}))
+    text(get('cash'),t('{n} coins',{n:s.cash}))
     text(get('stars'),String(s.reputation))
     const actions=guests()
     const shiftPanel=get('trend').getBoundingClientRect()
@@ -243,13 +246,15 @@ function open() {
       if (pin.hidden!==hide) pin.hidden=hide
       if (pin.hidden || !target) continue
       const caption=pin.lastElementChild as HTMLElement
-      if (id==='computer') text(caption,'Computer')
+      if (id==='computer') text(caption,t('Computer'))
       else if (isPet(id)) text(caption,s.petNames[id]!)
-      else if (isPot(id)) text(caption,id==='plant' && s.dry?'Water plant':pots[id])
-      else if (isCare(id)) text(caption,'Sweep')
+      else if (isPot(id)) text(caption,t(id==='plant' && s.dry?'Water plant':pots[id]))
+      else if (isCare(id)) text(caption,t('Sweep'))
       else if (g) {
-        const label=id==='door'?(s.team.greeter?'Greeter · ':'Welcome ')+g.name+(g.patience<0?'':' · '+Math.ceil(g.patience)+'s')
-          :id==='till'?(s.team.cashier?'Cashier · ':'Check out ')+g.name:g.staff?'Tech '+((g.technician??0)+1)+' · '+Math.ceil(g.remaining)+'s':(g.order?'Resume with ':'Consult ')+g.name
+        const name=g.name
+        const label=id==='door'?t(s.team.greeter?'Greeter · {name}':'Welcome {name}',{name})+(g.patience<0?'':' · '+Math.ceil(g.patience)+'s')
+          :id==='till'?t(s.team.cashier?'Cashier · {name}':'Check out {name}',{name})
+          :g.staff?t('Tech {n}',{n:(g.technician??0)+1})+' · '+Math.ceil(g.remaining)+'s':t(g.order?'Resume with {name}':'Consult {name}',{name})
         text(caption,label)
       }
       pin.classList.toggle('near',target.near)
@@ -278,24 +283,24 @@ function open() {
     const gap=Math.ceil(nextArrival(s)-s.elapsed)
     get('skip').hidden=!!s.guests.length || s.phase!=='open'
     const last=s.arrived>=s.expected
-    text(get('skip'),last?'Skip to close':'Skip wait')
+    text(get('skip'),t(last?'Skip to close':'Skip wait'))
     get('report').hidden=get('decorate').hidden=!ready()
     get('skip').hidden ||= busy()
     let hint=''
     if (!changing) {
-      if (sweeping) hint='Sweeping…'
-      else if (s.phase==='closed') hint=ready()?'After hours':'Saying goodbye…'
-      else if (actions.till && !s.team.cashier) hint='Collect payment at the register'
-      else if (guest) hint='Walk to '+guest.name+'’s desk'
-      else if (actions.door && !s.team.greeter) hint='Click to welcome '+actions.door.name
-      else if (actions.till) hint='Cashier at work'
-      else if (actions.door) hint='Welcoming '+actions.door.name
-      else if (s.guests.length) hint='Serving guests'
-      else if (s.phase==='closing') hint='Finishing cleanup'
-      else hint=(last?'Closing in ':'Next guest in ')+gap+'s'
+      if (sweeping) hint=t('Sweeping…')
+      else if (s.phase==='closed') hint=t(ready()?'After hours':'Saying goodbye…')
+      else if (actions.till && !s.team.cashier) hint=t('Collect payment at the register')
+      else if (guest) hint=t('Walk to {name}’s desk',{name:guest.name})
+      else if (actions.door && !s.team.greeter) hint=t('Click to welcome {name}',{name:actions.door.name})
+      else if (actions.till) hint=t('Cashier at work')
+      else if (actions.door) hint=t('Welcoming {name}',{name:actions.door.name})
+      else if (s.guests.length) hint=t('Serving guests')
+      else if (s.phase==='closing') hint=t('Finishing cleanup')
+      else hint=t(last?'Closing in {n}s':'Next guest in {n}s',{n:gap})
     }
-    if (wait) hint+=' · '+wait.name+' waiting '+Math.ceil(wait.patience)+'s'
-    text(get('task'),s.team.manager && s.phase!=='closed' && hint?'Manager · '+hint:hint)
+    if (wait) hint+=' · '+t('{name} waiting {n}s',{name:wait.name,n:Math.ceil(wait.patience)})
+    text(get('task'),s.team.manager && s.phase!=='closed' && hint?t('Manager')+' · '+hint:hint)
     requestAnimationFrame(frame)
   }
   get('loading').hidden=true
@@ -307,5 +312,5 @@ function open() {
 
 try {open()} catch(error) {
   console.error(error)
-  get('loading').innerHTML='Couldn’t open the salon. Check that WebGL 2 is available and reload. <a href="./index.html">Go home</a>'
+  get('loading').innerHTML=t('Couldn’t open the salon. Check that WebGL 2 is available and reload.')+' <a href="./index.html">'+t('Go home')+'</a>'
 }

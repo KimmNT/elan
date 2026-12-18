@@ -1,5 +1,8 @@
 @font-face{font-family:Nunito;src:url('../../landing/fonts/nunito.woff2') format('woff2');font-weight:200 1000;font-display:swap}
 @font-face{font-family:Fraunces;src:url('../../landing/fonts/fraunces.woff2') format('woff2');font-weight:100 900;font-display:swap}
+/* Vietnamese letters live in separate files, loaded only when a page shows them. */
+@font-face{font-family:Nunito;src:url('../../landing/fonts/nunito-vietnamese.woff2') format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:Fraunces;src:url('../../landing/fonts/fraunces-vietnamese.woff2') format('woff2');font-weight:100 900;font-display:swap;unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
 :root{font:600 clamp(15px,1.23vw,21px)/1.4 Nunito,sans-serif;color:#fffaf0;background:#504a3e;--g:clamp(14px,1.5vw,28px);--ink:#302e28;--glass:#252a25f2;--paper:#fbf6ec;--honey:#f7d596;--sage:#405945}
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;user-select:none}
@@ -36,7 +39,9 @@ kbd+kbd{margin-left:.65em}
 .low #meter{background:#edaf71}
 #chores{white-space:pre-line;line-height:1.75;font-size:.85em}
 .setting{margin:1.1em 0 .35em;font-size:.95em}
-.setting-row{display:flex;align-items:center;gap:.6em;opacity:.62}
+.setting-row{display:flex;align-items:center;gap:.6em}
+.setting-row:has(:disabled){opacity:.62}
+.setting-row select{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:.25em .5em}
 .setting-row small{display:inline}
 #trend{display:grid;gap:.2em;width:100%;padding:.6em 1em;font-size:.84em}
 #trend b{color:#f3d79a}

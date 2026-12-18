@@ -14,6 +14,19 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-18 · Salon expansion plan agreed
+
+- [x] **Decision.** The owner agreed the [salon expansion plan](salon-expansion.md): eight rooms in a 4 × 2 grid, a sliding two-room camera with a mini map, continuous guest arrivals, and rooms with their own purpose (waiting lounge, retail corner, pedicure room, lash and brow bar, hand spa, VIP suite). Every service starts hands-on for the owner, then gets its own staff.
+- [ ] **Before Step 1.** Settle the plan's open questions, starting with whether manicure desks can go beyond four. Then write the Step 1 implementation plan.
+
+## 2026-12-18 · Vietnamese language
+
+- [x] **How it works.** [src/i18n/index.ts](../src/i18n/index.ts): `t('English text {slot}', values)` looks the English up in [vi.ts](../src/i18n/vi.ts); missing entries stay English. `tn()` translates names built from parts (`Rose pink · Glitter`, recipe formulas). `review()` rebuilds saved English guest reviews, so old saves read in Vietnamese too. Static `game.html` text carries `data-t` / `data-t-<attribute>`. The choice is stored in `elan.language` and survives Start over; changing it saves the game and reloads.
+- [x] **Decisions.** Game rules and content files stay English-only (tests load them in Node; saves keep English codes); translation happens where text is shown. Customer and pet names stay English. Where one English word means two things, the code uses a longer key and a small English table maps it back (`Water bill` → Water, `Pet type` → Pet); the décor Pet title is unchanged in English. Colourway items carry `colorway: [color, garment]` so Vietnamese can say "Áo hoodie mềm màu xanh xô thơm".
+- [x] **Fonts.** The bundled Nunito and Fraunces were Latin-only (missing 21 and 36 of 48 Vietnamese letters). Added the matching Vietnamese subsets from the installed `@fontsource-variable` packages as `landing/fonts/*-vietnamese.woff2`, loaded by `unicode-range` in the game and the landing page.
+- [x] **Checks.** Every string the code passes to `t()` (literals and content names, 708 extracted by a scratch script) has an entry, and every `{slot}` matches. Live in Vietnamese: HUD, pause menu, every shop tab and filter, décor types, Settings, Wardrobe pages and a consultation, with no untranslated text left. In development, `__untranslated` in the console lists English that has no entry yet. Switching back to English restores the original text.
+- [ ] **Still to check.** A native speaker's read of tone and nail terms; a full manicure, checkout and closing report in Vietnamese; owner creator on a fresh save. New player-facing text needs a `vi.ts` entry in the same change.
+
 ## 2026-12-18 · Playtest fixes: facing, right-click, staff hours, Settings
 
 - [x] **Owner walks backwards after a look change.** Repro: face the owner more than 90° from the camera's forward, change any outfit item, then walk with WASD. Cause: [scene.ts](../src/world/scene.ts) copied the old owner's quaternion onto the rebuilt one; past 90° three.js reads that back as x = z = 180°, and WASD steps set only `rotation.y`, so the flip stayed. Now only the yaw is copied. Checked live: after a forced rebuild at yaw 2.5 the rotation is `[0, 2.5, 0]` and a step faces forward.

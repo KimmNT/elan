@@ -4,6 +4,7 @@ import { canManage, hirePrices, stationCount } from '../game/team.ts'
 import { balance, services, shop } from '../content/salon.ts'
 import { symbol } from './pictures.ts'
 import { shopImage } from '../world/index.ts'
+import { t } from '../i18n/index.ts'
 
 type Section = 'Team' | 'Expansion'
 const roles: Record<Role, [string, string, string]> = {
@@ -15,10 +16,10 @@ const roles: Record<Role, [string, string, string]> = {
 }
 
 function purchase(s:State, verb:string, price:number, action:string, level:number, blocked='') {
-  const reason = s.level<level ? 'Level '+level+' required' : blocked ||
-    (s.cash<price ? 'Need '+(price-s.cash)+' more coins' : '')
+  const reason = s.level<level ? t('Level {n} required',{n:level}) : blocked ||
+    (s.cash<price ? t('Need {n} more coins',{n:price-s.cash}) : '')
   return '<span class="hire-action"><button class="primary" '+action+(reason?' disabled':'')+'>'+
-    verb+' · '+price+'</button>'+(reason?'<small>'+reason+'</small>':'')+'</span>'
+    t(verb)+' · '+price+'</button>'+(reason?'<small>'+reason+'</small>':'')+'</span>'
 }
 
 function staff(s:State) {
@@ -26,46 +27,47 @@ function staff(s:State) {
   const full=team.technicians.length>=stationCount(s)
   const roster=team.technicians.map((rank,i)=>{
     const job=s.guests.find(g=>g.location==='station' && g.technician===i)
-    const status=job?'Desk '+(job.station!+1)+' · '+job.name+' · '+Math.ceil(job.remaining)+'s':'Available'
+    const status=job?t('Desk {desk} · {name} · {n}s',{desk:job.station!+1,name:job.name,n:Math.ceil(job.remaining)}):t('Available')
     const promote=rank==='junior'?purchase(s,'Promote',hirePrices.senior-hirePrices.junior,
-      'data-promote="'+i+'"',4,job?'Finish this set first':''):''
-    return '<article><div><b>Tech '+(i+1)+' · '+(rank==='junior'?'Junior':'Senior')+'</b><small>'+status+'</small></div>'+promote+'</article>'
+      'data-promote="'+i+'"',4,job?t('Finish this set first'):''):''
+    return '<article><div><b>'+t(rank==='junior'?'Tech {n} · Junior':'Tech {n} · Senior',{n:i+1})+'</b><small>'+status+'</small></div>'+promote+'</article>'
   }).join('')
   const cards=(Object.keys(roles) as Role[]).map(role=>{
-    const [name,icon,task]=roles[role]
+    const [english,icon,task]=roles[role]
+    const name=t(english)
     const tech=role==='junior'||role==='senior'
-    const wage=tech ? payroll[role].base+' daily + '+payroll[role].perJob+' per set' : supportPay+' daily'
+    const wage=tech ? t('{base} daily + {job} per set',{base:payroll[role].base,job:payroll[role].perJob}) : t('{n} daily',{n:supportPay})
     const speed=s.owned.includes('speed')?balance.speed:1
     const seconds=(service:keyof typeof services)=>Math.ceil(speed*services[service][role==='senior'?'seniorSeconds':'seconds'])
-    const description=task || (role==='senior'?balance.seniorQuality:balance.staffQuality)+
-      '% technique · '+seconds('classic')+'s classic, '+seconds('gel')+'s gel'
-    const action=!tech && team[role]?'<strong class="equipped">On staff</strong>':
-      purchase(s,'Hire',hirePrices[role],'data-hire="'+role+'" aria-label="Hire '+name+' for '+hirePrices[role]+' coins"',4,
-        tech&&full?(stationCount(s)===4?'All desks staffed':'Add a desk first'):'')
+    const description=task ? t(task) : t('{quality}% technique · {classic}s classic, {gel}s gel',
+      {quality:role==='senior'?balance.seniorQuality:balance.staffQuality,classic:seconds('classic'),gel:seconds('gel')})
+    const action=!tech && team[role]?'<strong class="equipped">'+t('On staff')+'</strong>':
+      purchase(s,'Hire',hirePrices[role],'data-hire="'+role+'" aria-label="'+t('Hire {name} for {n} coins',{name,n:hirePrices[role]})+'"',4,
+        tech&&full?t(stationCount(s)===4?'All desks staffed':'Add a desk first'):'')
     return '<article>'+symbol(icon).outerHTML+'<div><b>'+name+'</b><small>'+description+'</small><small class="wage">'+wage+'</small></div>'+action+'</article>'
   })
-  const missing=[!team.technicians.length && 'technician',!team.greeter && 'greeter',!team.cashier && 'cashier'].filter(Boolean)
-  return '<section class="manager"><div><b>Manager mode</b><small>'+
-    (missing.length?'Still needed · '+missing.join(', '):'Your team can run the shift. You still open the next day.')+
+  const missing=[!team.technicians.length && 'technician',!team.greeter && 'greeter',!team.cashier && 'cashier'].filter(Boolean) as string[]
+  return '<section class="manager"><div><b>'+t('Manager mode')+'</b><small>'+
+    (missing.length?t('Still needed · {roles}',{roles:missing.map(role=>t(role)).join(', ')}):t('Your team can run the shift. You still open the next day.'))+
     '</small></div><button id="manager" aria-pressed="'+team.manager+'" '+(canManage(team)?'':'disabled')+'>'+
-    (team.manager?'On · Turn off':'Off · Turn on')+'</button></section>'+
-    '<p class="rack-note">Staff handle their own tasks as soon as you hire them. Manager mode also lets technicians choose favorites and offer stocked alternatives.</p>'+
-    '<div class="team-grid"><section><h2>Technicians</h2>'+roster+cards.slice(0,2).join('')+
-    '</section><section><h2>Front of house</h2>'+cards.slice(2).join('')+'</section></div>'+
-    '<p class="rack-note">One technician per desk. Hiring adds a teammate. Promote an idle junior to senior for the price difference. Today’s bills include new hires and promotions.</p>'
+    t(team.manager?'On · Turn off':'Off · Turn on')+'</button></section>'+
+    '<p class="rack-note">'+t('Staff handle their own tasks as soon as you hire them. Manager mode also lets technicians choose favorites and offer stocked alternatives.')+'</p>'+
+    '<div class="team-grid"><section><h2>'+t('Technicians')+'</h2>'+roster+cards.slice(0,2).join('')+
+    '</section><section><h2>'+t('Front of house')+'</h2>'+cards.slice(2).join('')+'</section></div>'+
+    '<p class="rack-note">'+t('One technician per desk. Hiring adds a teammate. Promote an idle junior to senior for the price difference. Today’s bills include new hires and promotions.')+'</p>'
 }
 
 function expansion(s:State) {
   const upgrades=shop.filter(item=>['desk','wing','fourth','speed'].includes(item.id))
-  return '<p class="rack-note">Each new desk makes room for another technician and attracts more guests from the next morning.</p>'+
+  return '<p class="rack-note">'+t('Each new desk makes room for another technician and attracts more guests from the next morning.')+'</p>'+
     '<div class="products">'+upgrades.map(({id,name,description,level,price})=>{
-      const requires=id==='wing'&&!s.owned.includes('desk')?'Add the second desk first':
-        id==='fourth'&&!s.owned.includes('wing')?'Expand the salon first':''
-      const rent=id==='desk'?' Rent rises to 50 per day.':id==='wing'?' Rent rises to 65 per day.':''
-      const action=s.owned.includes(id)?'<strong class="equipped">In use</strong>':
+      const requires=id==='wing'&&!s.owned.includes('desk')?t('Add the second desk first'):
+        id==='fourth'&&!s.owned.includes('wing')?t('Expand the salon first'):''
+      const rent=id==='desk'?' '+t('Rent rises to 50 per day.'):id==='wing'?' '+t('Rent rises to 65 per day.'):''
+      const action=s.owned.includes(id)?'<strong class="equipped">'+t('In use')+'</strong>':
         purchase(s,'Buy',price,'data-buy="'+id+'"',level,requires)
       return '<article class="product"><img alt="" src="'+shopImage(id==='speed'?'speed':'desk')+'">'+
-        '<div><b>'+name+'</b><small>'+description+rent+'</small>'+action+'</div></article>'
+        '<div><b>'+t(name)+'</b><small>'+t(description)+rent+'</small>'+action+'</div></article>'
     }).join('')+'</div>'
 }
 
@@ -75,8 +77,8 @@ export function teamPanel(game:SalonGame) {
     const s=game.state
     const count=stationCount(s)
     return '<div class="team-nav">'+(['Team','Expansion'] as const).map(tab=>
-      '<button data-section="'+tab+'" aria-pressed="'+(section===tab)+'">'+tab+'</button>').join('')+
-      '<span>'+s.team.technicians.length+' / '+count+(count===1?' desk':' desks')+' staffed</span></div>'+
+      '<button data-section="'+tab+'" aria-pressed="'+(section===tab)+'">'+t(tab)+'</button>').join('')+
+      '<span>'+t(count===1?'{staffed} / {n} desk staffed':'{staffed} / {n} desks staffed',{staffed:s.team.technicians.length,n:count})+'</span></div>'+
       (section==='Team'?staff(s):expansion(s))
   }
   function bind(root:HTMLElement,redraw:()=>void){

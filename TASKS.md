@@ -46,4 +46,19 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Settings menu: Movement, Sound (disabled), Language (disabled)
 - [x] Typecheck, build, landing and game gates, log and landing entries
 - [ ] User picks: customer-count model, 3x3 expansion and camera
-- [ ] Commit and push (when asked)
+- [x] Commit and push (a9f12cd)
+
+## Vietnamese language
+- [x] Translation module, English context table, missing-text list in dev
+- [x] Language switch in Settings (saves, reloads)
+- [x] Vietnamese font subsets for game and landing page
+- [x] All UI files, game.html, content names, saved reviews
+- [x] 708 extracted strings covered, slots match; live pass with nothing untranslated
+- [x] Typecheck, build, gates, landing entry at phone and desktop width, log, README
+- [ ] Native speaker read; full manicure, checkout and closing report in Vietnamese; creator on a fresh save
+- [x] Commit and push
+
+## Salon expansion
+- [x] Plan agreed and written to docs/salon-expansion.md
+- [ ] Open questions: manicure desks beyond four, room levels and prices, slot order
+- [ ] Step 1 implementation plan

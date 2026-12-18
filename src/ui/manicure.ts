@@ -3,6 +3,7 @@ import { recolor, stepsFor, supplies } from '../content/recipes.ts'
 import { detailBench } from './detail.ts'
 import { renderArt } from './art.ts'
 import { drawBrush } from './brushes.ts'
+import { t, tn } from '../i18n/index.ts'
 
 // The handle decoration the owner has chosen; panels set it before each set.
 let brushHandle = 'monogram'
@@ -91,11 +92,11 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
   const all=design.id.startsWith('recipe-')
   const detail=detailBench(design,()=>{
     draw()
-    get('quality').textContent='5 / 5 nails · '+(quality-detail.penalty())+'%'
-    finish.textContent='Finish set'
+    get('quality').textContent=t('5 / 5 nails')+' · '+(quality-detail.penalty())+'%'
+    finish.textContent=t('Finish set')
   })
   const shades=get('shades')
-  get('repeat').textContent=all?'Applies to all five':'Applies to two accents'
+  get('repeat').textContent=t(all?'Applies to all five':'Applies to two accents')
   get('detail').hidden=true
   clean.hidden=false
   shades.hidden=false
@@ -105,17 +106,17 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
   const custom = document.createElement('input')
   custom.type = 'color'
   const label = document.createElement('label')
-  label.append(custom,'Mix a color')
+  label.append(custom,t('Mix a color'))
   const note = document.createElement('small')
   shades.replaceChildren(title,palette,label,note)
   function showShade() {
-    title.textContent = design.shade
+    title.textContent = tn(design.shade)
     custom.value = design.color
     for (const button of palette.querySelectorAll('button')) {
       button.setAttribute('aria-pressed',String(button.value === design.color))
     }
-    note.textContent = (change ? 'Requested' : 'Original') + ' · ' + original.shade +
-      (change && design.color !== original.color ? ' · A different shade can lower the tip and art fee.' : '')
+    note.textContent = t(change ? 'Requested' : 'Original') + ' · ' + tn(original.shade) +
+      (change && design.color !== original.color ? ' · ' + t('A different shade can lower the tip and art fee.') : '')
   }
   function select(color:string) {
     if (drag || detail.active() || (change && !change(color))) return
@@ -128,9 +129,9 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
   for (const [color,name] of colors) {
     const button = document.createElement('button')
     button.style.setProperty('--shade',color)
-    button.title = name
+    button.title = tn(name)
     button.value = color
-    button.setAttribute('aria-label',name)
+    button.setAttribute('aria-label',tn(name))
     button.onclick = () => select(color)
     palette.append(button)
   }
@@ -207,11 +208,11 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
     const count = nails.filter((_,i)=>ready(i)).length
     quality = Math.round(scores.reduce((sum,n)=>sum+n.score,0)/5)
     finish.disabled = count!==5 || !!drag
-    finish.textContent=layers.length?'Add details':'Finish set'
+    finish.textContent=t(layers.length?'Add details':'Finish set')
     clean.disabled = !strokes[current].length
     undo.disabled = !history.length
-    get('quality').textContent = count+' / 5 nails'+(count?'  ·  '+quality+'%':'')
-    get('guide').textContent = count===5 ? 'All five painted' : 'Drag down each nail ↓'
+    get('quality').textContent = t('{n} / 5 nails',{n:count})+(count?'  ·  '+quality+'%':'')
+    get('guide').textContent = t(count===5 ? 'All five painted' : 'Drag down each nail ↓')
     draw()
   }
 

@@ -2,6 +2,7 @@ import { createElement, Shirt, LampDesk, Magnet, Flower2, Brush, Pipette, PenToo
   Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees, X, TrendingUp, Settings } from 'lucide'
 import { stepsFor } from '../content/recipes.ts'
 import type { Design } from '../game/api.ts'
+import { t, tn } from '../i18n/index.ts'
 import { drawTip, example } from './art.ts'
 
 const icons: Record<string, typeof Brush> = {
@@ -23,7 +24,7 @@ export function nailPicture(d: Design) {
   canvas.width = 120
   canvas.height = 210
   drawTip(canvas.getContext('2d')!,d.color,stepsFor(d).map(move => ({move,points:example(move)})))
-  return '<img class="nailSample" alt="'+d.shade+'" src="'+canvas.toDataURL()+'">'
+  return '<img class="nailSample" alt="'+tn(d.shade)+'" src="'+canvas.toDataURL()+'">'
 }
 
 const symbols:Record<string,typeof Brush>={
@@ -51,5 +52,6 @@ export function symbol(name:string) {
   return icon
 }
 export function iconLabel(name:string) {
-  return symbol(name).outerHTML + name
+  // The icon is chosen by the English name; only the caption is translated.
+  return symbol(name).outerHTML + t(name)
 }

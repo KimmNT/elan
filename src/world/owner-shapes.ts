@@ -166,11 +166,12 @@ export function pattern(key: string, draw: (c: CanvasRenderingContext2D, size: n
   return canvasTexture(`pattern:${key}`, 256, 256, c => draw(c, 256))
 }
 
-export function softSpot(color: string) {
-  return canvasTexture(`spot:${color}`, 64, 64, c => {
+// Fade to the same colour at zero alpha: fading to transparent black darkens the edge texels and leaves a ring.
+export function softSpot(rgb: string, alpha: number) {
+  return canvasTexture(`spot:${rgb}:${alpha}`, 64, 64, c => {
     const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
-    g.addColorStop(0, color)
-    g.addColorStop(1, 'rgba(0,0,0,0)')
+    g.addColorStop(0, `rgba(${rgb},${alpha})`)
+    g.addColorStop(1, `rgba(${rgb},0)`)
     c.fillStyle = g
     c.fillRect(0, 0, 64, 64)
   })

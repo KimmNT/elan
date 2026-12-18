@@ -14,7 +14,7 @@ The [Fashion catalog](../src/content/wardrobe.ts) uses the salon wallet. Purchas
 
 | Slot | Level 1 · coins | Level 2 · coins | Level 3 · coins |
 | --- | --- | --- | --- |
-| Hair | High ponytail 35, long waves 40 | Curly crop 45 | Braided crown 60 |
+| Hair | Pixie cut 25, wavy lob 30, high ponytail 35, long straight 35, low pigtails 35, long waves 40 | Low chignon 40, curly crop 45, half-up waves 45, space buns 50 | Side braid 55, braided crown 60 |
 | Hair color | Six natural shades included | Candy pink, violet, lagoon teal or coral red 30 each | |
 | Head | Pearl clip 15, claw clip 18, headband 20 | Flower pin 22 | |
 | Wrist | Beaded bracelet 14 | Gold bracelet 25, leather watch 30 | |

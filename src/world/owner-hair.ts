@@ -146,6 +146,67 @@ function braid(head: T.Object3D, finish: T.Material) {
   add(head, fineBall(), finish, 0, .05, -.205).scale.set(.085, .07, .07)
 }
 
+/** Two low pigtails tied behind the ears, each a pair of tapered locks under a scrunchie. */
+function pigtails(head: T.Object3D, finish: T.Material) {
+  for (const side of [-1, 1]) {
+    const x = side * .17
+    const tie = add(head, shape('pigtail-tie', () => new T.TorusGeometry(.03, .015, 16, 40)), fabric(0xc98679), x, -.02, -.13)
+    tie.rotation.set(.35, side * .9, 0)
+    for (const [dx, root, sway] of [[0, .06, .02], [side * .02, .045, -.018]] as const) {
+      lock(head, [
+        new T.Vector3(x + dx - side * .02, .03, -.1), new T.Vector3(x + dx, -.02, -.135),
+        new T.Vector3(x + dx + side * .012 + sway, -.12, -.13), new T.Vector3(x + dx + side * .006 - sway, -.22, -.11),
+        new T.Vector3(x + dx - side * .004, -.3, -.09)
+      ], root, .014, finish)
+    }
+  }
+}
+
+/** Two round buns high on either side of the crown. */
+function spaceBuns(head: T.Object3D, finish: T.Material) {
+  for (const side of [-1, 1]) {
+    add(head, fineBall(), finish, side * .125, .215, -.035).scale.set(.075, .07, .072)
+    const twist = add(head, shape('space-twist', () => new T.TorusGeometry(.055, .013, 14, 48)), finish, side * .112, .18, -.03)
+    twist.rotation.set(Math.PI / 2 - .3, 0, side * .5)
+  }
+}
+
+/** A low knot at the nape, wrapped by a twist, with a few strands swept into it. */
+function chignon(head: T.Object3D, finish: T.Material) {
+  add(head, fineBall(), finish, 0, -.035, -.205).scale.set(.1, .078, .08)
+  const twist = add(head, shape('chignon-twist', () => new T.TorusGeometry(.07, .016, 16, 56)), finish, 0, -.03, -.19)
+  twist.rotation.x = .25
+  for (const side of [-1, 1]) {
+    lock(head, [new T.Vector3(side * .19, .04, -.02), new T.Vector3(side * .16, -.01, -.15), new T.Vector3(side * .06, -.04, -.21)], .02, .012, finish)
+  }
+}
+
+/** A braid that falls from behind the right ear over the shoulder, ending in a soft tuft. */
+function sideBraid(head: T.Object3D, finish: T.Material) {
+  const path = new T.CatmullRomCurve3([
+    new T.Vector3(.15, .02, -.13), new T.Vector3(.19, -.1, -.08), new T.Vector3(.2, -.24, 0), new T.Vector3(.18, -.38, .06)
+  ])
+  const count = 12
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1)
+    const p = path.getPointAt(t)
+    const size = .036 - .012 * t
+    const leaf = add(head, fineBall(), finish, p.x + (i % 2 ? .01 : -.01), p.y, p.z)
+    leaf.scale.set(size * .9, size * 1.4, size)
+    leaf.rotation.z = i % 2 ? .5 : -.5
+  }
+  const end = path.getPointAt(1)
+  lock(head, [end, end.clone().add(new T.Vector3(.005, -.05, .01)), end.clone().add(new T.Vector3(-.004, -.085, .016))], .022, .008, finish)
+}
+
+/** A small knot that gathers the top layer of long hair at the back of the crown. */
+function halfUp(head: T.Object3D, finish: T.Material) {
+  add(head, fineBall(), finish, 0, .14, -.21).scale.set(.062, .05, .05)
+  for (const side of [-1, 1]) {
+    lock(head, [new T.Vector3(side * .17, .13, -.06), new T.Vector3(side * .1, .15, -.18), new T.Vector3(side * .02, .14, -.21)], .02, .012, finish)
+  }
+}
+
 /** Head pieces sit where the hairstyle leaves room: on a bun, at the temple, or at the back. */
 function accessory(head: T.Object3D, look: Look, hair: T.Material) {
   if (!look.head) return
@@ -259,9 +320,9 @@ export function buildHead(body: T.Object3D, look: Look, skinColor: number) {
   const hairColor = wardrobeColor(look.hairColor, 0x382c30)
   const hair = hairFinish(hairColor)
   const iris = gloss(wardrobeColor(look.eyes, 0x3a2525))
-  const blush = new T.MeshBasicMaterial({ map: softSpot('rgba(236,128,116,.62)'), transparent: true, depthWrite: false })
+  const blush = new T.MeshBasicMaterial({ map: softSpot('236,128,116', .62), transparent: true, depthWrite: false })
   const eyes: T.Object3D[] = []
-  const coverEars = look.hair === 'waves' || look.hair === 'bob'
+  const coverEars = ['waves', 'bob', 'long', 'lob', 'halfup'].includes(look.hair)
 
   for (const side of [-1, 1]) {
     const ex = side * .07, ey = -.008
@@ -292,7 +353,7 @@ export function buildHead(body: T.Object3D, look: Look, skinColor: number) {
 
   const sculpt: Sculpt = look.hair === 'curls' ? 'curls' : look.hair === 'crop' ? 'crop' : 'smooth'
   const cap = add(head, capShape(sculpt), hair, 0, CAP.cy, CAP.cz)
-  cap.scale.set(CAP.x, CAP.y, CAP.z).multiplyScalar(sculpt === 'crop' ? .97 : 1)
+  cap.scale.set(CAP.x, CAP.y, CAP.z).multiplyScalar(sculpt === 'crop' || look.hair === 'pixie' ? .97 : 1)
   if (look.hair !== 'braid' && look.hair !== 'crop') {
     // Broad, flattened sections sweep across the forehead with their roots buried in the cap.
     blob(head, hair, -.025, .138, .115, .151, .049, .036).rotation.z = .24
@@ -311,9 +372,37 @@ export function buildHead(body: T.Object3D, look: Look, skinColor: number) {
         open: .92, waves: 15, depth: .008, drift: .2, flip: 0
       })
       break
+    case 'long':
+      curtain(head, hair, {
+        knots: [[.15, .19], [.212, .09], [.226, -.04], [.228, -.18], [.224, -.32], [.218, -.44]],
+        open: .86, waves: 3, depth: .006, drift: 0, flip: 0
+      })
+      break
+    case 'lob':
+      curtain(head, hair, {
+        knots: [[.15, .19], [.215, .09], [.236, -.03], [.24, -.13], [.232, -.22], [.222, -.26]],
+        open: .9, waves: 8, depth: .03, drift: .9, flip: .012
+      })
+      break
+    case 'halfup':
+      curtain(head, hair, {
+        knots: [[.15, .19], [.214, .09], [.236, -.04], [.242, -.16], [.236, -.27], [.226, -.34]],
+        open: .84, waves: 9, depth: .045, drift: 1.4, flip: .018
+      })
+      halfUp(head, hair)
+      break
+    case 'pixie': {
+      // A side-swept fringe that tapers past the temple.
+      lock(head, [new T.Vector3(-.12, .15, .13), new T.Vector3(-.02, .16, .16), new T.Vector3(.1, .12, .14), new T.Vector3(.17, .06, .1)], .03, .012, hair)
+      break
+    }
     case 'pony': ponytail(head, hair); break
     case 'bun': bun(head, hair); break
     case 'braid': braid(head, hair); break
+    case 'pigtails': pigtails(head, hair); break
+    case 'spacebuns': spaceBuns(head, hair); break
+    case 'chignon': chignon(head, hair); break
+    case 'sidebraid': sideBraid(head, hair); break
   }
   accessory(head, look, hair)
   return { head, eyes }

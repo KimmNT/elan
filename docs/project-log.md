@@ -14,6 +14,16 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-18 · Blush fix and eight hairstyles
+
+- [x] **Dark rim around blush, fixed.** Cause: [softSpot](../src/world/owner-shapes.ts) faded the cheek gradient to transparent *black*, so the edge texels carried black colour into texture filtering. It now fades to the blush colour at zero alpha, like the trial's `blushTexture`. Checked Curly crop in Side on the comparison page: the game owner's cheek matches the Smooth trial.
+- [x] **Hairstyles.** Codex added hair colours but kept seven hairstyles. Added pixie cut, wavy lob, long straight, low pigtails, low chignon, half-up waves, space buns and side braid in [wardrobe.ts](../src/content/wardrobe.ts) and [owner-hair.ts](../src/world/owner-hair.ts), reusing the sheet, bun, braid and lock builders. Long styles hide the ears. Prices are in [progression](progression.md). Rendered each from front, side and back in two hair colours; the pigtails were straightened after the first render. TypeScript and the production build pass.
+- [ ] **Still to check.** `npm test` was not run for this change (the catalog test buys and wears every item, so it now covers the new styles). Check head accessories with the new styles in side views, the new styles while walking and sitting, and the male body.
+
+## 2026-12-18 · Landing page contrast gate
+
+- [x] The contrast gate failed 26 header checks (cream on cream) because the [header](../landing/style.css) was transparent until scrolling, and 3 checks on the lookbook's Mix a color swatch, which inherited cream text on its cream fill. The header now has a soft dark wash before it turns solid, and the swatch has an ink outline. The gate passes all 164 states. Checked at 1280 and the narrowest Chrome width (about 500 pixels) with no overflow.
+
 ## 2026-12-18 · Manager mode, salon wing, movement and Fashion
 
 - **Team.** Players could only upgrade a single technician. In [Salon Update](../src/ui/team.ts), hire one junior or senior per desk and promote each idle junior separately. Hire a greeter, cashier and cleaner independently. At level 4, a greeter, cashier and at least one technician enable Manager mode. Staff then pick a favorite for advice and offer a stocked substitute for an unavailable request. Switching off leaves those decisions to the owner. Started manual orders remain manual. The owner controls opening tomorrow. See [prices and rules](progression.md).
@@ -40,6 +50,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 - **Simulation.** `npm test` returned 49 passes and 7 failures. All seven [request and brush tests](../tests/requests.test.mjs) passed. Five older cases fail when a later guest's order cannot start. The other two fail on a later lookbook fit and the promoted technician's remaining service time. Rerun `node --test tests/salon.test.mjs tests/studio.test.mjs` on Node 24 and review the later-shift fixtures against the current request and supply rules.
 - **Build and browser.** `npm run build` passed with the existing chunk-size warning. Checked the production landing page in Chrome at 390 and 1280 pixels, including room styles, the guest gallery, the lookbook and the Play link. A disposable desktop profile started a fresh salon and reloaded into the same shift. The Play link also opened the WebGL 2 owner creator on the development server. The live checks for the trend premium, technician skipping an unstocked request, and closing report decline count still remain.
 - **Dependency audit.** `npm audit --omit=dev` reported zero vulnerabilities. The full audit flagged the locked development server, including a [critical Vite advisory for network-exposed dev servers](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). This setup binds Vite to loopback. Recheck with `npm audit` after updating the dependency.
+
+## 2026-12-18 · Owner comparison after integration
+
+- [x] At `460585d`, the left panel of [the comparison page](../spike-smooth.html) uses the current game owner. The right panel uses the standalone prototype. Both are smooth models. TypeScript passed and the comparison page, creator and first salon visit opened in isolated Chrome without page or HTTP errors.
+- [ ] **Dark rim around blush.** Select Curly crop and Side. The cheek on Today has a dark ring that is also visible in the creator. Smooth trial fades softly. Compare the transparent black endpoint in [softSpot](../src/world/owner-shapes.ts#L169) with the transparent peach endpoint in [blushTexture](../src/spike/smooth-owner.ts#L108). Check Face and Side across skin tones after any fix. The cause has not been isolated yet.
 
 ## 2026-12-17 · Plan: varied requests, trending sets, Decline and brush handles
 

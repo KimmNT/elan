@@ -1,5 +1,5 @@
 import type { SalonGame, State } from '../game/api.ts'
-import { bills, interestPercent, loanSize } from '../game/studio.ts'
+import { bills, interestPercent, loanSize, supportPay } from '../game/studio.ts'
 
 // Paying principal can reduce tonight's interest, so reserve the post-payment bill.
 function payable(s: State) {
@@ -19,10 +19,12 @@ export function accounts(s: State) {
   const limit = payable(s)
   const closed = s.phase === 'closed'
   const gel = s.receipts.filter(b => b.service === 'gel').length
-  const jobs = s.receipts.filter(b => b.staff).length
   const row = (title:string, amount:number, note:string) =>
     '<div class="expense"><div><b>'+title+'</b><small>'+note+'</small></div><strong>'+amount+'</strong></div>'
-  const wages = due.wages ? (s.owned.includes('senior')?'Senior':'Junior')+' · '+due.wage.base+' + '+due.wage.perJob+' × '+jobs+' staff visits' : 'No technician hired'
+  const payLines = due.technicians.map(({rank,base,perJob,jobs,total},i)=>
+    'Tech '+(i+1)+' · '+rank+' · '+base+' + '+perJob+' × '+jobs+' = '+total)
+  if(due.helpers) payLines.push('Support · '+supportPay+' × '+due.helpers+' = '+supportPay*due.helpers)
+  const wages = payLines.length ? '<details><summary>Pay by employee</summary>'+payLines.join('<br>')+'</details>' : ''
   const loan = closed && due.shortfall ?
     '<button class="primary" id="borrow">Borrow '+loanSize+' coins</button>' :
     '<small>A '+loanSize+'-coin loan is available at closing if you’re short.</small>'
@@ -31,10 +33,10 @@ export function accounts(s: State) {
     '<button class="primary">Repay</button><button id="payMax" type="button">'+(limit===debt?'Pay off loan':'Pay maximum')+'</button></form>' :
     '<small>Earn more before repaying. Today’s bills have priority.</small>'
   return '<div class="accounts"><section><h2>Day '+s.day+' · '+(closed?'Closing bills':'Estimated costs')+'</h2>'+
-    row('Water',due.water,'4 + 2 × '+s.receipts.length+' visits')+
-    row('Electricity',due.electricity,'10 + 3 × '+gel+' gel sets')+
-    row('Rent',due.rent,'50 to start · 75 at level 3 · 120 with two desks')+
-    row('Employee wages',due.wages,wages)+
+    row('Water',due.water,'2 + 1 × '+s.receipts.length+' visits')+
+    row('Electricity',due.electricity,'5 + 1 × '+gel+' gel sets')+
+    row('Rent',due.rent,'25 to start · 35 at level 3 · 50 with two desks · 65 with the wing')+
+    row('Employee wages',due.wages,wages?'':'No employees hired')+wages+
     row('Interest',due.interest,interestPercent+'% of unpaid earlier loans, rounded up')+
     '<div class="bill-total">Due on day '+(s.day+1)+' <strong>'+due.total+' coins</strong></div>'+
     '<p class="rack-note">'+(due.shortfall?'Short by '+due.shortfall+' coins.':(s.cash-due.total)+' coins left after bills.')+

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
+import { canPaint } from '../src/content/recipes.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 
 const december = () => Date.UTC(2026, 11, 16)
@@ -79,6 +80,10 @@ test('a freed desk takes the next waiting guest while unpaid bills stay in till 
 function visit(game, index = 0, quality = 90, designId) {
   const guest = game.state.guests.find(g => g.location === 'entrance')
   assert.ok(game.greet(guest.id))
+  // Multi-day visits can include a dream request. Offer a stocked set before confirmation.
+  if (!designId && !canPaint(guest.offers[index].design, game.state.supplies)) {
+    assert.ok(game.chooseStyle(guest.id, 'minimal'))
+  }
   assert.ok(game.start(guest.id, index, designId))
   assert.ok(game.finish(guest.id, quality))
   return game.checkout(guest.id)
@@ -91,9 +96,9 @@ function tidy(game) {
 
 test('Lily’s December consultation has three distinct prices, fit scores and recoverable forecasts', () => {
   for (const [index, name, price, fit, score, stars, forecast] of [
-    [0, 'Milk Tea', 20, 100, 95, 5, 6],
-    [1, 'Neon Pop', 30, 0, 50, 2, 3],
-    [2, 'Snow Paws', 45, 60, 77, 4, 5]
+    [0, 'Milk Tea', 20, 100, 95, 5, 8],
+    [1, 'Neon Pop', 30, 0, 50, 2, 5],
+    [2, 'Snow Paws', 45, 60, 77, 4, 7]
   ]) {
     const game = open(fundedStore())
     assert.equal(game.nextDay(), false)
@@ -114,7 +119,7 @@ test('Lily’s December consultation has three distinct prices, fit scores and r
     game.nextDay()
     assert.equal(game.state.expected, forecast)
     game.closeEarly()
-    assert.equal(game.state.forecast, 4)
+    assert.equal(game.state.forecast, 6)
   }
 })
 
@@ -139,16 +144,16 @@ test('upgrades respect reputation and cash, a seasonal indoor display can expire
   assert.equal(s.spent, 30)
   assert.equal(s.cash, 116)
   assert.equal(s.display, 'Christmas')
-  assert.equal(s.forecast, 7)
+  assert.equal(s.forecast, 9)
   time = Date.UTC(2027, 0, 1)
   game.tick(1)
-  assert.equal(s.forecast, 5)
-  assert.ok(game.setDisplay(false))
-  assert.equal(s.forecast, 6)
-  assert.ok(game.setDisplay(true))
   assert.equal(s.forecast, 7)
+  assert.ok(game.setDisplay(false))
+  assert.equal(s.forecast, 8)
+  assert.ok(game.setDisplay(true))
+  assert.equal(s.forecast, 9)
   game.nextDay()
-  assert.equal(s.expected, 7)
+  assert.equal(s.expected, 9)
   assert.equal(s.spent, 0)
   visit(game)
   assert.equal(s.level, 3)
@@ -190,7 +195,11 @@ test('lookbook stores a completed design once, and a direct order overrides favo
   const store = fundedStore()
   const game = open(store)
   assert.equal(game.saveDesign(1), false)
-  visit(game)
+  assert.ok(game.greet(1))
+  assert.ok(game.chooseStyle(1, 'lip'))
+  assert.ok(game.start(1))
+  assert.ok(game.finish(1, 100))
+  assert.ok(game.checkout(1))
   assert.ok(game.saveDesign(1))
   assert.equal(game.saveDesign(1), false)
   game.tick(30)
@@ -203,10 +212,13 @@ test('lookbook stores a completed design once, and a direct order overrides favo
   const again = open(store)
   const [rose] = again.state.lookbook
   assert.equal(rose.shade, 'Rose pink')
-  assert.ok(again.greet(21))
-  assert.equal(again.start(21, 0, 'not-saved'), false)
-  assert.ok(again.start(21, 0, rose.id))
-  assert.equal(again.finish(21, 100).fit, 100)
+  const lily = again.state.guests[0]
+  assert.ok(again.greet(lily.id))
+  assert.ok(again.chooseStyle(lily.id, 'lip'))
+  assert.equal(lily.offers[0].design.id, rose.id)
+  assert.equal(again.start(lily.id, 0, 'not-saved'), false)
+  assert.ok(again.start(lily.id, 0, rose.id))
+  assert.equal(again.finish(lily.id, 100).fit, 100)
 })
 
 test('a technician and the owner reserve different desks and both collect through the same till', () => {
@@ -217,7 +229,7 @@ test('a technician and the owner reserve different desks and both collect throug
   tidy(game)
   game.nextDay()
   for (let i = 0; i < 6; i++) {
-    if (i) game.tick(20)
+    if (i) game.tick(game.state.duration / game.state.expected)
     visit(game)
   }
   assert.ok(game.buy('tech'))
@@ -226,10 +238,10 @@ test('a technician and the owner reserve different desks and both collect throug
   game.closeEarly()
   tidy(game)
   game.nextDay()
-  assert.equal(game.state.expected, 8)
-  game.tick(15)
-  game.greet(21)
-  game.greet(22)
+  assert.equal(game.state.expected, 10)
+  game.tick(12)
+  assert.ok(game.greet(game.state.guests[0].id))
+  assert.ok(game.greet(game.state.guests[1].id))
   const [staff, owner] = game.state.guests
   assert.equal(staff.station, 1)
   assert.equal(staff.staff, true)
@@ -330,11 +342,11 @@ test('a seated direct request moves to the idle technician even without a matchi
   game.closeEarly()
   assert.ok(game.nextDay())
   game.closeEarly()
-  assert.ok(game.borrow())
+  assert.equal(game.borrow(), false)
   assert.ok(game.nextDay())
   game.tick(30)
-  game.greet(21)
-  game.greet(22)
+  assert.ok(game.greet(game.state.guests[0].id))
+  assert.ok(game.greet(game.state.guests[1].id))
   const [rose, peach] = game.state.guests
   assert.equal(rose.staff, true)
   assert.equal(peach.staff, false)
@@ -379,14 +391,14 @@ test('care pauses while painting, noon is persisted once, and cleaning at close 
   game.checkout(1)
   assert.deepEqual(game.state.dirt, [0])
   assert.equal(game.state.cleanliness, 85)
-  assert.equal(game.state.forecast, 6)
+  assert.equal(game.state.forecast, 8)
   game.tick(44.9)
   assert.equal(game.state.dry, false)
   game.tick(0.1)
   const noon = open(store)
   assert.equal(noon.state.dry, true)
   assert.equal(noon.state.cleanliness, 60)
-  assert.equal(noon.state.forecast, 5)
+  assert.equal(noon.state.forecast, 7)
   assert.ok(noon.care('plant'))
   const watered = open(store)
   watered.tick(15)
@@ -397,17 +409,17 @@ test('care pauses while painting, noon is persisted once, and cleaning at close 
   assert.deepEqual(watered.state.dirt, [0, 1])
   assert.equal(watered.state.cleanliness, 70)
   watered.closeEarly()
-  assert.equal(watered.state.forecast, 5)
+  assert.equal(watered.state.forecast, 7)
   assert.equal(watered.care('dirt2'), false)
   assert.ok(watered.care('dirt0'))
   assert.equal(watered.care('dirt0'), false)
-  assert.equal(watered.state.forecast, 6)
+  assert.equal(watered.state.forecast, 8)
   assert.ok(watered.care('cat'))
   assert.equal(watered.care('cat'), false)
   const closed = open(store)
   assert.equal(closed.state.cuddled.includes('cat'), true)
   assert.ok(closed.nextDay())
-  assert.equal(closed.state.expected, 6)
+  assert.equal(closed.state.expected, 8)
   assert.deepEqual(closed.state.dirt, [1])
   assert.equal(closed.state.cuddled.includes('cat'), false)
   assert.ok(closed.care('cat'))
@@ -451,16 +463,16 @@ test('uncleaned spots cap at three, survive overnight with a dry plant and can b
   assert.equal(game.state.cleanliness, 45)
   game.closeEarly()
   assert.ok(game.nextDay())
-  assert.equal(game.state.expected, 5)
+  assert.equal(game.state.expected, 7)
   assert.equal(game.state.dry, true)
   assert.ok(game.care('plant'))
   for (let i = 0; i < 4; i++) {
-    if (i) game.tick(24)
+    if (i) game.tick(game.state.duration / game.state.expected + .001)
     visit(game)
   }
   assert.equal(game.state.dry, true)
   assert.deepEqual(game.state.dirt, [0, 1, 2])
-  game.tick(24)
+  game.tick(game.state.duration / game.state.expected + .001)
   game.greet(15)
   game.closeEarly()
   assert.equal(game.state.phase, 'closing')
@@ -543,7 +555,7 @@ test('version 3 owned furniture starts equipped, preserving everyday display, ca
   assert.deepEqual(migrated.state.supplies, [])
   assert.equal(migrated.state.cuddled.includes('cat'), true)
   assert.deepEqual(migrated.checkout(11), bill)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 8)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 9)
   assert.deepEqual(open(store).state, migrated.state)
 })
 
@@ -824,7 +836,7 @@ test('version 5 keeps a named pet and pending bill, retires shelf placement, and
   const resumed = open(store)
   assert.deepEqual(resumed.checkout(1), bill)
   assert.equal(open(store).checkout(1), null)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 8)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 9)
 })
 
 test('a technician crossing 17:00 persists the remaining time and finishes once after reload', () => {
@@ -895,7 +907,11 @@ test('promoting a junior charges only the difference and never changes an active
   assert.equal(game.checkout(11).quality, 98)
   assert.ok(game.buy('speed'))
   game.tick(15)
-  game.greet(12)
+  assert.equal(game.state.guests[0].offers[0].design.id, 'recipe-aura')
+  // Stock the requested supplies after arrival, before the technician takes the order.
+  assert.ok(game.buySupply('mist'))
+  assert.ok(game.buySupply('sponge'))
+  assert.ok(game.greet(12))
   assert.equal(game.state.guests[0].remaining, 5)
   game.tick(5)
   assert.equal(game.checkout(12).quality, 98)

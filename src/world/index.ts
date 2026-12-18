@@ -6,11 +6,14 @@ export { createOwnerPreview } from './owner-preview.ts'
 
 export interface WorldState {
   guests: { id: number; person: number; place: 'door' | 'bench' | 'desk' | 'till'; index: number }[]
-  secondDesk: boolean
-  staff: boolean
+  stationCount: number
+  technicians: { desk?: number; senior: boolean }[]
+  greeter: boolean
+  cashier: boolean
+  cleaner: boolean
+  rightClick: boolean
   decor: boolean
   lamp?: boolean
-  technicianDesk?: number
   dry?: boolean
   pets?: Pet[]
   cuddled?: Pet[]

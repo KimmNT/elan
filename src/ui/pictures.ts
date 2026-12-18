@@ -27,7 +27,7 @@ export function nailPicture(d: Design) {
 }
 
 const symbols:Record<string,typeof Brush>={
-  Wardrobe:Shirt, Fashion:Shirt,
+  Wardrobe:Shirt, Fashion:Shirt, Movement:MousePointerClick,
   'Salon Update':ShoppingBag, Storage:Boxes, Bills:Receipt, 'Assign technician':Hand, Recipes:BookOpen, Lookbook:Images,
   'Close early':Moon, 'Start over':RotateCcw, Resume:Play, 'Day report':Receipt, 'Polish colors':Droplet,
   'Nail art':Flower, Equipment:Scissors, Brushes:Paintbrush, Decline:X, 'Buy supplies':ShoppingBag, Trending:TrendingUp,

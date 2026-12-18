@@ -6,6 +6,8 @@ The [first playable](first-playable.md) follows one guest from the salon entranc
 
 Give each guest a persistent name, three favorite tags and a short visit history. Show the tags and portrait during consultation. Each guest has a signature recommendation, such as Mia’s Peach Blossom or Hannah’s Matcha Picnic. Lily likes cats, quiet afternoons and sweet treats. She can still order plain rose pink. Always honor an explicit request over guessed preferences.
 
+The first shift has three direct orders and one request for advice. From day two most direct orders reflect the weekly trend or the guest’s tastes. One guest per day may request missing supplies. Offer a stocked specialty, shop and return, or decline without losing reputation. Declines are counted separately from missed visits. In Manager mode the team offers a stocked replacement. Outside Manager mode the owner handles this choice.
+
 Start with a guided direct order. Once the three choices are available, alternate direct requests and advice, aiming for about one consultation in three asking for advice. Keep the same choices if the player leaves the desk or reloads. Provide all three prices up front. Require the player to select one and confirm it with the guest.
 
 | Offer | Selection rule | Lily’s December example | Price |
@@ -43,7 +45,7 @@ At 90% success, Milk Tea earns 95 points and five stars. Neon Pop earns 50 point
 
 Three systems affect different decisions.
 
-- **Weekly nail trend.** Rotate a requested color and technique every Monday. Give the player a practice pattern. Complete three matching sets at 75% success or better to permanently unlock that pattern. A beginner version uses already available tools. Carry unfinished progress forward when the trend returns.
+- **Weekly nail trend.** Three styles rotate with the featured collection every Monday and earn 10 extra coins for a matching order. A later challenge could rotate a requested color and technique. Give the player a practice pattern. Complete three matching sets at 75% success or better to permanently unlock that pattern. A beginner version uses already available tools. Carry unfinished progress forward when the trend returns.
 - **Seasonal collection.** Introduce limited designs, ingredients and decorative accents. The featured nail set earns a 10-coin premium during its event. Owned designs remain available afterward at their normal art price. Start with October Halloween and December Christmas. Use rainy-season collections during quieter months.
 - **Trending Decoration.** Matching five room slots to the featured furniture collection earns the [weekly 20% bonus](progression.md#trending-decoration). A separate seasonal window display affects foot traffic. A player can keep Noir furniture and hang Christmas lights together.
 
@@ -68,20 +70,20 @@ Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the 
 
 Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, purchases, bills, income after costs, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor to clean or decorate. Cover the [daily bills](progression.md#daily-bills-and-loans) before starting a new day with a sunrise transition. Keep the following demand calculation internal.
 
-1. Start with four guests. Add two when the salon has both a second desk and a technician.
+1. Keep four guests for the tutorial. For subsequent shifts, start with six guests and add two per additional desk.
 2. Average the day’s checked-out guest reviews, round to the nearest whole star with halves up and subtract three. This gives a change of −2 to +2 guests. With no reviews, use zero change.
 3. Add one guest for a current seasonal display, zero for everyday décor, or subtract one for an expired event display. For example, Halloween pumpkins in December cost one guest. Apply this once per salon.
 4. Subtract one guest if cleanliness is below 80%. Remove that penalty if the player tidies up before opening.
-5. Add the changes to the baseline and clamp the result between two guests and three above baseline. Spread arrivals over the next shift. Recalculate from baseline each day so a rough shift is recoverable.
+5. Add the changes to the baseline and clamp the result between two guests and three above baseline. Fix the group size at opening to the number of desks. Space groups evenly across the shift, with one second between guests in a group. The tutorial and shifts migrated in progress keep their original spacing. Recalculate from baseline each day so a rough shift is recoverable.
 
-For a one-room salon with only Lily’s review, a five-star Milk Tea visit and Christmas lights bring seven guests. Two-star Neon Pop and Halloween pumpkins bring two. Keep a quiet shift playable by offering practice, decorating and early closing.
+For a one-room salon with only Lily’s review, a five-star Milk Tea visit and Christmas lights bring nine guests. Two-star Neon Pop and Halloween pumpkins bring four. Keep a quiet shift playable by offering practice, decorating and early closing.
 
-## Regulars, staff and new business
+## Planned regulars, staff and new business
 
 - **Loyalty.** After two happy visits, a guest becomes a regular. Remember their last design and preferred artist. After four happy visits they may request an occasion booking. Show one short personal detail on return.
 - **VIP appointments.** From level 5, reserve a time and desk for an occasion such as Lily’s wedding. A preview of the brief lets players prepare supplies. Four or five stars earn a 25-coin bonus and a keepsake pattern. Let players decline without penalty.
 - **Specialists.** Give each technician one specialty. Speed shortens staff timers by 15%. Fine detail adds 10 technique points up to 100. Guest care adds 15 seconds of waiting patience to guests they welcome. Keep learned designs and assignments visible in the staff roster.
-- **Supplier deliveries.** Every third in-game morning, offer three optional items from rare shades, alternate tools and limited furniture. Show price and next delivery. Keep basic supplies free and only generate orders the salon can perform.
+- **Supplier deliveries.** Every third in-game morning, offer three optional items from rare shades, alternate tools and limited furniture. Show price and next delivery. Keep basic supplies free and keep the daily unstocked request as the only exception.
 - **Offline earnings.** From manager mode, trained staff at equipped stations earn 10 coins per staffed station per full hour away, capped at four hours. Show a single itemized claim on return. Store the claim and new time together, ignore negative elapsed time and preserve partial hours below the cap. Offline credits produce no reviews, VIP rewards or simulated missed customers.
 
 ## First playtests

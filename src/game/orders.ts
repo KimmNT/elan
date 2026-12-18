@@ -39,6 +39,7 @@ export function invoice(guest: Guest, quality: number): Bill {
   const price = order.base + art + seasonal
   const bonus = order.bonus ? Math.floor((order.base + art) / 5) : 0
   return { ...order, art, seasonal, price, bonus, guestId: guest.id, name: guest.name, staff: guest.staff, quality,
+    ...(guest.staff ? { technician: guest.technician } : {}),
     fit, score, stars, tip, comment, reputation: services[order.service].reputation,
     total: price + tip + bonus }
 }

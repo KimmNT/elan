@@ -45,9 +45,9 @@
         <span role="status" class="purr"></span>
       </div>
       <div class="wrap intro">
-        <a class="status eyebrow" href="#updates">First playable · Desktop</a>
+        <a class="status eyebrow" href="#updates">Manager update · Desktop</a>
         <h1 id="headline">A salon of<br><em>your own.</em></h1>
-        <p>Open a nail salon in Vietnam. Start with one desk, learn your guests’ tastes and turn a favorite shade into a signature set.</p>
+        <p>Open a nail salon in Vietnam. Start with one desk, learn your guests’ tastes and grow into a four-desk salon with a team of your own.</p>
         <a class="cta" href="./game.html">Play élan
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </a>
@@ -77,6 +77,7 @@
         <button type="button" aria-pressed="false" aria-controls="evening">After hours</button>
         <button type="button" aria-pressed="false" aria-controls="portraits">Guests</button>
         <button type="button" aria-pressed="false" aria-controls="stations">Two desks</button>
+        <button type="button" aria-pressed="false" aria-controls="wing">Salon wing</button>
         <button type="button" aria-pressed="false" aria-controls="computer">Computer</button>
         <button type="button" aria-pressed="false" aria-controls="bench">Manicure</button>
         <button type="button" aria-pressed="false" aria-controls="magnet">Cat-eye</button>
@@ -88,7 +89,7 @@
         <button type="button" aria-pressed="false" aria-controls="hiring">Hiring</button>
         <button type="button" aria-pressed="false" aria-controls="accounts">Bills</button>
       </div>
-      <p class="gallery-note">Morning, After hours, Guests and Two desks are model renders. The manicure close-ups and earlier computer views predate the new Fashion tab.</p>
+      <p class="gallery-note">Morning, After hours, Guests and Two desks are model renders. Salon wing, Hiring, Bills, Owner, Wardrobe and Fashion show the December 18 build. Other screenshots show earlier playtests.</p>
       <figure id="creator" hidden>
         <a aria-label="Open full-size owner creator screenshot">
           <img src="./landing/images/owner-creator.webp" width="1280" height="720" alt="Ivy at the mirror with a ribbon, a high bun and the starter sage apron.">
@@ -97,13 +98,13 @@
       </figure>
       <figure id="wardrobe" hidden>
         <a aria-label="Open full-size Wardrobe screenshot">
-          <img src="./landing/images/wardrobe.webp" width="1280" height="720" alt="June wearing teal waves, a striped shirt, a pleated skirt and ankle boots in the Wardrobe.">
+          <img src="./landing/images/wardrobe.webp" width="1280" height="720" alt="Ivy wearing lavender waves, a gold star clip, a sage midi skirt and Mary Janes in the Wardrobe.">
         </a>
-        <figcaption><strong>Change your look</strong>Press Esc and choose Wardrobe on the bottom left to rename your owner, switch outfits and decide whether to wear the sage apron. Reuse anything you own for free.</figcaption>
+        <figcaption><strong>Change your look</strong>Press Esc and choose Wardrobe to rename your owner, switch outfits and decide whether to wear the sage apron. Reuse anything you own for free.</figcaption>
       </figure>
       <figure id="fashion" hidden>
         <a aria-label="Open full-size Fashion screenshot">
-          <img src="./landing/images/fashion.webp" width="1280" height="720" alt="The salon computer previews a high ponytail from the side with the price and hairstyle choices.">
+          <img src="./landing/images/fashion.webp" width="1280" height="720" alt="Ivy tries an ivory collared polo in Fashion, with the purchase price and other tops beside the mirror.">
         </a>
         <figcaption><strong>Try it on first</strong>Browse Fashion on the computer. Check a ponytail from the side or zoom in to see how a watch looks next to your bracelet.</figcaption>
       </figure>
@@ -111,13 +112,19 @@
         <a aria-label="Open full-size morning render">
           <img src="./landing/images/salon-morning.webp" width="1280" height="720" alt="Lily waits just inside the salon. The manicure station is ahead and the register is on the right.">
         </a>
-        <figcaption><strong>Welcome Lily</strong><span>Walk over with <kbd>WASD</kbd> and click to greet her. She’ll take an open seat. Walk to her desk and click again to hear what she’d like.</span></figcaption>
+        <figcaption><strong>Welcome Lily</strong><span>Walk over with <kbd>WASD</kbd> or choose right-click movement under <kbd>Esc</kbd> → Movement. Left-click to greet her. She’ll take an open seat. Walk to her desk and click again to hear what she’d like.</span></figcaption>
       </figure>
       <figure id="portraits" hidden>
-        <a aria-label="Open the full guest lineup">
+        <a aria-label="Open the original nine guest portraits">
           <img src="./landing/images/salon-guests.webp" width="660" height="940" alt="Nine salon guests with different hairstyles and outfits, from Lily in a rose blouse to Nora in round glasses.">
         </a>
         <figcaption><strong>Familiar faces</strong>Meet Lily, Mia, Annie, Lucy, Violet, Grace, Hannah, Chloe and Nora. Watch for each guest’s portrait and favorite things during a consultation.</figcaption>
+      </figure>
+      <figure id="wing" hidden>
+        <a aria-label="Open full-size expanded salon screenshot">
+          <img src="./landing/images/salon-wing.webp" width="1280" height="720" alt="The expanded salon with four manicure desks, a checkout counter and staff in colorful aprons.">
+        </a>
+        <figcaption><strong>Run a full shift</strong>Open a wing with your third desk, then add a fourth. Switch on Manager mode to let your team welcome guests, choose sets and collect payments.</figcaption>
       </figure>
       <figure id="stations" hidden>
         <a aria-label="Open full-size two-desk render">
@@ -177,7 +184,7 @@
         <a aria-label="Open full-size hiring screenshot">
           <img src="./landing/images/staff.webp" width="1280" height="720" alt="Salon Update compares the hiring fees, skills and pay of junior and senior technicians.">
         </a>
-        <figcaption><strong>Choose your teammate</strong>Start with a junior or hire a senior for faster service. Your technician takes the next direct request while you collect payment.</figcaption>
+        <figcaption><strong>Build your team</strong>Hire a technician for each desk. A greeter meets arrivals, a cashier takes payments and a cleaner sweeps up and waters the tall plant.</figcaption>
       </figure>
       <figure id="accounts" hidden>
         <a aria-label="Open full-size bills screenshot">
@@ -242,20 +249,20 @@
       <div class="levels">
         <details open>
           <summary><span>Level 1</span>Welcome your first guest</summary>
-          <p>Paint Lily’s rose pink nails for 20 coins plus a possible 5-coin tip. Your starter kit also covers Minimalist and Lip Gloss. From day two, guests can ask for specialties you’ve bought supplies for.</p>
+          <p>Paint Lily’s rose pink nails for 20 coins plus a possible 5-coin tip. Your starter kit also covers Minimalist and Lip Gloss. From day two, a guest may ask for a specialty you don’t stock yet. Buy supplies, offer another set or decline for free.</p>
         </details>
         <details>
           <summary><span>Levels 2–3</span>Find your style</summary>
           <p>Level 2 brings glitter requests and new décor. At level 3, guests can ask for gel, daisies or hearts. Classic and gel use the same brush. Follow the guides to add details to two accent nails.</p>
         </details>
         <details>
-          <summary><span>Level 4</span>Hire a technician</summary>
-          <p>Hire a junior for 150 coins or a senior for 300. Upgrade a junior for the 150-coin difference. Your technician takes direct requests as soon as they’re free. For advice requests, choose a design yourself, then hand it to an idle technician.</p>
-          <p>Juniors finish classic and gel in 8 and 12 seconds at 90% technique, with wages of 25 coins a day plus 5 per job. Seniors take 5 and 8 seconds at 98%, with wages of 40 coins a day plus 7 per job.</p>
+          <summary><span>Level 4</span>Build your team</summary>
+          <p>Hire a junior for 150 coins or a senior for 300. Promoting an idle junior costs 150. Juniors earn 10 coins a day plus 2 per set. Seniors earn 16 plus 3 per set.</p>
+          <p>Add a greeter for 75, a cashier for 90 and a cleaner for 60. Each earns 5 per day. With a greeter, a cashier and a technician, switch on Manager mode in Salon Update. Staff can then recommend a favorite or offer a set you have supplies for.</p>
         </details>
         <details>
-          <summary><span>Level 5</span>Add a second station</summary>
-          <p>Spend 120 coins on a second desk inside the salon. You and your technician can now work on different guests at the same time.</p>
+          <summary><span>Levels 5–6</span>Open the salon wing</summary>
+          <p>In Salon Update, choose Expansion. Add a second desk for 120 coins, then open the wing with a third desk for 180. At level 6, add the fourth for 140. Each new desk attracts more guests and makes room for another technician.</p>
         </details>
         <details>
           <summary><span>Décor</span>Pick your finishes</summary>
@@ -263,12 +270,12 @@
         </details>
         <details>
           <summary><span>Bills</span>Plan for the next opening</summary>
-          <p>Water costs 4 coins plus 2 per checkout. Electricity costs 10 plus 3 per gel checkout. Rent is 50 coins, rising to 75 at level 3 and 120 with a second desk. Water, electricity, rent, wages and any interest are paid automatically on the next opening.</p>
+          <p>Water costs 2 coins plus 1 per checkout. Electricity costs 5 plus 1 per gel checkout. Rent starts at 25, rises to 35 at level 3, then 50 with two desks and 65 with the wing. Water, electricity, rent, wages and any interest are paid automatically on the next opening.</p>
           <p>If you’re short at closing, borrow in 500-coin advances. From the following shift, daily interest is 2% of the remaining principal, rounded up. Use Bills to see what’s due or repay part or all of the loan.</p>
         </details>
         <details>
           <summary><span>Planned</span>Beyond the first salon</summary>
-          <p>We’re planning freehand nail art, more rooms, staff specialties and touch controls. For now, play on desktop and explore the previews on your phone.</p>
+          <p>We’re planning freehand nail art, a pedicure lounge, staff specialties and touch controls. For now, play on desktop and explore the previews on your phone.</p>
         </details>
       </div>
     </section>
@@ -321,6 +328,7 @@
           <dl aria-live="polite">
             <div><dt>Service</dt><dd id="fee">20</dd></div>
             <div><dt>Requested art</dt><dd id="art">15</dd></div>
+            <div><dt>Weekly nail trend</dt><dd id="premium">0</dd></div>
             <div><dt>Room bonus</dt><dd id="bonus">0</dd></div>
             <div><dt>Matching tip</dt><dd id="tip">5</dd></div>
             <div><dt>Total</dt><dd id="total">40 coins</dd></div>
@@ -331,6 +339,15 @@
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
+      <article>
+        <time datetime="2026-12-18">December 18, 2026</time>
+        <div>
+          <h3>From your first desk to a team of seven</h3>
+          <p>Open <strong>Salon Update</strong> to hire technicians, a greeter, a cashier and a cleaner. Turn on Manager mode to let the team run visits while you plan your next purchase. Expand the salon to four desks and give each its own technician.</p>
+          <p>More guests visit after your first day. Rent, utilities and wages cost less, so more of each shift’s earnings stay in your wallet.</p>
+          <p>Prefer the mouse? Choose <strong>Movement</strong> in the pause menu and right-click to walk. At the computer, try 63 new Fashion choices, including lavender hair, leaf barrettes, hoodies and high-tops.</p>
+        </div>
+      </article>
       <article>
         <time datetime="2026-12-17">December 17, 2026</time>
         <div>
@@ -599,7 +616,8 @@
       document.querySelector('#specialty').hidden = !specialty
       document.querySelector('#standard').hidden = specialty
       const style = recipes.find(r => r.id === recipe.value)
-      const original = specialty ? asDesign(style) : polish(Number(fields.polish.value), Number(fields.accent.value))
+      const trend = rooms[featured].dataset.title
+      const original = specialty ? asDesign(style, trend) : polish(Number(fields.polish.value), Number(fields.accent.value))
       if (!mixed) tint.value = original.color
       const design = recolor(original, tint.value)
       if (specialty) {
@@ -609,7 +627,8 @@
           : 'Your starter kit has everything you need.'
       }
       const matches = slots.filter(select => select.selectedIndex === featured).length
-      const { base, art, tip, bonus, price } = quote(fields.service.value, design, matches === slots.length, '')
+      const { base, art, tip, bonus, price, seasonal } = quote(fields.service.value, design, matches === slots.length, '', 'Direct', trend)
+      document.querySelector('#premium').textContent = seasonal
       document.querySelector('#matches').textContent = matches + ' of ' + slots.length + ' matched'
       document.querySelector('#fee').textContent = base
       document.querySelector('#art').textContent = art

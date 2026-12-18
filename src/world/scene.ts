@@ -4,15 +4,25 @@ import { isPet, isPot, visiblePot } from '../content/home.ts'
 import { careTargets, dirtTargets, type CareTarget } from './care.ts'
 import { box, cylinder, group } from './props.ts'
 import { Person } from './people.ts'
-import { buildRoom, benchX, benchZ, depth, deskX, deskZ, door, till, width } from './room.ts'
+import { buildRoom, benchX, benchZ, deskX, deskZ, door, till, width, wingWidth, wingBenchX } from './room.ts'
 import type { SalonWorld, WorldState } from './index.ts'
 
 type Point = { x: number; z: number }
 type Anchor = { point: Point; height: number; stand: Point; radius?: number; hitOffset?: number }
 type Guest = WorldState['guests'][number]
-type Actor = { model: Person; guest: Guest; path: Point[]; exiting?: boolean }
+type Employee = {
+  model: Person
+  serving: boolean
+  destination: Point
+  yaw: number
+  path: Point[]
+  speed: number
+}
+type Actor = { model: Person; guest: Guest; path: Point[]; speed: number; exiting?: boolean }
 const entrance = { x: -4.45, z: 1.28 }
-const checkout = (index: number) => ({ x: 3.06 - index % 2 * .75, z: -.60 + Math.floor(index / 2) * .63 })
+const checkout = (index: number) => index<12
+  ? { x: 3.06 - index % 2 * .75, z: -.60 + Math.floor(index / 2) * .63 }
+  : { x: 1.45 - (index-12)*.76, z: 2.55 }
 const deskSeat = (i: number) => ({ x: deskX[i], z: deskZ - .81 })
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD'])
 const difference = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -30,12 +40,23 @@ export class World implements SalonWorld {
   private player: Person
   private playerLook = ''
   private playerShadow: T.Mesh
-  private employee: Person
+  private employees = new Map<string, Employee>()
+  private stationCount = 1
+  private playerPath: Point[] = []
+  private destinationRing: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
+  private cleanerBroom: T.Group
+  private wateringCan: T.Group
+  private cleanerChore: CareTarget | null = null
+  private cleanerPath: Point[] = []
+  private cleanerSpeed = 3.2
   private marker: T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
   private highlight: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
   private actors = new Map<number, Actor>()
   private keys = new Set<string>()
-  private state: WorldState = { guests: [], secondDesk: false, staff: false, decor: false }
+  private state: WorldState = {
+    guests: [], stationCount: 1, technicians: [], greeter: false, cashier: false,
+    cleaner: false, rightClick: false, decor: false
+  }
   private iw = 0
   private ih = 0
   private pointer?: { x: number; y: number }
@@ -68,14 +89,21 @@ export class World implements SalonWorld {
     cylinder(this.broom,0,.65,0,.022,.022,1.3,0xb57a44)
     box(this.broom,0,.135,0,.44,.078,.115,0x466354)
     for (let i=-5;i<=5;i++) box(this.broom,.039*i,.062,0,.037,.12,.095,i%2?0xd59a50:0xe7b968,.008)
+    this.cleanerBroom=this.broom.clone(true)
+    this.scene.add(this.cleanerBroom)
+    this.wateringCan=group(this.scene,0,0,0)
+    cylinder(this.wateringCan,0,.07,0,.095,.095,.14,0x77968b)
+    cylinder(this.wateringCan,.12,.13,.01,.022,.037,.20,0x77968b).rotation.z=-1.0
+    cylinder(this.wateringCan,.20,.18,0,.038,.038,.028,0xcaac79).rotation.z=-1.0
+    const handle=new T.Mesh(new T.TorusGeometry(.079,.014,8,20,Math.PI*1.5),new T.MeshStandardMaterial({color:0x77968b}))
+    handle.rotation.y=Math.PI/2
+    handle.position.set(-.09,.11,0)
+    this.wateringCan.add(handle)
+    this.wateringCan.visible=false
     this.player = new Person(this.scene, 2, 'player')
     this.playerShadow = contact(this.player.root,0,0,.82,.59,.7)
     this.player.root.position.set(-3.06, 0, 1.42)
     this.player.root.rotation.y = -1
-    this.employee = new Person(this.scene, 5, 'staff')
-    contact(this.employee.root,0,0,.82,.59,.7)
-    this.employee.root.position.set(.55, 0, -.44)
-    this.employee.root.rotation.y = Math.PI
     this.marker = new T.Mesh(new T.ConeGeometry(.109, .173, 3), new T.MeshBasicMaterial({ color: 0xffeed2 }))
     this.marker.rotation.z = Math.PI
     this.player.root.add(this.marker)
@@ -83,10 +111,16 @@ export class World implements SalonWorld {
       new T.MeshBasicMaterial({ color: 0xffe9b3, transparent: true, opacity: .78, side: T.DoubleSide }))
     this.highlight.rotation.x = -Math.PI / 2
     this.scene.add(this.highlight)
+    this.destinationRing = new T.Mesh(new T.RingGeometry(.19,.24,36),
+      new T.MeshBasicMaterial({color:0x6f9475,side:T.DoubleSide,depthWrite:false}))
+    this.destinationRing.rotation.x = -Math.PI/2
+    this.destinationRing.visible = false
+    this.scene.add(this.destinationRing)
     this.sync(this.state)
     window.addEventListener('keydown', this.keyDown)
     window.addEventListener('keyup', this.keyUp)
-    window.addEventListener('blur', this.clearKeys)
+    window.addEventListener('blur', this.clearInput)
+    window.addEventListener('contextmenu', this.contextMenu)
     canvas.addEventListener('pointermove', this.pointerMove)
     canvas.addEventListener('pointerleave', this.pointerLeave)
     canvas.addEventListener('pointerdown', this.pointerDown)
@@ -105,6 +139,15 @@ export class World implements SalonWorld {
     if (!state.cuddled?.length) this.petTime = -Infinity
     this.room.care.setDirt(state.dirt ?? [])
     this.state = state
+    const count = state.stationCount
+    const changedLayout=count!==this.stationCount
+    if (changedLayout) {
+      this.stationCount = count
+      this.cancelPath()
+      this.iw = 0
+    }
+    if (!state.rightClick) this.cancelPath()
+    this.room.setStations(count)
     const lookKey = state.look ? JSON.stringify(state.look) : ''
     if (lookKey !== this.playerLook) {
       this.playerLook = lookKey
@@ -117,18 +160,20 @@ export class World implements SalonWorld {
       this.player.dispose()
       this.player = replacement
     }
-    this.room.secondDesk.visible = state.secondDesk
     this.room.setDecor(state.decor, state.display)
     this.room.setFinishes(state.wall, state.wallHex, state.floor)
-    this.employee.root.visible = state.staff
-    this.employee.root.position.x = state.technicianDesk !== undefined ? deskX[state.technicianDesk] : 1.95
-    this.employee.root.position.z = state.technicianDesk !== undefined ? -.64 : -2.16
-    this.employee.root.rotation.y = state.technicianDesk !== undefined ? Math.PI : 0
+    this.syncEmployees(state)
     const player = this.player.root.position
-    if (!this.walkable(player, true)) {
+    if (!this.walkable(player, true, true)) {
       // A newly adopted pet or a second desk can occupy the player's last position.
       const bed = state.pets?.find(id => difference(player,careTargets[id].point) < .47)
-      player.z = bed ? careTargets[bed].stand.z : deskZ + .70
+      if (bed) player.z = careTargets[bed].stand.z
+      else {
+        player.x = Math.max(-4.46,Math.min(this.stationCount>=3 ? width/2+wingWidth-.34 : 4.46, player.x))
+        player.z = deskZ + .70
+      }
+      if (!this.walkable(player,true,true)) player.set(-3.06,0,1.42)
+      this.cancelPath()
     }
     for (const setLamp of this.room.lamps) setLamp(Boolean(state.lamp))
 
@@ -137,27 +182,85 @@ export class World implements SalonWorld {
       if (!incoming.has(id) && !actor.exiting) {
         actor.exiting = true
         actor.path = this.route(actor.model.root.position, entrance)
+        actor.speed=2.7
       }
     }
     for (const guest of state.guests) {
       const destination = this.destination(guest)
       const previous = this.actors.get(guest.id)
       if (previous) {
-        if (previous.exiting || previous.path.length || guest.place !== previous.guest.place || guest.index !== previous.guest.index) {
+        if (changedLayout || previous.exiting || guest.place !== previous.guest.place || guest.index !== previous.guest.index) {
           previous.path = this.route(previous.model.root.position, destination)
+          previous.speed=this.actorSpeed(previous.model.root.position,previous.path,guest)
+        } else if (previous.path.length) {
+          previous.speed=Math.max(previous.speed,this.actorSpeed(previous.model.root.position,previous.path,guest))
         }
         previous.guest = { ...guest }
         previous.exiting = false
         continue
       }
-      const model = new Person(this.scene, guest.person, 'guest')
+      const model = new Person(this.scene, ((guest.person % 9)+9)%9, 'guest')
       contact(model.root,0,0,.82,.59,.7)
       const origin = first ? destination : entrance
       model.root.position.set(origin.x, 0, origin.z)
       model.root.rotation.y = this.facing(guest)
+      const path=first ? [] : this.route(origin,destination)
       this.actors.set(guest.id, {
-        model, guest: { ...guest }, path: first ? [] : this.route(origin, destination)
+        model, guest: { ...guest }, path, speed:this.actorSpeed(origin,path,guest)
       })
+    }
+  }
+
+  private syncEmployees(state: WorldState) {
+    const technicians=state.technicians
+    const active=new Set<string>()
+    const show = (key:string, person:number, color:number, x:number, z:number, yaw:number, serving=false) => {
+      active.add(key)
+      let employee=this.employees.get(key)
+      if (!employee) {
+        const model=new Person(this.scene, person, 'staff', undefined, color)
+        contact(model.root,0,0,.82,.59,.7)
+        model.root.position.set(x,0,z)
+        model.root.rotation.y=yaw
+        employee={model,serving,destination:{x,z},yaw,path:[],speed:0}
+        this.employees.set(key,employee)
+      } else if (employee.destination.x!==x || employee.destination.z!==z) {
+        const from=employee.model.root.position
+        employee.destination={x,z}
+        employee.path=this.route(from,employee.destination)
+        employee.speed=Math.max(2.7,this.pathLength(from,employee.path)/2.5)
+        employee.yaw=yaw
+      }
+      employee.serving=serving
+    }
+    technicians.forEach(({desk,senior},index)=>{
+      const working=desk!==undefined && desk>=0 && desk<this.stationCount
+      const x=working ? deskX[desk!] : this.stationCount>=3 ? [1,6.54,9.26,-1.85][index] : -1.85+index*1.05
+      const z=working ? deskZ+.72 : this.stationCount>=3 ? 1.05 : 1.9
+      show('tech'+index+'-'+senior, (index+5)%9, senior?0x896d9a:0xba8b86,x,z,working?Math.PI:0,working)
+    })
+    if (state.greeter) show('greeter',1,0xc4a36e,-3.35,2.3,-.9)
+    if (state.cashier) show('cashier',3,0x718da0,3.38,-2.43,0)
+    if (state.cleaner) {
+      show('cleaner',6,0x7b9d91,-1.9,2.82,0)
+      const root=this.employees.get('cleaner')!.model.root
+      const chore=state.dry?'plant':state.dirt?.length ? dirtTargets[state.dirt[0]] : null
+      if (chore!==this.cleanerChore) {
+        this.cleanerChore=chore ?? null
+        this.cleanerBroom.visible=this.wateringCan.visible=false
+        const target=chore ? careTargets[chore].stand : {x:-1.9,z:2.82}
+        this.cleanerPath=this.route(root.position,target)
+        this.cleanerSpeed=Math.max(3.2,this.pathLength(root.position,this.cleanerPath)/1.9)
+      }
+    } else {
+      this.cleanerChore=null
+      this.cleanerPath=[]
+      this.cleanerBroom.visible=this.wateringCan.visible=false
+    }
+    for (const [key,employee] of this.employees) {
+      if (active.has(key)) continue
+      employee.model.dispose()
+      this.employees.delete(key)
     }
   }
 
@@ -166,13 +269,24 @@ export class World implements SalonWorld {
   }
 
   arrived(id: number) {
-    return this.actors.get(id)?.path.length === 0
+    const actor=this.actors.get(id)
+    return Boolean(actor && !actor.exiting && actor.path.length===0 &&
+      difference(actor.model.root.position,this.destination(actor.guest))<=.05)
   }
 
   private destination(guest: Guest): Point {
     switch (guest.place) {
-      case 'door': return { x: door.x, z: Math.min(3.08, door.z + guest.index * .59) }
-      case 'bench': return { x: benchX, z: benchZ - .83 + guest.index % 3 * .78 }
+      case 'door': return guest.index<3
+        ? { x: door.x, z: door.z + guest.index * .59 }
+        : { x: -3.38+(guest.index-3)%6*.65, z: 1.32+Math.floor((guest.index-3)/6)*.68 }
+      case 'bench': {
+        if (guest.index<3) return { x: benchX, z: benchZ-.83+guest.index*.78 }
+        if (this.stationCount>=3) {
+          if (guest.index<6) return {x:wingBenchX-.14,z:benchZ-.83+(guest.index-3)*.78}
+          return { x:5.55+(guest.index-6)%7*.68,z:2.65-Math.floor((guest.index-6)/7)*.66 }
+        }
+        return { x:2.8-(guest.index-3)%8*.68,z:1.45+Math.floor((guest.index-3)/8)*.65 }
+      }
       case 'desk': return deskSeat(guest.index)
       case 'till': return checkout(guest.index)
     }
@@ -180,31 +294,40 @@ export class World implements SalonWorld {
 
   private facing(guest: Guest) {
     if (guest.place === 'door') return Math.PI / 2
-    if (guest.place === 'bench') return -Math.PI / 2
+    if (guest.place === 'bench' && this.seated(guest)) return -Math.PI / 2
     return 0
   }
 
-  private walkable(point: Point, player = false) {
+  private seated(guest: Guest) {
+    return guest.place==='desk' || (guest.place==='bench' && guest.index<(this.stationCount>=3?6:3))
+  }
+
+  private walkable(point: Point, player = false, ignoreEmployees = false) {
     const { x, z } = point
-    if (Math.abs(x) > 4.46 || z < -3.14 || z > 3.25) return false
+    const maxX=this.stationCount>=3 ? width/2+wingWidth-.34 : 4.46
+    if (x < -4.46 || x > maxX || z < -3.14 || z > 3.25) return false
     if (Math.abs(x - till.x) < .96 && Math.abs(z - till.z) < .65) return false
-    if (x > (player ? 3.75 : 4.26) && z > .55) return false
+    if (x > (player ? 3.75 : 4.26) && x < 4.84 && z > .55) return false
+    if (this.stationCount>=3 && x>(player?wingBenchX-.45:wingBenchX-.12) && z>.55) return false
     if (x < -3.60 && z < -2.25) return false
     if (this.state.pets?.some(id => difference(point, careTargets[id].point) < .47)) return false
-    return !deskX.some((center, i) => (i === 0 || this.state.secondDesk)
+    if (player && !ignoreEmployees && [...this.employees.values()].some(employee =>
+      difference(point,employee.model.root.position)<.40)) return false
+    return !deskX.some((center, i) => i < this.stationCount
       && Math.abs(x - center) < 1.20 && Math.abs(z - deskZ) < (player && z < deskZ ? .98 : .59))
   }
 
   // Search a 40 cm grid first, then cross from the nearest cell to the seat.
-  private route(from: Point, to: Point): Point[] {
-    const cols = 23, rows = 17, step = .4
+  private route(from: Point, to: Point, player = false): Point[] {
+    if (this.clearPath(from,to,player)) return [to]
+    const cols = this.stationCount>=3 ? 39 : 23, rows = 17, step = .4
     const point = (i: number) => ({ x: (i % cols - 11) * step, z: (Math.floor(i / cols) - 8) * step })
     const nearest = (p: Point) => {
-      let result = 0, distance = Infinity
+      let result = -1, distance = Infinity
       for (let i = 0; i < cols * rows; i++) {
         const candidate = point(i)
         const d = difference(candidate, p)
-        if (d < distance && this.walkable(candidate)) {
+        if (d < distance && this.walkable(candidate, player) && (!player || this.clearPath(p,candidate,true))) {
           result = i
           distance = d
         }
@@ -212,7 +335,8 @@ export class World implements SalonWorld {
       return result
     }
     const start = nearest(from), goal = nearest(to)
-    if (start === goal) return [to]
+    if (start < 0 || goal < 0) return []
+    if (start === goal) return [point(start),to]
     const parent = new Map<number, number>([[start, -1]])
     const queue = [start]
     for (let cursor = 0; cursor < queue.length; cursor++) {
@@ -220,7 +344,14 @@ export class World implements SalonWorld {
       if (node === goal) {
         const path: Point[] = []
         for (let i = node; i !== -1; i = parent.get(i)!) path.unshift(point(i))
-        while (path.length > 1 && this.clearPath(from, path[1], false)) path.shift()
+        while (path.length > 1 && this.clearPath(from,path[1],player)) path.shift()
+        for (let i=0;i<path.length-2;i++) {
+          for (let j=path.length-1;j>i+1;j--) {
+            if (!this.clearPath(path[i],path[j],player)) continue
+            path.splice(i+1,j-i-1)
+            break
+          }
+        }
         path.push(to)
         return path
       }
@@ -231,23 +362,104 @@ export class World implements SalonWorld {
       ]
       for (const next of neighbors) {
         if (next < 0 || next >= cols * rows || parent.has(next)
-          || !this.clearPath(point(node), point(next), false)) continue
+          || !this.clearPath(point(node), point(next), player)) continue
         parent.set(next, node)
         queue.push(next)
       }
     }
-    return [point(start)]
+    return player ? [] : [point(start)]
   }
 
-  private clearPath(from: Point, to: Point, player = true) {
+  private clearPath(from: Point, to: Point, player = true, ignoreEmployees = false) {
     const steps = Math.ceil(difference(from, to) / .13)
+    let previous=from
     for (let i = 1; i <= steps; i++) {
-      if (!this.walkable({
+      const next={
         x: T.MathUtils.lerp(from.x, to.x, i / steps),
         z: T.MathUtils.lerp(from.z, to.z, i / steps)
-      }, player)) return false
+      }
+      if (player && !ignoreEmployees ? !this.canPlayerStep(previous,next) :
+        !this.walkable(next,player,ignoreEmployees)) return false
+      previous=next
     }
     return true
+  }
+
+  private pathLength(from: Point, path: Point[]) {
+    let length=0
+    for (const next of path) {
+      length+=difference(from,next)
+      from=next
+    }
+    return length
+  }
+
+  private actorSpeed(from: Point, path: Point[], guest: Guest) {
+    // Automated service timers run on salon time while the actor walks.
+    const assigned=guest.place==='desk' && this.state.technicians.some(tech=>tech.desk===guest.index)
+    const limit=assigned?2.6:guest.place==='till' && this.state.cashier?3.5:Infinity
+    return Math.max(2.25,this.pathLength(from,path)/limit)
+  }
+
+  private walkActor(root:T.Group,path:Point[],travel:number,dt:number) {
+    // Carry unused travel across grid corners so short routes meet their time budget.
+    while (travel>0 && path.length) {
+      const next=path[0]
+      const distance=difference(root.position,next)
+      if (distance>0) this.rotate(root,Math.atan2(next.x-root.position.x,next.z-root.position.z),dt)
+      if(distance<=travel) {
+        root.position.x=next.x
+        root.position.z=next.z
+        path.shift()
+        travel-=distance
+      } else {
+        root.position.x+=(next.x-root.position.x)*travel/distance
+        root.position.z+=(next.z-root.position.z)*travel/distance
+        break
+      }
+    }
+  }
+
+  private updateCleaner(dt:number,employee:Employee,closed=false) {
+    const root=employee.model.root
+    if (closed && this.cleanerChore) {
+      this.cleanerChore=null
+      this.cleanerPath=this.route(root.position,{x:-1.9,z:2.82})
+      this.cleanerSpeed=3.2
+    }
+    const chore=this.cleanerChore
+    const moving=this.cleanerPath.length>0
+    this.cleanerBroom.visible=false
+    this.wateringCan.visible=false
+    if (moving) {
+      this.walkActor(root,this.cleanerPath,this.cleanerSpeed*dt,dt)
+      employee.model.pose(dt,true,false)
+      this.redraw=true
+    } else if (chore) {
+      const point=careTargets[chore].point
+      const yaw=Math.atan2(point.x-root.position.x,point.z-root.position.z)
+      this.rotate(root,yaw,dt)
+      const swing=Math.sin(this.elapsed*Math.PI*3)
+      employee.model.pose(dt,false,false,swing)
+      if (chore==='plant') {
+        this.wateringCan.position.copy(new T.Vector3(.23,.74,.24).applyQuaternion(root.quaternion).add(root.position))
+        this.wateringCan.quaternion.copy(root.quaternion)
+        this.wateringCan.rotateZ(-.45-.12*swing)
+        this.wateringCan.visible=true
+      } else {
+        this.positionBroom(this.cleanerBroom,root,point,yaw,swing*.34)
+        this.cleanerBroom.visible=true
+      }
+      this.redraw=true
+    } else if (employee.model.pose(dt,false,false)) this.redraw=true
+  }
+
+  private positionBroom(broom:T.Group,root:T.Group,point:Point,yaw:number,offset:number) {
+    const head=broom.position
+    head.set(point.x+offset*Math.cos(yaw),.025,point.z-offset*Math.sin(yaw))
+    const hand=new T.Vector3(.04,.84,.29).applyQuaternion(root.quaternion).add(root.position)
+    broom.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),hand.sub(head).normalize())
+    broom.rotateY(yaw)
   }
 
   private updateActors(dt: number) {
@@ -255,18 +467,7 @@ export class World implements SalonWorld {
       const root = actor.model.root
       const next = actor.path[0]
       if (next) {
-        const distance = difference(root.position, next)
-        const travel = 2.25 * dt
-        if (distance <= travel) {
-          root.position.x = next.x
-          root.position.z = next.z
-          actor.path.shift()
-        } else {
-          const dx = next.x - root.position.x, dz = next.z - root.position.z
-          root.position.x += dx * travel / distance
-          root.position.z += dz * travel / distance
-          this.rotate(root, Math.atan2(dx, dz), dt)
-        }
+        this.walkActor(root,actor.path,actor.speed*dt,dt)
       } else if (actor.exiting) {
         if (difference(root.position, entrance) > .05) {
           actor.path = this.route(root.position, entrance)
@@ -277,15 +478,16 @@ export class World implements SalonWorld {
         continue
       } else if (difference(root.position, this.destination(actor.guest)) > .05) {
         actor.path = this.route(root.position, this.destination(actor.guest))
+        actor.speed=this.actorSpeed(root.position,actor.path,actor.guest)
       } else this.rotate(root, this.facing(actor.guest), dt)
-      if (actor.model.pose(dt, Boolean(next), !actor.exiting && !actor.path.length && ['bench', 'desk'].includes(actor.guest.place))) this.redraw = true
+      if (actor.model.pose(dt, Boolean(next), !actor.exiting && !actor.path.length && this.seated(actor.guest))) this.redraw = true
     }
   }
 
   sweep(id: string, done: () => void) {
     const anchor = this.anchor(id)
     if (!anchor || this.sweeping) return
-    this.clearKeys()
+    this.clearInput()
     this.sweeping = { point: anchor.point, time: 0, done }
   }
 
@@ -299,12 +501,7 @@ export class World implements SalonWorld {
       const yaw = Math.atan2(dx,dz)
       this.rotate(root,yaw,dt)
       this.player.pose(dt,false,false,offset/.34)
-      const head = this.broom.position
-      head.set(sweep.point.x + offset*Math.cos(yaw), .025, sweep.point.z - offset*Math.sin(yaw))
-      const hand = new T.Vector3(.04,.84,.29).applyQuaternion(root.quaternion).add(root.position)
-      const up = hand.sub(head).normalize()
-      this.broom.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),up)
-      this.broom.rotateY(yaw)
+      this.positionBroom(this.broom,root,sweep.point,yaw,offset)
       this.broom.visible = true
       this.settle = .35
       if (sweep.time >= 1.34) {
@@ -317,6 +514,28 @@ export class World implements SalonWorld {
     const right = Number(this.keys.has('KeyD')) - Number(this.keys.has('KeyA'))
     const up = Number(this.keys.has('KeyW')) - Number(this.keys.has('KeyS'))
     const root = this.player.root
+    if (!right && !up && this.playerPath.length) {
+      const next=this.playerPath[0]
+      const length=difference(root.position,next)
+      const travel=Math.min(length,dt*2.9)
+      if (length===0) this.playerPath.shift()
+      else {
+        const dx=(next.x-root.position.x)*travel/length
+        const dz=(next.z-root.position.z)*travel/length
+        const step={x:root.position.x+dx,z:root.position.z+dz}
+        if (!this.clearPath(root.position,step,true)) this.cancelPath()
+        else {
+          root.position.x=step.x
+          root.position.z=step.z
+          root.rotation.y=Math.atan2(dx,dz)
+          if (travel===length) this.playerPath.shift()
+          this.player.pose(dt,true,false)
+          this.redraw=true
+        }
+      }
+      if (this.playerPath.length===0) this.cancelPath()
+      return
+    }
     if (!right && !up) {
       if (this.player.pose(dt, false, false)) this.redraw = true
       return
@@ -328,14 +547,25 @@ export class World implements SalonWorld {
     const dx = heading.x * dt * 2.9, dz = heading.z * dt * 2.9
     const { x, z } = root.position
     const nextX = { x: x + dx, z }
-    if (this.walkable(nextX, true)) root.position.x = nextX.x
+    if (this.canPlayerStep(root.position,nextX)) root.position.x = nextX.x
     const nextZ = { x: root.position.x, z: z + dz }
-    if (this.walkable(nextZ, true)) root.position.z = nextZ.z
+    if (this.canPlayerStep(root.position,nextZ)) root.position.z = nextZ.z
     // Even a one-frame tap should face the step that cleared the furniture.
     const movedX = root.position.x - x, movedZ = root.position.z - z
     const walking = movedX !== 0 || movedZ !== 0
     if (walking) root.rotation.y = Math.atan2(movedX, movedZ)
     this.player.pose(dt, walking, false)
+  }
+
+  private canPlayerStep(from: Point, to: Point) {
+    if (!this.walkable(to,true,true)) return false
+    // A worker can be assigned to a nearby desk while the owner is standing there.
+    // Let the owner move away from such an overlap.
+    return [...this.employees.values()].every(employee=>{
+      const point=employee.model.root.position
+      const distance=difference(to,point)
+      return distance>=.40 || distance>difference(from,point)
+    })
   }
 
   private rotate(root: T.Group, yaw: number, dt: number) {
@@ -346,7 +576,7 @@ export class World implements SalonWorld {
   private anchor(id: string): Anchor | null {
     if (Object.hasOwn(careTargets, id)) {
       if (isPet(id) && !this.state.pets?.includes(id)) return null
-      if (isPot(id) && !visiblePot(id,this.state.secondDesk,this.state.decor)) return null
+      if (isPot(id) && !visiblePot(id,this.stationCount>=2,this.state.decor)) return null
       const target = id as CareTarget
       const dirtIndex = dirtTargets.findIndex(dirt => dirt === target)
       return dirtIndex >= 0 && !this.state.dirt?.includes(dirtIndex) ? null : careTargets[target]
@@ -366,8 +596,8 @@ export class World implements SalonWorld {
         ? {point:{x:till.x-.21,z:till.z},height:1.31,stand,hitOffset:0}
         : {point:{x:till.x+.28,z:till.z+.24},height:1.08,stand}
     }
-    const index = id === 'desk0' ? 0 : id === 'desk1' && this.state.secondDesk ? 1 : -1
-    if (index < 0) return null
+    const index = /^desk[0-3]$/.test(id) ? Number(id.slice(4)) : -1
+    if (index < 0 || index >= this.stationCount) return null
     return {
       point: { x: deskX[index], z: deskZ - .54 }, height: 1.91,
       stand: { x: deskX[index], z: deskZ + .68 }
@@ -379,13 +609,13 @@ export class World implements SalonWorld {
     if (!anchor) return null
     const position = this.project(anchor)
     const player = this.player.root.position
-    const desk = id === 'desk0' || id === 'desk1'
-    const besideGuest = desk && difference(player, deskSeat(id === 'desk0' ? 0 : 1)) < 1.47
+    const desk = /^desk[0-3]$/.test(id)
+    const besideGuest = desk && difference(player, deskSeat(Number(id.slice(4)))) < 1.47
       && player.z < deskZ
     return {
       ...position,
       near: besideGuest || (difference(player, anchor.stand) <= (anchor.radius ?? (id === 'door' ? 1.52 : 1.35))
-        && this.clearPath(player, anchor.stand))
+        && this.clearPath(player, anchor.stand,true,true))
     }
   }
 
@@ -402,7 +632,7 @@ export class World implements SalonWorld {
     const radius = Math.max(24, this.ih * .085)
     let closest = radius
     let result: string | undefined
-    for (const id of ['door', 'desk0', 'desk1', 'computer','till', ...Object.keys(careTargets)]) {
+    for (const id of ['door', 'desk0', 'desk1', 'desk2', 'desk3', 'computer','till', ...Object.keys(careTargets)]) {
       const anchor = this.anchor(id)
       if (!anchor) continue
       const care = anchor.hitOffset !== undefined
@@ -423,10 +653,50 @@ export class World implements SalonWorld {
     if (this.paused || event.altKey || event.ctrlKey || event.metaKey || !movementKeys.has(event.code)) return
     if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]')) return
     event.preventDefault()
+    this.cancelPath()
     this.keys.add(event.code)
   }
   private keyUp = (event: KeyboardEvent) => this.keys.delete(event.code)
   private clearKeys = () => this.keys.clear()
+  private cancelPath() {
+    this.playerPath=[]
+    if (this.destinationRing.visible) {
+      this.destinationRing.visible=false
+      this.redraw=true
+    }
+  }
+  private clearInput = () => {
+    this.clearKeys()
+    this.cancelPath()
+  }
+  private contextMenu = (event:MouseEvent) => {
+    if (!this.state.rightClick || this.paused || this.sweeping) return
+    const target=event.target
+    const pin=target instanceof Element ? target.closest('#targets .pin') : null
+    if (target!==this.canvas && !pin) return
+    event.preventDefault()
+    const anchor=pin ? this.anchor(pin.id) : null
+    const rect=this.canvas.getBoundingClientRect()
+    const cursor=new T.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2)
+    const ray=new T.Raycaster()
+    ray.setFromCamera(cursor,this.camera)
+    const floor=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
+    let point: Point | null=anchor?.stand ?? floor
+    if (anchor && !this.walkable(anchor.stand,true)) {
+      const {x,z}=anchor.stand
+      const alternate=[{x:x+.50,z},{x:x-.50,z},{x,z:z+.50},{x,z:z-.50}]
+        .filter(candidate=>this.walkable(candidate,true))
+        .sort((a,b)=>difference(a,this.player.root.position)-difference(b,this.player.root.position))[0]
+      point=alternate ?? null
+    }
+    this.clearInput()
+    if (!point || !this.walkable(point,true)) return
+    this.playerPath=this.route(this.player.root.position,{x:point.x,z:point.z},true)
+    if (!this.playerPath.length) return
+    this.destinationRing.position.set(point.x,.029,point.z)
+    this.destinationRing.visible=true
+    this.redraw=true
+  }
   private pointerMove = (event: PointerEvent) => { this.pointer = { x: event.clientX, y: event.clientY } }
   private pointerLeave = () => {
     this.pointer = undefined
@@ -451,7 +721,12 @@ export class World implements SalonWorld {
     this.ih = h
     const ratio = w / h
     this.redraw = true
-    const span = Math.max(9.38, 11.95 / ratio)
+    const expanded = this.stationCount>=3
+    const center=expanded ? wingWidth/2 : 0
+    this.camera.position.set(3.2+center,11.4,12.6)
+    this.camera.lookAt(center,.87,-.18)
+    this.camera.updateMatrixWorld()
+    const span = Math.max(expanded?10.6:9.38, (expanded?18.1:11.95) / ratio)
     this.camera.left = -span * ratio / 2
     this.camera.right = span * ratio / 2
     this.camera.top = span / 2
@@ -477,9 +752,9 @@ export class World implements SalonWorld {
     this.resize()
     this.paused = paused
     const step = Math.min(.18, Math.max(0, dt))
-    const moving = this.keys.size || [...this.actors.values()].some(actor=>actor.path.length || actor.exiting)
+    const moving = this.keys.size || this.playerPath.length || [...this.actors.values()].some(actor=>actor.path.length || actor.exiting)
     if (moving) this.settle = .35
-    if (paused) this.clearKeys()
+    if (paused) this.clearInput()
     else {
       this.elapsed += step
       const frame=Math.floor(this.elapsed*16)
@@ -489,7 +764,24 @@ export class World implements SalonWorld {
       }
       this.movePlayer(step)
       this.updateActors(step)
-      if (this.employee.root.visible && this.employee.pose(step, false, false, undefined, this.state.technicianDesk!==undefined)) this.redraw = true
+      for (const [key,employee] of this.employees) {
+        if(key==='cleaner') this.updateCleaner(step,employee,closed)
+        else if (employee.path.length) {
+          this.walkActor(employee.model.root,employee.path,employee.speed*step,step)
+          employee.model.pose(step,true,false)
+          this.redraw=true
+        } else {
+          const root=employee.model.root
+          if (Math.abs(Math.sin((root.rotation.y-employee.yaw)/2))>.001) {
+            this.rotate(root,employee.yaw,step)
+            this.redraw=true
+          }
+          const serving=employee.serving && [...this.actors.values()].some(actor=>
+            actor.guest.place==='desk' && this.arrived(actor.guest.id) &&
+            Math.abs(deskX[actor.guest.index]-employee.model.root.position.x)<.1)
+          if (employee.model.pose(step,false,false,undefined,serving)) this.redraw=true
+        }
+      }
     }
     this.marker.position.y = 1.94 + Math.sin(this.elapsed * 4) * .037
     const heartChanged = this.room.care.heart(this.camera, (this.elapsed - this.petTime) / .95)
@@ -510,7 +802,8 @@ export class World implements SalonWorld {
   dispose() {
     window.removeEventListener('keydown', this.keyDown)
     window.removeEventListener('keyup', this.keyUp)
-    window.removeEventListener('blur', this.clearKeys)
+    window.removeEventListener('blur', this.clearInput)
+    window.removeEventListener('contextmenu', this.contextMenu)
     this.canvas.removeEventListener('pointermove', this.pointerMove)
     this.canvas.removeEventListener('pointerleave', this.pointerLeave)
     this.canvas.removeEventListener('pointerdown', this.pointerDown)
@@ -532,6 +825,9 @@ export class World implements SalonWorld {
     })
     this.marker.geometry.dispose()
     this.marker.material.dispose()
+    this.destinationRing.geometry.dispose()
+    this.destinationRing.material.dispose()
+    for (const employee of this.employees.values()) employee.model.dispose()
     this.highlight.geometry.dispose()
     this.highlight.material.dispose()
     this.player.dispose()

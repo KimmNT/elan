@@ -172,3 +172,18 @@ summary{cursor:pointer;font-weight:800}
   .pin{transition:transform .14s,background .18s}
 }
 @media(max-height:600px){.time .symbol{display:none}.time{display:flex}#care{width:auto}.shift{font-size:.86em}.destinations button{padding:.6em .3em}}
+
+/* Keep tomorrow's opening action alongside the other closing choices. */
+dialog.receipt{width:min(40em,94vw)}
+.receipt .actions{justify-content:space-between}
+@media(max-height:750px){
+  dialog.receipt{padding:1.25em;font-size:15px}
+  .receipt .line{padding:.32em .2em}
+  .receipt .summary,.receipt .actions{margin-top:.65em;padding-top:.65em}
+  .receipt p{margin:.5em 0}
+}
+@media(max-height:640px){
+  .receipt .totals{padding:.65em}
+  .receipt .totals svg{display:none}
+  .receipt h1{font-size:1.65em}
+}

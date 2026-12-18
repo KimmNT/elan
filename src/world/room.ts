@@ -8,12 +8,14 @@ import type { WorldState } from './index.ts'
 
 export const width = 9.6
 export const depth = 7.2
-export const deskX = [-2.18, .49]
+export const wingWidth = 6.4
+export const deskX = [-2.18, .49, 6.54, 9.26]
 export const deskZ = -1.36
 export const till = { x: 3.52, z: -1.53 }
 export const door = { x: -4.04, z: 1.27 }
 export const benchX = 4.01
 export const benchZ = 1.82
+export const wingBenchX = 10.57
 
 export function buildRoom(scene: T.Scene) {
   const timber=walnut()
@@ -77,13 +79,40 @@ export function buildRoom(scene: T.Scene) {
     plant(scene, 4.12, 0, -.34, .65, 0xb3886f),
     shelfPot, cabinetPot
   ]
+  // The extension shares an open interior edge with the original salon.
+  const wing = group(scene, 0, 0, 0)
+  const wingCenter = width/2 + wingWidth/2
+  box(wing,wingCenter,-.23,0,wingWidth,.4,depth+.16,0x583d31,.09)
+  box(wing,wingCenter,-.3,0,wingWidth,.045,depth+.2,0xc1995a)
+  box(wing,wingCenter,-.07,0,wingWidth,.135,depth+.16,timber,.04)
+  const wingSurface = new T.Mesh(new T.PlaneGeometry(wingWidth, depth), finishes.originalFloor)
+  wingSurface.rotation.x = -Math.PI/2
+  wingSurface.position.set(wingCenter,.005,0)
+  wingSurface.receiveShadow = true
+  wing.add(wingSurface)
+  box(wing,wingCenter,1.43,-3.65,wingWidth,2.86,.18,wall)
+  const wingWall = box(wing,wingCenter,1.43,-3.555,wingWidth,2.83,.015,finishes.botanical,.001)
+  box(wing,wingCenter,.48,-3.53,wingWidth,.96,.06,wall)
+  for (let x=5.17;x<11;x+=.744) box(wing,x,.48,-3.482,.68,.78,.05,finishes.inset)
+  for (const y of [.09,.92,2.78]) {
+    box(wing,wingCenter,y,-3.47,wingWidth,.105,.145,timber)
+    box(wing,wingCenter,y+.042,-3.394,wingWidth,.026,.025,trim)
+  }
+  box(wing,width/2+wingWidth-.08,1.43,-3.56,.16,2.85,.24,frame)
+  box(wing,wingCenter,2.87,-3.62,wingWidth,.13,.29,frame)
   const firstDesk = manicure(scene, deskX[0], deskZ)
   const secondDesk = manicure(scene, deskX[1], deskZ)
-  for(const desk of [firstDesk,secondDesk]) {
+  const thirdDesk = manicure(wing, deskX[2], deskZ)
+  const fourthDesk = manicure(wing, deskX[3], deskZ)
+  const desks = [firstDesk,secondDesk,thirdDesk,fourthDesk]
+  for (const desk of [thirdDesk, fourthDesk]) desk.planter.visible = false
+  for(const desk of desks) {
     contact(desk.table,0,0,3.25,1.63)
     contact(desk.table,0,-.81,1.22,1.28)
   }
   bench(scene, 4.16, benchZ)
+  bench(wing,wingBenchX,benchZ)
+  contact(wing,wingBenchX,benchZ,1.24,2.8)
   plants.push(firstDesk.setPlant, secondDesk.setPlant, counter(scene, till.x, till.z))
   const care = buildCare(scene)
   const decoration = group(scene, till.x + .54, 1.016, till.z + .25)
@@ -118,7 +147,11 @@ export function buildRoom(scene: T.Scene) {
   box(scene, -3.76, 1.92, -3.53, .61, .82, .066, wood)
   box(scene, -3.76, 1.92, -3.49, .53, .73, .02, frames, .004)
 
-  const lights=[taskLight(firstDesk.table),taskLight(secondDesk.table)]
+  for (const x of [6.54, 9.26]) {
+    box(wing,x,1.95,-3.53,.61,.82,.066,wood)
+    box(wing,x,1.95,-3.49,.53,.73,.02,frames,.004)
+  }
+  const lights=desks.map(desk=>taskLight(desk.table))
   const clock = group(scene,3.75,2.1,-3.43)
   const dial=canvasMaterial(256,256,c=>{
     c.fillStyle='#f8e7bf'
@@ -146,14 +179,21 @@ export function buildRoom(scene: T.Scene) {
   }
   function setFinishes(wall?: string, wallHex?: string, floor?: string) {
     wallFace.material = finishes.wall(wall, wallHex)
+    wingWall.material = wallFace.material
     surface.material = finishes.floor(floor)
+    wingSurface.material = surface.material
   }
   function disposeFinishes() {
     finishes.dispose()
     surface.geometry.dispose()
+    wingSurface.geometry.dispose()
   }
   return {
-    lights, setClock, setPlants, secondDesk: secondDesk.table, setDecor, setFinishes, disposeFinishes,
-    care, lamps: [firstDesk.setLamp, secondDesk.setLamp]
+    lights, setClock, setPlants, setDecor, setFinishes, disposeFinishes,
+    setStations(count:number) {
+      wing.visible = count >= 3
+      desks.forEach((desk,index)=>{desk.table.visible = index < count})
+    },
+    care, lamps: desks.map(desk=>desk.setLamp)
   }
 }

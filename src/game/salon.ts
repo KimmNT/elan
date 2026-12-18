@@ -2,14 +2,14 @@ import { balance, people, polish, recommendations, season, services, shop, trend
 import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
 import { handle } from '../content/handles.ts'
 import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
-import type { CareTarget, Guest, Item, SalonGame, State } from './api.ts'
+import type { CareTarget, Guest, Item, Role, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
-
 import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
+import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
 
-export { shop }
+export { shop, stationCount, hirePrices }
 const spots = [0, 1, 2]
 // A small integer hash, so each day's requests are varied but repeatable after a reload.
 const mix = (n: number) => {
@@ -25,6 +25,7 @@ export class Salon implements SalonGame {
   private now: () => number
   private store: Store | null
   private autosave = 0
+  private advancing = false
 
   constructor(storage: Store | null = browserStore(), now = Date.now) {
     this.now = now
@@ -46,15 +47,21 @@ export class Salon implements SalonGame {
     const now = this.now()
     return {
       ownerName: '', look: null, wardrobe: [],
-      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrived: 0, missed: 0, declined: 0,
+      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrivalGroup: 1, arrived: 0, missed: 0, declined: 0,
       handles: [], handle: 'monogram', dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
       lampOn: false, decorOn: false, studio: freshStudio(), supplies: [],
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
-      level: 1, owned: [], lookbook: [], history: {}, forecast: 4, trend: collection(now), season: season(now), display: null
+      team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
+      level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null
     }
   }
 
   save() {
+    // A simultaneous set of completions must never persist another job with zero time left.
+    if (this.advancing) {
+      this.autosave = 1
+      return true
+    }
     this.autosave = 0
     return persist(this.store, this.state)
   }
@@ -69,6 +76,8 @@ export class Salon implements SalonGame {
     const s = this.state
     const index = s.arrived++
     const profile = people[index]
+    // Older saves retain their existing IDs. Reserve enough space for all 15 later bookings.
+    const firstId = s.day === 1 ? 1 : 11 + (s.day - 2) * 16
     const advice = s.day === 1 ? index === 3 : (index + s.day - 2) % 3 === 0
     const featured = this.featured()
     const service = s.level >= 3 && (index % 2 === 1 || s.day % 2 === 1) ? 'gel' : 'classic'
@@ -79,7 +88,7 @@ export class Salon implements SalonGame {
       : [quote(service, this.request(index, profile.styles) ?? polish(s.day === 1 ? index % 6 : (index + s.day) % 6, accent),
         featured, s.season, 'Direct', s.trend)]
     s.guests.push({
-      id: (s.day - 1) * 10 + index + 1, name: profile.name, favorites: profile.favorites, location: 'entrance', station: null,
+      id: firstId + index, name: profile.name, favorites: profile.favorites, location: 'entrance', station: null,
       patience: s.day === 1 && index === 0 ? -1 : balance.patience,
       offers,
       order: null, staff: false, remaining: 0, bill: null
@@ -131,18 +140,60 @@ export class Salon implements SalonGame {
     this.forecast()
   }
 
-  buy(item: Item) {
+  hire(role: Role) {
     const s = this.state
-    const entry = shop.find(e => e.id === item)
-    if (!entry || s.owned.includes(item) || entry.level > s.level) return false
-    const promoting = item === 'senior' && s.owned.includes('tech')
-    if (promoting && !this.technicianIdle()) return false
-    const price = entry.price - (promoting ? balance.juniorPrice : 0)
-    if (price > s.cash) return false
+    if (!s.look || s.level < 4 || !Object.hasOwn(hirePrices, role) || s.cash < hirePrices[role]) return false
+    if (role === 'junior' || role === 'senior') {
+      if (s.team.technicians.length >= stationCount(s)) return false
+      s.team.technicians.push(role)
+      if (!s.owned.includes('tech')) s.owned.push('tech')
+      if (role === 'senior' && !s.owned.includes('senior')) s.owned.push('senior')
+    } else {
+      if (s.team[role]) return false
+      s.team[role] = true
+    }
     this.calendar()
+    s.cash -= hirePrices[role]
+    s.spent += hirePrices[role]
+    this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  promote(index: number) {
+    const s = this.state
+    const price = hirePrices.senior - hirePrices.junior
+    if (!s.look || !Number.isInteger(index) || s.team.technicians[index] !== 'junior' ||
+        s.level < 4 || s.cash < price || this.busy(index)) return false
     s.cash -= price
     s.spent += price
-    if (item === 'senior' && !promoting) s.owned.push('tech')
+    s.team.technicians[index] = 'senior'
+    if (!s.owned.includes('senior')) s.owned.push('senior')
+    this.save()
+    return true
+  }
+
+  setManager(on: boolean) {
+    const s = this.state
+    if (!s.look || typeof on !== 'boolean' || (on && !canManage(s.team))) return false
+    s.team.manager = on
+    this.calendar()
+    this.seatWaiting()
+    this.save()
+    return true
+  }
+
+  buy(item: Item) {
+    const s = this.state
+    // Preserve the original single-hire shortcuts. Additional hires use the roster.
+    if (item === 'tech') return !s.team.technicians.length && this.hire('junior')
+    if (item === 'senior') return s.team.technicians.length ? this.promote(0) : this.hire('senior')
+    const entry = shop.find(e => e.id === item)
+    if (!entry || s.owned.includes(item) || entry.level > s.level || entry.price > s.cash ||
+        (item === 'wing' && !s.owned.includes('desk')) || (item === 'fourth' && !s.owned.includes('wing'))) return false
+    this.calendar()
+    s.cash -= entry.price
+    s.spent += entry.price
     s.owned.push(item)
     if (item === 'blush' || item === 'silver') s.plants = item
     if (item === 'decor') {
@@ -237,9 +288,10 @@ export class Salon implements SalonGame {
   }
 
   greet(id: number) {
-    this.calendar()
     const guest = this.guest(id)
-    if (guest?.location !== 'entrance') return false
+    if (!this.state.look || guest?.location !== 'entrance') return false
+    this.calendar()
+    if (guest === this.state.guests.find(g => g.location === 'entrance')) this.state.helperTime.greeter = 0
     guest.location = 'wait'
     this.seatWaiting()
     this.save()
@@ -247,44 +299,64 @@ export class Salon implements SalonGame {
   }
 
   private seatWaiting() {
-    const { guests, owned } = this.state
-    const free = (station: number) => !guests.some(g => g.station === station)
-    // Give seated guests priority, preserving any order the owner has already started.
-    // A technician only takes requests the salon has supplies for; the owner handles the rest.
-    const ready = (g: Guest) => g.offers[0].kind === 'Direct' && canPaint(g.offers[0].design, this.state.supplies)
-    const seated = guests.find(g => g.location === 'station' && !g.order && ready(g))
-    if (seated && this.technicianIdle()) this.delegate(seated, 0)
-    for (const guest of guests) {
-      if (guest.location !== 'wait') continue
-      const second = owned.includes('desk') && free(1)
-      if (!second && !free(0)) break
-      const automatic = ready(guest) && this.technicianIdle()
-      guest.station = second && (!free(0) || automatic) ? 1 : 0
-      guest.location = 'station'
-      if (automatic) this.delegate(guest, 0)
+    const s = this.state
+    const desks = ([0, 1, 2, 3] as const).slice(0, stationCount(s))
+    const assign = (guest: Guest) => {
+      const tech = this.idleTechnician()
+      const offer = guest.offers[0]
+      const direct = offer.kind === 'Direct'
+      const stocked = canPaint(offer.design, s.supplies)
+      const automatic = tech >= 0 && (s.team.manager || (direct && stocked))
+      if (guest.location === 'wait') {
+        const free = desks.filter(desk => !s.guests.some(g => g.station === desk))
+        if (!free.length) return false
+        // Leave the first desk near the owner free when possible.
+        guest.station = automatic ? free.find(desk => desk !== 0) ?? free[0] : free[0]
+        guest.location = 'station'
+      }
+      if (automatic) {
+        if (direct && !stocked) {
+          // The starter kit always covers Minimalist. Use the same quote as an owner substitution.
+          const fallback = recipes.find(r => hasRecipe(r.id, s.supplies))!
+          guest.offers = [quote(offer.service, asDesign(fallback, s.trend), this.featured(), s.season, 'Direct', s.trend)]
+        }
+        this.delegate(guest, 0, tech)
+      }
+      return true
+    }
+    for (const guest of s.guests) {
+      if (guest.location === 'station' && !guest.order) assign(guest)
+    }
+    for (const guest of s.guests) {
+      if (guest.location === 'wait' && !assign(guest)) break
     }
   }
 
-  private technicianIdle() {
-    const s = this.state
-    return s.owned.includes('tech') && !s.guests.some(other => other.staff && other.location === 'station')
+  private busy(index: number) {
+    return this.state.guests.some(g => g.location === 'station' && g.technician === index)
   }
 
-  private delegate(g: Guest, index: number) {
+  private idleTechnician() {
+    return this.state.team.technicians.findIndex((_, i) => !this.busy(i))
+  }
+
+  private delegate(g: Guest, index: number, technician: number) {
     g.order = g.offers[index]
     g.staff = true
+    g.technician = technician
     const speed = this.state.owned.includes('speed') ? balance.speed : 1
     const service = services[g.order.service]
-    const seconds = this.state.owned.includes('senior') ? service.seniorSeconds : service.seconds
+    const seconds = this.state.team.technicians[technician] === 'senior' ? service.seniorSeconds : service.seconds
     g.remaining = Math.ceil(seconds * speed)
   }
 
   delegateAdvice(id: number, index: number) {
     const guest = this.guest(id)
+    const tech = this.idleTechnician()
     if (guest?.location !== 'station' || guest.order || guest.offers.length !== 3 ||
-        !Number.isInteger(index) || !guest.offers[index] || !this.technicianIdle()) return false
+        !Number.isInteger(index) || !guest.offers[index] || tech < 0) return false
     this.calendar()
-    this.delegate(guest, index)
+    this.delegate(guest, index, tech)
     this.save()
     return true
   }
@@ -394,6 +466,7 @@ export class Salon implements SalonGame {
       if (target === 'plant') {
         if (!s.dry) return false
         s.dry = false
+        s.helperTime.cleaner = 0
       } else {
         if (s.watered.includes(target)) return false
         s.watered.push(target)
@@ -404,9 +477,11 @@ export class Salon implements SalonGame {
     } else {
       const index = s.dirt.findIndex(spot => target === 'dirt' + spot)
       if (index < 0) return false
+      if (index === 0 && !s.dry) s.helperTime.cleaner = 0
       s.dirt.splice(index, 1)
     }
     this.forecast()
+    this.checkClosed()
     this.save()
     return true
   }
@@ -416,43 +491,79 @@ export class Salon implements SalonGame {
     if (!s.look) return
     this.calendar()
     if (!Number.isFinite(seconds) || seconds <= 0 || this.painting() ||
-      s.guests.some(g => g.location === 'entrance' && g.patience < 0)) return
-    // Split long frames at arrivals so brand-new guests only age after entering.
-    const previousCount = s.arrived + s.missed
-    const wasOpen = s.phase === 'open'
-    let crossedNoon = false
+        (!s.team.greeter && s.guests.some(g => g.location === 'entrance' && g.patience < 0))) return
+    this.advancing = true
+    try {
+      this.advance(seconds)
+    } finally {
+      this.advancing = false
+    }
+    if (this.autosave >= 1) this.save()
+  }
+
+  private advance(seconds: number) {
+    const s = this.state
+    const time = s.helperTime
+    const greeting = greetingSeconds(s)
+    // Split long frames at every deadline. Only work already in progress ages during a step.
     while (seconds > 0 && s.phase !== 'closed') {
-      const staff = s.guests.find(g => g.staff && g.location === 'station')
-      if (s.phase === 'closing' && !staff) break
-      const boundary = s.duration * s.arrived / s.expected
-      const dt = Math.min(seconds, s.phase === 'open' ? boundary - s.elapsed : Infinity, staff?.remaining ?? Infinity)
+      const open = s.phase === 'open'
+      const staff = s.guests.filter(g => g.staff && g.location === 'station')
+      const welcome = s.team.greeter && s.guests.find(g => g.location === 'entrance')
+      const payment = s.team.cashier && s.till[0]
+      const chore = s.team.cleaner && (s.dry ? 'plant' : s.dirt.length ? 'dirt' + s.dirt[0] : null)
+      if (!open && !staff.length && !payment && !chore) break
+      const boundary = nextArrival(s)
+      const dt = Math.min(seconds,
+        open ? boundary - s.elapsed : Infinity,
+        open && s.elapsed < balance.noon ? balance.noon - s.elapsed : Infinity,
+        welcome ? greeting - time.greeter : Infinity,
+        payment ? helperSeconds.cashier - time.cashier : Infinity,
+        chore ? helperSeconds.cleaner - time.cleaner : Infinity,
+        ...staff.map(g => g.remaining))
       seconds -= dt
       this.autosave += dt
-      if (s.phase === 'open') {
+      if (welcome) time.greeter += dt
+      if (payment) time.cashier += dt
+      if (chore) time.cleaner += dt
+      for (const guest of staff) guest.remaining -= dt
+      if (open) {
         const beforeNoon = s.elapsed < balance.noon
         s.elapsed += dt
-        if (beforeNoon && s.elapsed >= balance.noon) {
-          crossedNoon = true
-          s.dry = true
-          this.forecast()
-        }
         s.guests = s.guests.filter(g => {
-          if (g.location !== 'wait' && g.location !== 'entrance') return true
+          if ((g.location !== 'wait' && g.location !== 'entrance') || g.patience < 0) return true
           g.patience -= dt
           if (g.patience > 0) return true
+          if (g === welcome) time.greeter = 0
           s.missed++
+          this.autosave = 1
           return false
         })
-        if (s.elapsed >= s.duration) this.stopArrivals()
-        else if (s.elapsed >= boundary) this.arrive()
+        if (beforeNoon && s.elapsed >= balance.noon) {
+          if (!s.dry && time.cleaner < helperSeconds.cleaner) time.cleaner = 0
+          s.dry = true
+          this.forecast()
+          this.autosave = 1
+        }
+        if (s.elapsed >= boundary) {
+          if (s.elapsed >= s.duration) this.stopArrivals()
+          else this.arrive()
+          this.autosave = 1
+        }
       }
-      if (staff) {
-        staff.remaining -= dt
-        if (staff.remaining <= 0) this.complete(staff, s.owned.includes('senior') ? balance.seniorQuality : balance.staffQuality)
+      for (const guest of staff) {
+        if (guest.remaining <= 0) {
+          const senior = s.team.technicians[guest.technician!] === 'senior'
+          this.complete(guest, senior ? balance.seniorQuality : balance.staffQuality)
+        }
+      }
+      if (welcome && time.greeter >= greeting) this.greet(welcome.id)
+      if (payment && time.cashier >= helperSeconds.cashier) this.checkout(payment)
+      if (chore && time.cleaner >= helperSeconds.cleaner) {
+        time.cleaner = 0
+        this.care(chore as CareTarget)
       }
     }
-    if (crossedNoon || this.autosave >= 1 || previousCount !== s.arrived + s.missed ||
-        (wasOpen && s.phase !== 'open')) this.save()
   }
 
   closeEarly() {
@@ -465,6 +576,7 @@ export class Salon implements SalonGame {
   private stopArrivals() {
     const s = this.state
     s.phase = 'closing'
+    s.helperTime.greeter = 0
     s.missed += s.guests.filter(g => g.location === 'entrance').length
     s.guests = s.guests.filter(g => g.location !== 'entrance')
     this.checkClosed()
@@ -472,13 +584,13 @@ export class Salon implements SalonGame {
 
   private checkClosed() {
     const s = this.state
-    if (!s.guests.length && s.phase === 'closing') s.phase = 'closed'
+    if (!s.guests.length && s.phase === 'closing' && !(s.team.cleaner && (s.dry || s.dirt.length))) s.phase = 'closed'
   }
 
   private forecast() {
     const s = this.state
     const average = s.receipts.length ? s.receipts.reduce((total, b) => total + b.stars, 0) / s.receipts.length : 3
-    const baseline = s.owned.includes('tech') && s.owned.includes('desk') ? 6 : 4
+    const baseline = 6 + 2 * (stationCount(s) - 1)
     const display = s.display === null ? 0 : s.display === s.season ? 1 : -1
     s.cleanliness = 100 - 15 * s.dirt.length - (s.dry ? 25 : 0)
     const penalty = s.cleanliness < 80 ? 1 : 0
@@ -490,7 +602,8 @@ export class Salon implements SalonGame {
     if (s.phase !== 'closed' || !settleDay(s)) return false
     this.calendar()
     this.forecast()
-    Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast, arrived: 0,
+    Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast,
+      arrivalGroup: stationCount(s), arrived: 0,
       missed: 0, declined: 0, receipts: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     resetDaily(s)
     this.forecast()
@@ -529,6 +642,7 @@ export class Salon implements SalonGame {
     const guest = this.guest(id)
     if (s.till[0] !== id || !guest?.bill) return null
     s.till.shift()
+    s.helperTime.cashier = 0
     s.guests = s.guests.filter(g => g !== guest)
     s.receipts.push(guest.bill)
     if (s.receipts.length % 2 === 1) {

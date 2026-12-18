@@ -17,7 +17,9 @@ export const shop: ShopItem[] = [
   { id: 'speed', name: 'Faster tools', price: 80, level: 4, description: 'Cut classic and gel times to 5s and 8s for juniors or 4s and 5s for seniors.' },
   { id: 'tech', name: 'Junior technician', price: balance.juniorPrice, level: 4, description: '90% technique. Classic takes 8s and gel takes 12s.' },
   { id: 'senior', name: 'Senior technician', price: balance.seniorPrice, level: 4, description: '98% technique. Classic takes 5s and gel takes 8s.' },
-  { id: 'desk', name: 'Adjoining room', price: 120, level: 5, description: 'Open a second desk so you and a technician can work together.' }
+  { id: 'desk', name: 'Second desk', price: 120, level: 5, description: 'Serve two guests at once.' },
+  { id: 'wing', name: 'Salon expansion', price: 180, level: 5, description: 'Add a new wing with a third manicure desk. Requires the second desk.' },
+  { id: 'fourth', name: 'Fourth desk', price: 140, level: 6, description: 'Add a fourth manicure desk in the new wing.' }
 ]
 
 function profile(name: string, favorites: string[], id: string, title: string, shade: string, color: string,
@@ -44,7 +46,19 @@ export const people = [
   profile('Chloe', ['Rain', 'Music', 'Jazz cafés'], 'jazz','Late Latte','Amber jelly','#bf7540',
     ['tortoise', 'goth', 'animal', 'metal']),
   profile('Nora', ['Hearts', 'Dancing', 'Cherries'], 'swing','Cherry Swing','Cherry','#c83650',
-    ['junk', 'bling', 'y2k', 'lip'])
+    ['junk', 'bling', 'y2k', 'lip']),
+  profile('Ella', ['Books', 'Botanical gardens', 'Tea'], 'fern','Fern Tea','Soft sage','#a1b697',
+    ['minimal', 'clean', 'micro', 'glazed']),
+  profile('Ruby', ['Music', 'Concerts', 'Red velvet'], 'encore','Velvet Encore','Ruby red','#ad3248',
+    ['goth', 'metal', 'chrome', 'jelly']),
+  profile('Sophie', ['Flowers', 'Baking', 'Vanilla'], 'cream','Vanilla Cream','Buttercream','#efd6ac',
+    ['milk', 'coquette', 'french', 'bloom']),
+  profile('Ivy', ['Cats', 'Watercolors', 'Sunsets'], 'sunset','Sunset Wash','Soft apricot','#f59f85',
+    ['aura', 'swirl', 'ombre', 'cat']),
+  profile('Alice', ['Jazz', 'Moonlight', 'Pearls'], 'pearl','Moonlit Pearls','Pearl grey','#b7bdcd',
+    ['glazed', 'bling', 'marble', 'sculpt']),
+  profile('Daisy', ['Dogs', 'Picnics', 'Lemonade'], 'lemon','Picnic Lemonade','Lemon cream','#f7df8c',
+    ['check', 'kawaii', 'lip', 'animal'])
 ]
 
 /** Three nail styles trend with each weekly room collection, and guests ask for them more often. */

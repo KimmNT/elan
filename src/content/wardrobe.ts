@@ -21,6 +21,7 @@ export type WardrobeItem = {
   price: number
   level: number
   colors: number[]
+  style?: string
 }
 
 function item(slot: Slot, id: string, name: string, colors: number[], price = 0, level = 1): WardrobeItem {
@@ -86,6 +87,50 @@ export const wardrobeItems: WardrobeItem[] = [
   item('shoes', 'loafers', 'Loafers', [0x653f32, 0xd1a55b], 30),
   item('shoes', 'boots', 'Ankle boots', [0x372e35, 0x74513e], 45, 2)
 ]
+
+// Each colorway is a separate owned item, sharing a modeled silhouette.
+const colorways: [Slot, string, string, string, [number, number][], number, number][] = [
+  ['top', 'polo', 'Collared polo', 'polo', [[0xe7d6bb,0x667c69],[0x526e80,0xe6d7c5],[0xb76567,0xf1d6be]], 45, 1],
+  ['top', 'vest', 'Layered vest', 'vest', [[0x657c6a,0xf4e8d1],[0x795e70,0xf4e8d1],[0x52687d,0xe7d8c1]], 55, 2],
+  ['top', 'hoodie', 'Soft hoodie', 'hoodie', [[0xb77f83,0xe9c6bb],[0x708b87,0xd9dfc9],[0x716b84,0xd5c9d5]], 55, 2],
+  ['top', 'tunic', 'Belted tunic', 'tunic', [[0xb98c68,0x76533f],[0x777e65,0xe1caa7],[0x556e7b,0xdac6a5]], 60, 3],
+  ['bottoms', 'midi', 'Flared midi skirt', 'midi', [[0x877788,0xd9bdad],[0x6f8274,0xc8b79e],[0xb78273,0xe4c6ac]], 50, 2],
+  ['bottoms', 'shorts', 'Tailored shorts', 'shorts', [[0xc5a785,0x917455],[0x64776f,0xc3b69c],[0x626b7b,0xb7b3a3]], 40, 1],
+  ['bottoms', 'palazzo', 'Palazzo trousers', 'palazzo', [[0xc6a586,0x876f5e],[0x718379,0xd8cab1],[0x776b7d,0xd0b7ae]], 55, 3],
+  ['bottoms', 'jogger', 'Cuffed joggers', 'jogger', [[0x929185,0xd3c9b9],[0x6c7f83,0xc8d1c5],[0xa67c7d,0xe2c5ba]], 40, 1],
+  ['shoes', 'sandal', 'Strappy sandals', 'sandal', [[0xa96857,0xe6c7a0],[0x6c8177,0xe5d5bd],[0xb59268,0xf5e2c5]], 30, 1],
+  ['shoes', 'hightop', 'High-top sneakers', 'hightop', [[0x657c78,0xf4e5d0],[0x906c78,0xf4e5d0],[0x60758a,0xf4e5d0]], 40, 2],
+  ['shoes', 'chelsea', 'Chelsea boots', 'chelsea', [[0x695248,0xc49b76],[0x796c62,0xd7b99c],[0x465a57,0xb8a68f]], 50, 2],
+  ['shoes', 'maryjane', 'Mary Janes', 'maryjane', [[0x794e5a,0xd7ae73],[0x586d65,0xd7ae73],[0x5e596b,0xd7ae73]], 35, 1],
+  ['head', 'starclip', 'Star clip', 'star', [[0xd9af65,0xffe6a8],[0xd495a4,0xf9d2c4],[0x829e9a,0xe4dfc8]], 20, 1],
+  ['head', 'ribbon', 'Ribbon headband', 'ribbon', [[0x9b747b,0xf2ddc4],[0x728d80,0xf2ddc4],[0x6c7b94,0xf2ddc4]], 22, 1],
+  ['head', 'leafclip', 'Leaf barrette', 'leaf', [[0xb49a60,0xf3dfad],[0x73917e,0xdce8cb],[0xc18a78,0xf6d5b5]], 24, 2],
+  ['wrist', 'cuff', 'Enamel cuff', 'cuff', [[0x79a49b,0xe1bb76],[0xc48289,0xe1bb76],[0x8790ac,0xe1bb76]], 22, 1],
+  ['wrist', 'cord', 'Charm bracelet', 'cord', [[0xa06b70,0xe4bd7d],[0x6f8c7a,0xe4bd7d],[0x627a96,0xe4bd7d]], 18, 1],
+]
+const colorwayNames: Record<string, string[]> = {
+  polo: ['Ivory', 'Harbor', 'Rose'], vest: ['Sage', 'Plum', 'Harbor'],
+  hoodie: ['Rose', 'Sage', 'Lavender'], tunic: ['Clay', 'Olive', 'Harbor'],
+  midi: ['Lavender', 'Sage', 'Clay'], shorts: ['Sand', 'Sage', 'Harbor'],
+  palazzo: ['Sand', 'Sage', 'Plum'], jogger: ['Stone', 'Harbor', 'Rose'],
+  sandal: ['Clay', 'Sage', 'Sand'], hightop: ['Sage', 'Rose', 'Harbor'],
+  chelsea: ['Cocoa', 'Stone', 'Sage'], maryjane: ['Plum', 'Sage', 'Lavender'],
+  starclip: ['Gold', 'Rose', 'Sage'], ribbon: ['Rose', 'Sage', 'Harbor'],
+  leafclip: ['Gold', 'Sage', 'Clay'], cuff: ['Sage', 'Rose', 'Lavender'],
+  cord: ['Rose', 'Sage', 'Harbor']
+}
+for (const [slot, prefix, name, style, colors, price, level] of colorways) {
+  for (const [index, palette] of colors.entries()) {
+    const colorName = colorwayNames[prefix][index]
+    wardrobeItems.push({ ...item(slot, `${prefix}-${index + 1}`, `${colorName} ${name.toLowerCase()}`, palette, price, level), style })
+  }
+}
+for (const [id, name, color] of [
+  ['hair-plum','Plum',0x70465d], ['hair-mocha','Mocha',0x675047], ['hair-auburn','Auburn',0x8b4a3b],
+  ['hair-rosewood','Rosewood',0x9b6872], ['hair-lavender','Lavender',0xb3a0c8], ['hair-silver','Silver',0xc5c2bd],
+  ['hair-mint','Mint',0x9dc3ad], ['hair-ocean','Ocean blue',0x577e99], ['hair-sand','Sandy blonde',0xc8af83],
+  ['hair-gold','Golden blonde',0xc99752], ['hair-wine','Burgundy',0x773d4b], ['hair-forest','Deep green',0x496b5c]
+] as [string, string, number][]) wardrobeItems.push(item('hairColor', id, name, [color], 30, 2))
 
 export function defaultLook(gender: Look['gender']): Look {
   return {

@@ -8,11 +8,13 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and ch
 
 Enter your name and choose your owner before the clock starts. Gender stays fixed for that salon. **Esc → Wardrobe** lets you rename your owner, change features and clothing, and remove the sage apron. Try on new pieces at **Computer → Fashion**. Buying adds the piece to your Wardrobe. Select **Wear now** to put it on immediately.
 
-Use WASD to walk. Click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
+Use WASD to walk, or choose **Esc → Movement → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 
-Press **Esc** for **Salon Update**, **Storage**, **Décor**, **Recipes**, **Lookbook**, **Bills** and **Wardrobe**. Practice stays inside Recipes. At level 4 use Salon Update to hire a junior or senior. Greet guests as usual. An idle technician takes direct requests automatically. For advice, pick a design and choose **Assign technician**. The owner still collects payments.
+Press **Esc** for **Salon Update**, **Storage**, **Décor**, **Recipes**, **Lookbook**, **Bills** and **Wardrobe**. Practice stays inside Recipes. At level 4, open **Salon Update → Team** to hire junior or senior technicians, a greeter, a cashier and a cleaner. Technicians take stocked direct requests automatically. For advice, pick a design and choose **Assign technician**. Turn on **Manager mode** with a technician, a greeter and a cashier to let them run visits, including recommendations and substitutions. The owner still opens the next day.
+
+In **Salon Update → Expansion**, add a second desk and open a wing with a third at level 5. Level 6 unlocks the fourth desk. Each desk makes room for another technician. Hiring adds a person and promotion improves one idle junior. More guests arrive from the next morning.
 
 Older saves open the creator once and keep salon progress. Confirming **Start over** permanently clears the owner, purchased clothes and all salon progress in that browser save.
 
@@ -21,6 +23,8 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 **Bills** lists utilities, rent, payroll and interest. Opening tomorrow pays them once. If cash runs short at closing, choose **Bills & loan** to borrow 500 coins. Daily interest starts next shift at 2% of unpaid principal. Repay any whole amount you can spare after reserving bills. See the [prices and worked example](docs/progression.md#daily-bills-and-loans).
 
 The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water the tall plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
+
+See the [future investigations](docs/future-features.md) for audio, cross-device saves and seasonal scenery.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 

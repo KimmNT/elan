@@ -8,8 +8,18 @@
 import type { Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Studio } from './studio.ts'
 import type { Look } from '../content/wardrobe.ts'
-export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
+export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | 'dirt0' | 'dirt1' | 'dirt2'
+export type Rank = 'junior' | 'senior'
+export type Helper = 'greeter' | 'cashier' | 'cleaner'
+export type Role = Rank | Helper
+export interface Team {
+  technicians: Rank[]
+  greeter: boolean
+  cashier: boolean
+  cleaner: boolean
+  manager: boolean
+}
 export type Service = 'classic' | 'gel'
 export interface Design {
   id: string
@@ -41,6 +51,7 @@ export interface Bill extends Offer {
   reputation: number // earned at checkout
   comment: string
   staff: boolean
+  technician?: number // index in the roster, retained through checkout for payroll
   total: number // price + actual tip + bonus
 }
 export interface Guest {
@@ -48,12 +59,13 @@ export interface Guest {
   name: string
   favorites: string[]
   location: 'entrance' | 'wait' | 'station' | 'till'
-  station: 0 | 1 | null
+  station: 0 | 1 | 2 | 3 | null
   patience: number // seconds remaining, -1 for tutorial
   offers: Offer[] // one direct or three recommendations
   originalDesign?: Design // before a manual polish change
   order: Offer | null // confirmed, resume painting after reload
   staff: boolean
+  technician?: number // index in the roster, retained through checkout for payroll
   remaining: number // staff seconds
   bill: Bill | null
 }
@@ -73,6 +85,7 @@ export interface State {
   dirt: number[] // occupied dirt spots, indices 0–2
   cleanliness: number // below 80 costs one guest tomorrow
   expected: number
+  arrivalGroup: number // fixed at opening so buying a desk never moves today's arrivals
   arrived: number
   missed: number
   declined: number // guests whose request the owner turned down today
@@ -83,7 +96,9 @@ export interface State {
   cash: number
   reputation: number
   level: number
-  owned: Item[] // 'tech' marks the single hire, 'senior' upgrades that worker
+  owned: Item[] // 'tech' and 'senior' mirror roster presence for older shop controls
+  team: Team
+  helperTime: Record<Helper, number> // seconds spent on each current task
   lampOn: boolean // brass lamp equipped
   decorOn: boolean // floral arrangement equipped
   studio: Studio
@@ -110,7 +125,7 @@ export interface SalonGame {
   care(target: CareTarget): boolean // available through closing, except while painting
   greet(id: number): boolean
   chooseStyle(guestId: number, recipeId: string): boolean // change an unconfirmed direct request, then call start
-  // Direct requests go to an idle technician automatically. Advice requires an explicit choice.
+  // Direct requests go to an idle technician automatically. Manager mode automatically selects the favorite.
   delegateAdvice(id: number, index: number): boolean
   // Use guest.offers[index]. Optional lookbook design id to reuse. Refused while a named set lacks supplies.
   start(id: number, index?: number, designId?: string): boolean
@@ -120,6 +135,9 @@ export interface SalonGame {
   saveDesign(id: number): boolean // guest id, accepts pending or paid bills today
   checkout(id: number): Bill | null // only front id can pay
   buy(item: Item): boolean
+  hire(role: Role): boolean
+  promote(index: number): boolean
+  setManager(on: boolean): boolean
   buySupply(id: string): boolean
   buyHandle(id: string): boolean
   useHandle(id: string): boolean // owned or free handles only

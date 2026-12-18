@@ -5,12 +5,12 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .shop-top{padding:1.15em 1.7em;background:linear-gradient(115deg,#39493c,#263330);color:#fff6e3}
 .shop-top .label,#wallet{color:#f6d29a}
 #shopBack{display:flex;align-items:center;gap:.4em;color:#fff6eb;border:1px solid #fff5;background:#ffffff10}
-.shop-tabs .symbol{margin:0 .38em .18em 0}
+.shop-tabs .symbol{margin:0 .28em .18em 0}
 .shop-top h1{margin:.1em 0}
 #wallet{margin-left:auto;font-size:1.17em;font-weight:800;text-align:right}
 #wallet small{font-size:.76em;color:#f4ecdc}
 .shop-tabs{gap:.15em;flex-wrap:wrap;padding:0 1.55em;border-bottom:1px solid #d5cbb8}
-.shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .62em;font-size:.91em;border-bottom:3px solid transparent}
+.shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .46em;font-size:.86em;border-bottom:3px solid transparent}
 .shop-tabs button[aria-pressed=true]{border-color:#516147;color:#3b4b32}
 .shop-tabs select{font:inherit;color:inherit;border:1px solid #cfc5b3;border-radius:6px;background:#fcf8ee;margin-left:auto;padding:.28em;font-size:.9em;max-width:12em}
 .shop-tabs button[aria-pressed=true]{background:#e9ecdc}
@@ -139,3 +139,24 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 #tip{filter:drop-shadow(2px 6px 7px #07050266)}
 @media(max-width:1200px){.shop-tabs .symbol{display:none}}
 @media(max-height:575px){#shades{max-height:53vh}}
+
+/* Salon Update */
+.team-nav,.manager,.team-grid article{display:flex;align-items:center;gap:.75em}
+.team-nav{padding:.35em 0 .85em}
+.team-nav button[aria-pressed=true],.manager button[aria-pressed=true]{background:#415641;color:#fffaf0}
+.team-nav span{margin-left:auto;font-size:.9em;color:#59614b}
+.manager{justify-content:space-between;background:#e8eddd;padding:.8em 1em;border-radius:10px;color:#354430;margin-bottom:.65em}
+.manager button{background:#fffaf0;border:1px solid #bbc6ae;flex:none}
+.manager small,.team-grid small{font-size:.86em;line-height:1.35}
+.team-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.8em;margin-bottom:1.2em}
+.team-grid h2{font:530 1.35em Fraunces,serif;color:#3e4c38;margin:.25em 0}
+.team-grid article{padding:.72em 0;border-bottom:1px solid #ded5c5;min-height:4.9em}
+.team-grid .symbol{width:1.6em;height:1.6em;color:#92683c}
+.team-grid .wage{color:#47613d;font-weight:730;margin-top:.15em}
+.hire-action{display:block;flex:none;margin-left:auto;text-align:right;max-width:9em}
+.product .hire-action{text-align:left;margin-left:0}
+.hire-action small{font-size:.78em;line-height:1.25;margin-top:.3em}
+@media(max-width:870px){.team-grid{grid-template-columns:1fr;gap:.8em}.team-nav{flex-wrap:wrap}}
+.accounts .expense:has(+ details){padding-bottom:.1em}
+.accounts section>details{font-size:.86em;color:#5c533f;margin:0 0 .58em .25em;line-height:1.65}
+.accounts summary{cursor:pointer}

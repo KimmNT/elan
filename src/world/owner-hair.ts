@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Look } from '../content/wardrobe.ts'
+import { fashionItem, type Look } from '../content/wardrobe.ts'
 import { wardrobeColor } from './owner-style.ts'
 import {
   add, blob, fabric, fineBall, gloss, hairFinish, lock, metal, plain, shape, skinFinish, softSpot, type Knot
@@ -158,7 +158,41 @@ function accessory(head: T.Object3D, look: Look, hair: T.Material) {
     head.add(temple)
     return temple
   }
-  switch (look.head) {
+  switch (fashionItem(look.head)?.style ?? look.head) {
+    case 'star': {
+      const clip = at(.15, .15, .1)
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 2 / 5
+        const ray = add(clip, fineBall(), metal(color), Math.sin(a) * .022, Math.cos(a) * .022, 0)
+        ray.scale.set(.011, .027, .008)
+        ray.rotation.z = -a
+      }
+      add(clip, fineBall(), gloss(trim), 0, 0, .009).scale.setScalar(.012)
+      break
+    }
+    case 'ribbon': {
+      const band = add(head, shape('ribbon-headband', () => new T.TorusGeometry(.226, .02, 16, 96, Math.PI * .92)), fabric(color), 0, .04, .03)
+      band.rotation.set(-.16, 0, Math.PI * .04)
+      band.scale.set(1, 1, 1.4)
+      const knot = at(.14, .20, .04)
+      for (const side of [-1, 1]) {
+        const loop = add(knot, fineBall(), fabric(color), side * .034, 0, .01)
+        loop.scale.set(.035, .024, .012)
+        loop.rotation.z = side * .4
+      }
+      add(knot, fineBall(), fabric(trim), 0, 0, .02).scale.setScalar(.012)
+      break
+    }
+    case 'leaf': {
+      const clip = at(.15, .15, .1)
+      lock(clip, [new T.Vector3(-.05, -.025, 0), new T.Vector3(.05, .025, 0)], .006, .004, metal(trim))
+      for (const side of [-1, 1]) for (const x of [-.025, 0, .025]) {
+        const leaf = add(clip, fineBall(), metal(color), x, x * .45 + side * .015, .006)
+        leaf.scale.set(.022, .011, .006)
+        leaf.rotation.z = side * .65 + .4
+      }
+      break
+    }
     case 'bow': {
       const knot = look.hair === 'bun' ? at(.006, .31, -.07) : at(-.14, .17, .1)
       for (const side of [-1, 1]) {

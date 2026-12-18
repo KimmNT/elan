@@ -34,7 +34,7 @@ function panel(label:string, title:string, body:string, actions:Action[]) {
   dialog.scrollTop=0
 }
 
-export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) {
+export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, movement:(mouse?:boolean)=>boolean) {
   const back = () => dialog.close()
   const dismiss:Action = ['Back to salon',back]
   const saved = (design:Design) => game.state.lookbook.some(d=>d.id===design.id)
@@ -65,9 +65,9 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
       work.hidden=true
       const actions:Action[]=[]
       if (!saved(bill.design)) actions.push(['Save to lookbook',()=>{ game.saveDesign(g.id); back() }])
-      actions.push(['Meet at register',back,'primary'])
+      actions.push([game.state.team.cashier?'Continue':'Meet at register',back,'primary'])
       panel('Set complete · '+bill.quality+'% technique',bill.design.name,
-        swatch(bill.design)+'<p>'+g.name+' is heading to the register. Walk over and click to collect '+bill.total+' coins.</p>'+
+        swatch(bill.design)+'<p>'+g.name+' is heading to the register. '+(game.state.team.cashier?'Your cashier will collect ':'Walk over and click to collect ')+bill.total+' coins.</p>'+
         (saved(bill.design)?'<small>Already in your lookbook.</small>':''),actions)
     },request,color=>game.setShade(g.id,color))
   }
@@ -87,7 +87,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
     // Declining is always free: the guest leaves politely and the desk opens for the next one.
     const actions:Action[]=[dismiss,['Decline',()=>{if(game.decline(g.id))back()}]]
     if(direct)actions.push(['Offer a specialty',()=>offerStyle(g)])
-    if(!direct&&s.owned.includes('tech')&&!s.guests.some(other=>other.staff&&other.location==='station')){
+    if(!direct&&s.team.technicians.length>s.guests.filter(other=>other.staff&&other.location==='station').length){
       actions.push(['Assign technician',()=>{if(game.delegateAdvice(g.id,index))back()}])
     }
     if(ready)actions.push([saved(o.design)?'Reuse saved set':'Start painting',start,'primary'])
@@ -132,7 +132,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
         [['Continue',back,'primary']])
     }
     panel('Checkout · '+b.name,b.design.name,swatch(b.design)+line(service(b.service),b.base)+
-      (b.art?line('Art',b.art):'')+(b.seasonal?line('Seasonal premium',b.seasonal):'')+
+      (b.art?line('Art',b.art):'')+(b.seasonal?line('Seasonal or trending premium',b.seasonal):'')+
       (b.bonus?line('Trending Decoration',b.bonus):'')+line('Tip',b.tip)+
       '<div class="line price">Total<b>'+b.total+' coins</b></div>',[dismiss,['Collect payment',pay,'primary']])
   }
@@ -208,6 +208,22 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
   function creator() {
     dressOwner(dialog,game,back)
   }
+  function controls() {
+    const mouse=movement()
+    panel('Salon controls','Movement',
+      '<p>Choose how to walk around the salon. Left-click a nearby guest or object to interact.</p>'+
+      '<div class="choices">'+
+      ['WASD','Right-click to move'].map((title,i)=>
+        '<button class="choice" aria-pressed="'+(mouse===!!i)+'"><span>'+title+'<small>'+
+        (i?'Right-click the floor to walk there. Right-click another spot to change course.':'Hold a key to walk. Combine two directions to move diagonally.')+
+        '</small></span></button>').join('')+'</div>',[['Back',menu],['Resume',back,'primary']])
+    dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((button,i)=>{
+      button.onclick=()=>{
+        movement(!!i)
+        dialog.querySelectorAll('.choice').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+      }
+    })
+  }
   function menu() {
     if(!game.state.look)return creator()
     const s=game.state
@@ -224,20 +240,20 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void) 
       ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
       ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
       ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],
-      ['Wardrobe',()=>dressOwner(dialog,game,menu)]]
+      ['Wardrobe',()=>dressOwner(dialog,game,menu)],['Movement',controls]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel('Day '+s.day+' · Paused','élan',
       '<div class="profile"><span>Level '+s.level+'</span><span>'+symbol('cash').outerHTML+s.cash+' coins</span><span>'+symbol('stars').outerHTML+s.reputation+' reputation</span></div>'+
-      '<details class="help"><summary>How to play</summary><p>Move with WASD. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
+      '<details class="help"><summary>How to play</summary><p>Choose WASD or right-click in Movement. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.</p>'+
       '<p>Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Opening the next day pays all expenses.</p></details>'+
       '<small>'+(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons)
     const actions=dialog.querySelector('.actions')!
     dialog.querySelector('.label')!.textContent=s.ownerName+' · Day '+s.day+' · Paused'
     const tiles=document.createElement('div')
     tiles.className='destinations'
-    for(const button of Array.from(actions.children).slice(0,7))tiles.append(button)
+    for(const button of Array.from(actions.children).slice(0,8))tiles.append(button)
     dialog.querySelector('.help')!.before(tiles)
     actions.insertAdjacentHTML('afterbegin','<a href="./index.html">Home</a>')
   }

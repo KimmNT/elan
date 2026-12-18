@@ -3,6 +3,7 @@ import { supplies } from '../content/recipes.ts'
 import { handle } from '../content/handles.ts'
 import { defaultLook, fashionItem, ownerName, validLook } from '../content/wardrobe.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
+import { canManage, greetingSeconds, helperSeconds, initialTeam, nextArrival, stationCount } from '../game/team.ts'
 import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { pets, validName, isPot, styles } from '../content/home.ts'
@@ -21,7 +22,23 @@ const known = (name: string) => people.some(p => p.name === name)
 const unique = (values: unknown[]) => new Set(values).size === values.length
 const wallet = (s: State) => count(s.cash) && count(s.reputation) && Array.isArray(s.owned) &&
   unique(s.owned) && s.owned.every(id => shop.some(item => item.id === id)) &&
-  (!s.owned.includes('senior') || s.owned.includes('tech'))
+  (!s.owned.includes('senior') || s.owned.includes('tech')) &&
+  (!s.owned.includes('wing') || s.owned.includes('desk')) &&
+  (!s.owned.includes('fourth') || s.owned.includes('wing'))
+
+function validTeam(s: State) {
+  const team = s.team
+  return team && Array.isArray(team.technicians) && team.technicians.length <= stationCount(s) &&
+    team.technicians.every(rank => rank === 'junior' || rank === 'senior') &&
+    !!team.technicians.length === s.owned.includes('tech') &&
+    team.technicians.includes('senior') === s.owned.includes('senior') &&
+    typeof team.manager === 'boolean' && (!team.manager || canManage(team)) &&
+    (['greeter', 'cashier', 'cleaner'] as const).every(role => {
+      const elapsed = s.helperTime?.[role]
+      return typeof team[role] === 'boolean' && Number.isFinite(elapsed) && elapsed >= 0 &&
+        elapsed < (role === 'greeter' ? greetingSeconds(s) : helperSeconds[role]) && (team[role] || !elapsed)
+    })
+}
 
 function design(d: Design) {
   return d && [d.id, d.name, d.shade, d.accent].every(text) && /^#[0-9a-f]{6}$/i.test(d.color)
@@ -48,12 +65,12 @@ function guest(g: Guest) {
     || (g.order !== null && !offer(g.order))) return false
   if (g.location === 'till') return g.station === null && !!g.order && !!g.bill && bill(g.bill) && g.bill.guestId === g.id
   if (g.bill !== null) return false
-  if (g.location === 'station') return (g.station === 0 || g.station === 1) && (!g.staff || (!!g.order && g.remaining > 0))
+  if (g.location === 'station') return g.station !== null && count(g.station) && (!g.staff || (!!g.order && g.remaining > 0))
   return (g.location === 'entrance' || g.location === 'wait') && g.station === null && !g.order && !g.staff
 }
 
 function valid(s: State) {
-  if (!s || !wallet(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
+  if (!s || !wallet(s) || !validTeam(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
     || !Array.isArray(s.handles) || !unique(s.handles) || !s.handles.every(id => !!handle(id)?.price)
     || !handle(s.handle) || (!!handle(s.handle)!.price && !s.handles.includes(s.handle))
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
@@ -69,7 +86,8 @@ function valid(s: State) {
     || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
     || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > people.length
     || s.arrived < 1 || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
-    || s.elapsed > s.duration * s.arrived / s.expected || !['open', 'closing', 'closed'].includes(s.phase)
+    || !count(s.arrivalGroup) || s.arrivalGroup < 1 || s.arrivalGroup > stationCount(s)
+    || (s.day === 1 && s.arrivalGroup !== 1) || s.elapsed > nextArrival(s) || !['open', 'closing', 'closed'].includes(s.phase)
     || (s.display !== null && !text(s.display)) || !Array.isArray(s.lookbook) || !s.lookbook.every(design)
     || !Array.isArray(s.guests) || !s.guests.every(guest) || !Array.isArray(s.till)
     || !Array.isArray(s.receipts) || !s.receipts.every(bill) || !s.history || Array.isArray(s.history)
@@ -80,8 +98,14 @@ function valid(s: State) {
   const unpaid = s.guests.filter(g => g.location === 'till')
   return (s.phase !== 'closed' || s.guests.length === 0)
     && unique([...s.guests.map(g => g.id), ...s.receipts.map(r => r.guestId)])
-    && unique(seated.map(g => g.station)) && seated.every(g => g.station === 0 || s.owned.includes('desk'))
-    && seated.filter(g => g.staff).length <= 1 && seated.filter(g => g.order && !g.staff).length <= 1
+    && unique(seated.map(g => g.station)) && seated.every(g => g.station! < stationCount(s))
+    && s.guests.every(g => g.staff ? g.technician !== undefined && count(g.technician) &&
+      g.technician < s.team.technicians.length : g.technician === undefined)
+    && unique(seated.filter(g => g.staff).map(g => g.technician))
+    && seated.filter(g => g.order && !g.staff).length <= 1
+    && [...s.receipts, ...unpaid.map(g => g.bill!)].every(b => b.staff
+      ? count(b.technician ?? 0) && (b.technician ?? 0) < s.team.technicians.length : b.technician === undefined)
+    && unpaid.every(g => g.staff === g.bill!.staff && (!g.staff || g.technician === (g.bill!.technician ?? 0)))
     && unique(s.till) && unpaid.length === s.till.length && unpaid.every(g => s.till.includes(g.id))
     && s.guests.length + s.receipts.length + s.missed + s.declined === s.arrived
 }
@@ -101,6 +125,15 @@ function migrateV2(s: State) {
   s.dirt = []
   s.dry = s.elapsed >= balance.noon
   s.cuddled = []
+  return s
+}
+
+// Prior versions had a single employee. Keep saved orders, bills and history intact.
+function migrateV8(s: State): State {
+  s.arrivalGroup = 1
+  s.team = initialTeam(s.owned)
+  s.helperTime = { greeter: 0, cashier: 0, cleaner: 0 }
+  for (const g of s.guests) if (g.staff) g.technician = 0
   return s
 }
 
@@ -131,8 +164,16 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 8 && valid(save.state)) return restoreWardrobe(save.state)
-    const state = save?.version >= 2 && save.version <= 7 && save.state ? migrateV7(save.state) : undefined
+    if (save?.version === 9) {
+      // Early roster saves used evenly spaced arrivals regardless of desk count.
+      save.state.arrivalGroup ??= 1
+      return valid(save.state) ? restoreWardrobe(save.state) : initial
+    }
+    if (save?.version === 8) {
+      const state = migrateV8(save.state)
+      return valid(state) ? restoreWardrobe(state) : initial
+    }
+    const state = save?.version >= 2 && save.version <= 7 && save.state ? migrateV7(migrateV8(save.state)) : undefined
     if (save?.version === 7 && valid(state!)) return restoreWardrobe(state!)
     if (save?.version === 6 && valid(state!)) return { ...state!, ownerName: '', look: null, wardrobe: [] }
     if ([2, 3, 4, 5].includes(save?.version)) {
@@ -154,7 +195,7 @@ export function load(store: Store | null, initial: State): State {
         return polish(color, accent)
       })
       const { cash, reputation, owned } = save
-      return migrateV3({ ...initial, cash, reputation, owned, lookbook, display: owned.includes('decor') ? initial.season : null })
+      return migrateV8(migrateV3({ ...initial, cash, reputation, owned, lookbook, display: owned.includes('decor') ? initial.season : null }))
     }
   } catch { return initial }
   return initial
@@ -164,7 +205,7 @@ export function load(store: Store | null, initial: State): State {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 8, state }))
+    store.setItem(key, JSON.stringify({ version: 9, state }))
     return true
   } catch { return false }
 }

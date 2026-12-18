@@ -34,7 +34,7 @@ dialog.dressing[open]{
 .owner-field input:focus{outline:2px solid #62775c;outline-offset:1px}
 .closet-tabs{margin-top:1em}
 .pause>.label{overflow-wrap:anywhere}
-.fitting-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:5px;margin:-5px}
+.fitting-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:5px;margin:-5px}
 .fitting fieldset{padding:0;margin:0;border:0;min-width:0}
 .fitting fieldset+fieldset,.fitting-scroll>small,.apron{margin-top:clamp(10px,2.1vh,30px)}
 .fitting legend{width:100%;font-size:.96em;font-weight:840;margin:0 0 .55em;padding:0}
@@ -68,7 +68,7 @@ dialog.dressing[open]{
 .fashion-head,.garments button,.fashion-action{display:flex;align-items:center;justify-content:space-between;gap:.45em}
 .fashion-head label{font:500 1.65em Fraunces,serif;color:#374534}
 .fashion select{font:inherit;border:1px solid #cfc5b3;border-radius:.5em;color:inherit;background:#fffcf6;padding:.38em .8em}
-.garments{overflow:auto;flex:1;scrollbar-width:thin;padding:3px}
+.garments{min-height:0;overscroll-behavior:contain;overflow:auto;flex:1;scrollbar-width:thin;padding:3px}
 .garments button{width:100%;background:#f3ebdd;border:1px solid transparent;margin-bottom:.45em;text-align:left}
 .garments button[aria-pressed=true]{background:#e3ead8;border-color:#5c7256}
 .garments i{width:1.6em;height:1.6em}

@@ -5,9 +5,10 @@ import type { State } from './api.ts'
 export const petPrice: Record<Pet, number> = { cat: 0, kitten: 40, dog: 65, rabbit: 50 }
 export const loanSize = 500
 export const interestPercent = 2
+export const supportPay = 5
 export const payroll = {
-  junior: { base: 25, perJob: 5 },
-  senior: { base: 40, perJob: 7 }
+  junior: { base: 10, perJob: 2 },
+  senior: { base: 16, perJob: 3 }
 }
 export interface Studio {
   wall: string
@@ -53,15 +54,21 @@ export function applyFinish(s: State, kind: 'wall' | 'floor', id: string, hex?: 
 // Quote only. The single debit happens as the next day starts, never on opening a panel.
 export function bills(s: State) {
   const { debt, borrowed } = s.studio
-  const water = 4 + 2 * s.receipts.length
-  const electricity = 10 + 3 * s.receipts.filter(b => b.service === 'gel').length
-  const rent = s.owned.includes('desk') ? 120 : s.level >= 3 ? 75 : 50
-  const wage = s.owned.includes('senior') ? payroll.senior : payroll.junior
-  const wages = s.owned.includes('tech') ? wage.base + wage.perJob * s.receipts.filter(b => b.staff).length : 0
+  const water = 2 + s.receipts.length
+  const electricity = 5 + s.receipts.filter(b => b.service === 'gel').length
+  const rent = s.owned.includes('wing') ? 65 : s.owned.includes('desk') ? 50 : s.level >= 3 ? 35 : 25
+  const helpers = [s.team.greeter, s.team.cashier, s.team.cleaner].filter(Boolean).length
+  // Pay each technician at their rank on reopening. Pre-roster receipts belong to the first hire.
+  const technicians = s.team.technicians.map((rank, index) => {
+    const jobs = s.receipts.filter(b => b.staff && (b.technician ?? 0) === index).length
+    const { base, perJob } = payroll[rank]
+    return { rank, jobs, base, perJob, total: base + jobs * perJob }
+  })
+  const wages = technicians.reduce((sum, worker) => sum + worker.total, supportPay * helpers)
   // New advances get the rest of closing night free. Repayments reduce older principal first.
   const interest = Math.ceil(Math.max(0, debt - borrowed) * interestPercent / 100)
   const total = water + electricity + rent + wages + interest
-  return { water, electricity, rent, wages, wage, interest, total, shortfall: Math.max(0, total - s.cash) }
+  return { water, electricity, rent, wages, technicians, helpers, interest, total, shortfall: Math.max(0, total - s.cash) }
 }
 
 export function borrow(s: State) {

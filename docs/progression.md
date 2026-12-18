@@ -4,7 +4,7 @@ These are first playtest values. The [landing page](../index.html) previews the 
 
 ## Opening shift
 
-Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD to walk and click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Lily’s rose pink, Mia’s peach and Annie’s lavender. Offer to save each set to the lookbook.
+Start with 30 coins, zero reputation stars, one furnished room and six polish colors. Use WASD or right-click movement and left-click nearby guests to greet them. They walk to a free station. Consult each seated guest, complete the design personally and take payment at the till until the first hire. Start with Lily’s rose pink, Mia’s peach and Annie’s lavender. Offer to save each set to the lookbook.
 
 ## Owner and Wardrobe
 
@@ -22,6 +22,16 @@ The [Fashion catalog](../src/content/wardrobe.ts) uses the salon wallet. Purchas
 | Bottoms | Denim jeans 35 | Pleated skirt 40 | Wide trousers 45 |
 | Shoes | Ballet flats 25, loafers 30 | Ankle boots 45 | |
 
+The December 18 collection adds **63 purchasable choices** to the table above. Twelve additional hair colors cost 30 each at level 2. Each of the following designs comes in three colorways.
+
+| Slot | Level 1 · coins | Level 2 · coins | Level 3 · coins |
+| --- | --- | --- | --- |
+| Head | Star clip 20, ribbon headband 22 | Leaf barrette 24 | |
+| Wrist | Charm bracelet 18, enamel cuff 22 | | |
+| Top | Collared polo 45 | Layered vest 55, soft hoodie 55 | Belted tunic 60 |
+| Bottoms | Shorts or joggers 40 | Flared midi skirt 50 | Palazzo trousers 55 |
+| Shoes | Sandals 30, Mary Janes 35 | High-tops 40, Chelsea boots 50 | |
+
 ## Unlocks
 
 Reputation accumulates across visits. Reaching a level grants access to its catalog. Purchases spend coins, never stars. Each level includes earlier unlocks.
@@ -30,13 +40,13 @@ Reputation accumulates across visits. Reaching a level grants access to its cata
 | --- | ---: | --- | --- |
 | 1 | 0 | Opening Day furnishings, classic polish, plain finish | Included |
 | 2 | 3 | Glitter, After the Rain lamp and décor | Glitter included, lamp 45, décor 30 |
-| 3 | 5 | Gel manicure, daisies, hearts, remaining After the Rain pieces | Services and art included, table 90, chair 60, tools 40 |
-| 4 | 8 | One junior or senior technician and faster equipment | Junior 150, senior 300, equipment 80 |
-| 5 | 12 | Open the adjoining room with a second desk, and unlock Noir | Room 120, table 140, chair 95, tools 65, lamp 75, décor 50 |
-| 6 | 20 | Team management, independent service training, second technician | Training included, hire 240 |
-| 7 | 35 | Open a pedicure lounge with a staffed-service slot | Room 450 |
+| 3 | 5 | Gel manicure, daisies, hearts, planned After the Rain pieces | Services and art included, table 90, chair 60, tools 40 |
+| 4 | 8 | Team, Manager mode with required hires, faster equipment | Junior 150, senior 300, greeter 75, cashier 90, cleaner 60, equipment 80 |
+| 5 | 12 | Second desk, then salon wing including a third desk | Second desk 120, wing 180 |
+| 6 | 20 | Fourth desk in the wing | Desk 140 |
+| 7 | 35 | Planned pedicure lounge | Proposed price 450 |
 
-After the Rain costs 265 coins and Noir costs 425 from scratch. Deduct owned pieces from a set purchase. Players can equip owned finishes across rooms. The 80-coin equipment upgrade reduces automated service time to 62.5%, rounded up to a whole second. Appearance and performance are independent.
+Complete After the Rain and Noir furniture sets remain planned. The proposed prices are 265 and 425 coins. The 80-coin equipment upgrade reduces automated service time to 62.5%, rounded up to a whole second. Appearance and performance are independent.
 
 ## Salon computer
 
@@ -48,23 +58,24 @@ Fixed wall styles cost 60, 85 or 110. The 180-coin RGB wall package accepts the 
 
 ## Daily bills and loans
 
-The [cost calculation](../src/game/studio.ts) uses paid visits and the salon configuration at the moment of reopening. The report and Bills show a running estimate. Staying after hours costs nothing by itself. Hiring, promotion or adding a second station before opening changes the bill for the day just ended.
+The [cost calculation](../src/game/studio.ts) uses paid visits and the salon configuration at the moment of reopening. The report and Bills show a running estimate. Staying after hours costs nothing by itself. Hiring, promotion or expanding before opening changes the bill for the day just ended.
 
 | Cost | Daily coins |
 | --- | --- |
-| Water | 4 + 2 per paid visit |
-| Electricity | 10 + 3 per paid gel visit |
-| Rent | 50 initially, 75 from level 3, 120 with a second station |
-| Employee | 0 without staff, 25 + 5 per staff visit for a junior, 40 + 7 per staff visit for a senior |
+| Water | 2 + 1 per paid visit |
+| Electricity | 5 + 1 per paid gel visit |
+| Rent | 25 initially, 35 from level 3, 50 with two desks, 65 with the wing |
+| Technician | Each junior earns 10 + 2 per paid set they served. Each senior earns 16 + 3 per paid set they served. |
+| Support | 5 each for the greeter, cashier and cleaner |
 | Interest | 2% of unpaid principal from prior shifts, rounded up to a whole coin |
 
 Only a shortfall at closing unlocks a 500-coin advance. Each requires a player click. Interest never compounds. Repayments cover older principal first, and the player must keep enough for bills after the interest adjustment. The closing report subtracts purchases and expenses from income, excluding financing. Debt carries over. Opening the next day deducts bills exactly once and resets daily borrowing and payment totals.
 
-For example, an empty first day costs 64. Starting with 30, borrowing 500 and opening the next day leaves 466. The next interest estimate is 10. Repaying 100 lowers principal to 400 and interest to 8.
+For example, an empty first day costs 32. Starting with 30, borrowing 500 and opening the next day leaves 498. The next interest estimate is 10. Repaying 100 lowers principal to 400 and interest to 8.
 
 ## Customer requests and earnings
 
-Only offer requests the salon can fulfill. Once seated, guests either state a request or ask for [three recommendations](gameplay.md#consultations). Show treatment, color, accent, price and potential tip at consultation. Confirm the order and lock its bonuses when service starts. Finishing produces an unpaid bill. Pay once at the register after checkout, including when staff do the work. Guests who leave before service earn the salon nothing.
+From day two, one guest may ask for missing supplies. The owner can restock, offer a stocked alternative or decline for free. Once seated, guests either state a request or ask for [three recommendations](gameplay.md#consultations). Show treatment, color, accent, price and potential tip at consultation. Confirm the order and lock its bonuses when service starts. Finishing produces an unpaid bill. Pay once at the register after checkout, including when staff do the work. Guests who leave before service earn the salon nothing.
 
 | Service | Base coins | Happy guest tip | Reputation stars | Staff seconds |
 | --- | ---: | ---: | ---: | ---: |
@@ -72,7 +83,7 @@ Only offer requests the salon can fulfill. Once seated, guests either state a re
 | Gel manicure | 35 | 10 | 2 | 12 |
 | Pedicure, future lounge | 50 | 10 | 3 | 16 |
 
-Plain is included. Requested glitter earns 10 extra coins. Requested daisies or hearts earn 15. Pay the art fee only when the delivered accent matches the request. Award the tip for a review of at least four stars. A direct order also requires a full match. An optional accent on a color-only request earns no art fee and still allows the color tip. Award the base revenue and reputation stars at checkout. Collect the 10-coin seasonal premium only on a completed seasonal design. The [guest feedback rules](gameplay.md#feedback) determine review stars independently of reputation.
+Plain is included. Requested glitter earns 10 extra coins. Requested daisies or hearts earn 15. Pay the art fee only when the delivered accent matches the request. Award the tip for a review of at least four stars. A direct order also requires a full match. An optional accent on a color-only request earns no art fee and still allows the color tip. Award the base revenue and reputation stars at checkout. Matching seasonal designs and weekly trending sets earn a single 10-coin premium. The [guest feedback rules](gameplay.md#feedback) determine review stars independently of reputation.
 
 ## Trending Decoration
 
@@ -84,8 +95,8 @@ For example, a correctly completed gel manicure with daisies earns 35 + 15 + 10 
 
 ## From technician to manager
 
-Hire one technician at level 4. A junior delivers 90% technique in 8 seconds for classic or 12 for gel. A senior delivers 98% in 5 or 8 seconds. Faster tools reduce these times to 5 or 8 for juniors and 4 or 5 for seniors. Promote an idle junior for 150 coins. An idle technician takes the next seated direct order even while another guest is waiting to pay. For advice, the owner selects the design and can hand it to an idle technician. Manual work already started stays with the owner. The owner greets and collects. Two stations let the owner and technician work together.
+At level 4 hire one technician per owned desk, up to four. A junior delivers 90% technique in 8 seconds for classic or 12 for gel. A senior delivers 98% in 5 or 8 seconds. Faster tools reduce these times to 5 or 8 for juniors and 4 or 5 for seniors. Promote a specific idle junior for 150 coins. An idle technician takes a stocked direct request even while another guest is waiting to pay. The owner can choose a recommendation and assign it to any idle technician. Manual work already started stays with the owner.
 
-Planned for later levels, manager mode would let trained staff greet, recommend and check out guests. Players could assign staff, prioritize guests and plan expansion while staff run the queue.
+Hire one greeter to welcome arrivals, one cashier to collect in register order and one cleaner to sweep and water the tall plant. These employees work automatically. With a technician, greeter and cashier, turn on **Manager mode** to let staff recommend favorites and substitute a stocked specialty when a request needs missing supplies. Turning it off returns those choices to the owner. Staff keep their jobs. The owner controls opening the next day.
 
-Save coins, stars, staff, opened rooms, owned pieces, each room’s equipped pieces, equipment upgrades, saved designs, guest loyalty, trend progress, active orders, reserved seats, unpaid bills, claimed earnings and the daily ledger. Derive the level and weekly feature on load. Preserve purchases from the early prototype, mapping a second desk to the adjoining room and existing décor to an owned decoration.
+The [save](../src/storage/progress.ts) preserves the team, active jobs, payments, purchases and the current shift. Version 8 salons keep their existing technician and second desk. See the [gameplay plan](gameplay.md#closing-the-salon) for demand and the [future investigations](future-features.md) for account saves.

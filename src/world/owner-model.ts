@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Look } from '../content/wardrobe.ts'
+import { fashionItem, type Look } from '../content/wardrobe.ts'
 import { buildHead } from './owner-hair.ts'
 import { wardrobeColor } from './owner-style.ts'
 import {
@@ -28,12 +28,12 @@ const HIP = .65, KNEE = -.29, SHOULDER = .981, ELBOW = -.175, HEM = .705
 const APRON = 0x92997a, APRON_TRIM = 0xa1a787
 
 // Shirt outline from the tucked waist up to the neck. Patterns map v along it, u around it.
-const TORSO: Knot[] = [[0, .70], [.128, .735], [.152, .8], [.168, .88], [.186, .95], [.178, 1.0], [.13, 1.045], [.07, 1.07], [0, 1.08]]
+const TORSO: Knot[] = [[0, .795], [.152, .795], [.152, .8], [.168, .88], [.186, .95], [.178, 1.0], [.13, 1.045], [.07, 1.07], [0, 1.08]]
 
 function torsoFinish(look: Look) {
   const base = wardrobeColor(look.top, 0x514a46)
   const accent = wardrobeColor(look.top, 0xf0d8be, 1)
-  switch (look.top) {
+  switch (fashionItem(look.top)?.style ?? look.top) {
     case 'stripes':
       return fabric(base, pattern(`stripes:${base}:${accent}`, (c, s) => {
         c.fillStyle = hex(base)
@@ -63,6 +63,7 @@ function torsoFinish(look: Look) {
         c.bezierCurveTo(s * .5, s * .3, s * .56, s * .55, s * .62, s * .8)
         c.stroke()
       }), 'wrap')
+    case 'vest':
     case 'cardigan':
       return fabric(base, pattern(`cardigan:${base}:${accent}`, (c, s) => {
         c.fillStyle = hex(base)
@@ -91,6 +92,7 @@ function buildTorso(body: T.Group, look: Look, shoulders: number) {
     ring.rotation.x = Math.PI / 2 - .12
     ring.scale.set(1.05 * Math.min(shoulders, 1.06), .82, 1)
   }
+  const style = fashionItem(look.top)?.style ?? look.top
   if (look.top === 'stripes') neck(0xfbf1e1, .026)
   else if (look.top === 'knit') neck(accent, .02)
   else neck(base, .014)
@@ -108,21 +110,45 @@ function buildTorso(body: T.Group, look: Look, shoulders: number) {
       add(body, fineBall(), button, .03, y, r * .7 + .004).scale.set(.011, .011, .006)
     }
   }
-  return { base, accent, longSleeves: look.top === 'knit' || look.top === 'cardigan' }
+  if (style === 'polo' || style === 'vest') {
+    for (const side of [-1, 1]) {
+      const collar = add(body, fineBall(), fabric(accent), side * .047, 1.035, .075)
+      collar.scale.set(.045, .018, .025)
+      collar.rotation.z = side * .55
+    }
+    for (const y of [.99, .955, .92]) add(body, fineBall(), metal(accent), 0, y, .128).scale.setScalar(.006)
+  }
+  if (style === 'hoodie') {
+    const hood = add(body, shape('hoodie-hood', () => new T.TorusGeometry(.115, .034, 16, 64, Math.PI)), fabric(base), 0, 1.065, -.035)
+    hood.rotation.set(-.45, 0, 0)
+    for (const side of [-1, 1]) lock(body, [new T.Vector3(side*.04, 1.04, .095), new T.Vector3(side*.035, .94, .125)], .004, .004, fabric(accent))
+    const pocket = add(body, fineBall(), fabric(accent), 0, .865, .112)
+    pocket.scale.set(.065, .024, .008)
+  }
+  if (style === 'tunic') {
+    const belt = add(body, shape('tunic-belt', () => new T.TorusGeometry(.157, .018, 12, 72)), fabric(accent), 0, .755, 0)
+    belt.rotation.x = Math.PI / 2
+    belt.scale.set(shoulders, .75, 1)
+    add(body, fineBall(), metal(accent), .05, .755, .12).scale.set(.018, .018, .009)
+  }
+  return { base, accent, longSleeves: ['knit', 'cardigan', 'hoodie', 'tunic'].includes(style) }
 }
 
-function buildApron(body: T.Group, hem: T.Group, shoulders: number, hips: number, skirt: boolean) {
+function buildApron(body: T.Group, hem: T.Group, shoulders: number, hips: number, skirt: boolean, midi: boolean) {
   const cloth = fabric(APRON)
   const bib = add(body, panel([[.165, .79], [.18, .88], [.198, .95], [.19, .995]], 1.05), cloth)
   bib.scale.set(shoulders, 1, .72)
   const lower: Knot[] = skirt
     ? [[.29, -.215], [.266, -.12], [.222, -.02], [.18, .1]]
     : [[.2, -.18], [.192, -.08], [.178, .02], [.168, .1]]
-  const front = add(hem, panel(lower, 2.1, 48), cloth)
-  front.scale.set(hips, 1, skirt ? .82 : .78)
-  const pocket = add(hem, panel(lower.map(([r, y]) => [r + .006, y] as Knot).slice(1, 3), .62, 20, 12), fabric(APRON_TRIM))
-  pocket.scale.set(hips, 1, skirt ? .82 : .78)
-  pocket.position.y = -.015
+  // Follow the longer, wider midi silhouette in the same space as the swinging hem.
+  // A small radial clearance keeps the pleats beneath the apron as the rig moves.
+  const apronOutline = midi ? lower.map(([r, y]) => [r + .025, y] as Knot) : lower
+  const front = add(hem, panel(apronOutline, 2.1, 48), cloth)
+  front.scale.set(hips * (midi ? 1.12 : 1), midi ? 1.42 : 1, skirt ? .82 * (midi ? 1.12 : 1) : .78)
+  const pocket = add(hem, panel(apronOutline.map(([r, y]) => [r + .006, y] as Knot).slice(1, 3), .62, 20, 12), fabric(APRON_TRIM))
+  pocket.scale.copy(front.scale)
+  pocket.position.y = midi ? -.021 : -.015
   const waist = add(body, shape('apron-tie', () => new T.TorusGeometry(.162, .012, 12, 96)), cloth, 0, .79, 0)
   waist.rotation.x = Math.PI / 2
   waist.scale.set(hips * 1.02, .76, 1)
@@ -135,6 +161,7 @@ function buildApron(body: T.Group, hem: T.Group, shoulders: number, hips: number
 }
 
 function buildSkirt(hem: T.Group, look: Look, hips: number) {
+  const midi = fashionItem(look.bottoms)?.style === 'midi'
   const color = wardrobeColor(look.bottoms, 0x935a61)
   const band = wardrobeColor(look.bottoms, 0x73414b, 1)
   const geometry = shape('skirt:pleats', () => {
@@ -157,7 +184,8 @@ function buildSkirt(hem: T.Group, look: Look, hips: number) {
     c.fillStyle = hex(band)
     c.fillRect(0, s - 10, s, 10)
   }), 'hem')
-  add(hem, geometry, finish).scale.set(hips, 1, .8)
+  const skirtMesh = add(hem, geometry, finish)
+  skirtMesh.scale.set(hips * (midi ? 1.12 : 1), midi ? 1.42 : 1, .8 * (midi ? 1.12 : 1))
   const waist = add(hem, shape('skirt-band', () => new T.TorusGeometry(.153, .017, 16, 96)), fabric(band), 0, .805 - HEM, 0)
   waist.rotation.x = Math.PI / 2
   waist.scale.set(hips, .8, 1)
@@ -178,21 +206,34 @@ function buildShoe(knee: T.Bone, look: Look) {
     })
     add(knee, geometry, leather(color), 0, y, .035)
   }
-  switch (look.shoes) {
+  const style = fashionItem(look.shoes)?.style ?? look.shoes
+  switch (style) {
+    case 'chelsea':
+    case 'hightop':
     case 'boots': {
-      const upper = leather(main)
+      const upper = style === 'hightop' ? fabric(main) : leather(main)
       sole(.016, trim, -.358)
       add(knee, fineBall(), upper, 0, -.305, .045).scale.set(.072, .052, .118)
       add(knee, lathe([[.064, -.335], [.068, -.27], [.066, -.21], [.069, -.17]], 48, 20), upper)
       const cuff = add(knee, shape('boot-cuff', () => new T.TorusGeometry(.069, .011, 14, 56)), leather(trim), 0, -.17, 0)
       cuff.rotation.x = Math.PI / 2
+      if (style === 'chelsea') add(knee, fineBall(), fabric(trim), .061, -.235, 0).scale.set(.01, .045, .045)
+      if (style === 'hightop') for (const z of [.05, .08, .11]) lock(knee, [new T.Vector3(-.025, -.268, z), new T.Vector3(.025, -.268, z)], .005, .005, fabric(trim))
       add(knee, shape('heel', () => new T.CylinderGeometry(.05, .056, .045, 32)), leather(trim), 0, -.337, -.055)
       break
     }
+    case 'sandal': {
+      sole(.012, trim, -.358)
+      add(knee, fineBall(), leather(trim), 0, -.337, .045).scale.set(.064, .02, .11)
+      for (const z of [.035, .09]) lock(knee, [new T.Vector3(-.06, -.335, z), new T.Vector3(0, -.31, z), new T.Vector3(.06, -.335, z)], .012, .012, leather(main))
+      break
+    }
+    case 'maryjane':
     case 'flats': {
       sole(.006, trim, -.358)
       add(knee, fineBall(), leather(main), 0, -.33, .05).scale.set(.066, .032, .114)
-      add(knee, fineBall(), fabric(trim), 0, -.31, .12).scale.set(.024, .012, .01)
+      if (style === 'maryjane') lock(knee, [new T.Vector3(-.06, -.32, .03), new T.Vector3(0, -.285, .03), new T.Vector3(.06, -.32, .03)], .008, .008, leather(trim))
+      else add(knee, fineBall(), fabric(trim), 0, -.31, .12).scale.set(.024, .012, .01)
       break
     }
     case 'loafers': {
@@ -223,7 +264,11 @@ function buildWrist(forearm: T.Bone, id: string | undefined) {
     made.rotation.x = Math.PI / 2
     return made
   }
-  if (id === 'watch') {
+  const style = fashionItem(id)?.style ?? id
+  if (style === 'cuff' || style === 'cord') {
+    ring(.042, style === 'cuff' ? .012 : .005, style === 'cuff' ? gloss(wardrobeColor(id, 0x79a49b)) : fabric(wardrobeColor(id, 0x79a49b)))
+    add(forearm, fineBall(), metal(wardrobeColor(id, 0xe1bb76, 1)), 0, y, .045).scale.setScalar(style === 'cuff' ? .009 : .013)
+  } else if (id === 'watch') {
     ring(.039, .009, leather(wardrobeColor('watch', 0x49372e)))
     const rim = add(forearm, shape('watch-rim', () => new T.CylinderGeometry(.022, .022, .01, 40)),
       metal(wardrobeColor('watch', 0xf9d18b, 1)), 0, y, .045)
@@ -251,7 +296,8 @@ export function buildOwner(parent: T.Object3D, look: Look): OwnerRig {
   const hips = look.gender === 'male' ? .96 : 1
   const skinColor = wardrobeColor(look.skin, 0xe5b69a)
   const skin = skinFinish(skinColor)
-  const skirt = look.bottoms === 'skirt'
+  const bottomStyle = fashionItem(look.bottoms)?.style ?? look.bottoms
+  const skirt = bottomStyle === 'skirt' || bottomStyle === 'midi'
   const pants = wardrobeColor(look.bottoms, 0x595e5f)
   const pantsTrim = wardrobeColor(look.bottoms, 0x87a6bd, 1)
 
@@ -272,7 +318,7 @@ export function buildOwner(parent: T.Object3D, look: Look): OwnerRig {
     band.rotation.x = Math.PI / 2
     band.scale.set(hips, .72, 1)
   }
-  if (look.apron) buildApron(body, hem, shoulders, hips, skirt)
+  if (look.apron) buildApron(body, hem, shoulders, hips, skirt, bottomStyle === 'midi')
 
   const rig: OwnerRig = { root, body, head, hem: skirt || look.apron ? hem : undefined, legs: [], knees: [], arms: [], forearms: [], eyes, cloth: [] }
   for (const side of [-1, 1]) {
@@ -285,10 +331,18 @@ export function buildOwner(parent: T.Object3D, look: Look): OwnerRig {
     rig.cloth.push(limb(leg, knee, [[0, .05], [.066, .03], [.071, -.08], [.062, -.2], [.055, -.29], [.056, -.36],
       [.046, -.48], [.04, -.57], [0, -.59]], KNEE, .05, skin))
     if (!skirt) {
-      const wide = look.bottoms === 'wide'
+      const wide = bottomStyle === 'wide' || bottomStyle === 'palazzo'
+      const shorts = bottomStyle === 'shorts'
       const cuff = wide ? .1 : .064
-      rig.cloth.push(limb(leg, knee, [[0, .11], [.086, .09], [.09, -.05], [.081, -.2], [.074, -.29],
-        [wide ? .09 : .071, -.4], [cuff, -.52], [cuff, -.545], [0, -.552]], KNEE, .05, fabric(pants)))
+      const trouserShape: Knot[] = shorts
+        ? [[0, .11], [.086, .09], [.09, -.05], [.09, -.19], [.085, -.21], [0, -.215]]
+        : [[0, .11], [.086, .09], [.09, -.05], [.081, -.2], [.074, -.29],
+          [wide ? .09 : .071, -.4], [cuff, -.52], [cuff, -.545], [0, -.552]]
+      rig.cloth.push(limb(leg, knee, trouserShape, KNEE, .05, fabric(pants)))
+      if (bottomStyle === 'jogger') {
+        const cuffRing = add(knee, shape('jogger-cuff', () => new T.TorusGeometry(.063, .013, 12, 48)), fabric(pantsTrim), 0, -.235, 0)
+        cuffRing.rotation.x = Math.PI / 2
+      }
       if (look.bottoms === 'denim') {
         const roll = add(knee, shape('denim-cuff', () => new T.TorusGeometry(.066, .012, 12, 48)), fabric(pantsTrim), 0, -.235, 0)
         roll.rotation.x = Math.PI / 2

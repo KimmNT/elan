@@ -1,6 +1,6 @@
 # élan first playable
 
-Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD movement and mouse interactions. The public preview lives at `index.html`. The room images are offline renders of the current models. The manicure screenshot shows the December 16 playtest.
+Play an opening shift in a small Vietnamese nail salon. The desktop browser game at `game.html` uses a fixed three-quarter overhead 3D view, WASD or right-click movement and left-click interactions. The public preview lives at `index.html`. The room images are offline renders of the current models. The manicure screenshot shows the December 16 playtest.
 
 ## Current playable scope
 
@@ -14,7 +14,11 @@ The salon opens at 09:00. At noon the tall plant needs water. Some guests leave 
 
 Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For any set, choose a swatch or mix a custom shade before adding details. For detailed orders, build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
 
-Buying the second station adds a desk to the same interior. At level 4, hire a junior or senior in Salon Update. They serve consecutive direct requests and can take a recommendation after you select it. The starter furniture qualifies during Opening Day weeks. Equipping a different lamp or counter display breaks the matching set. Switch back for free. Other complete furniture sets, room geometry expansion, unrestricted freehand art, staff specializations and touch controls remain planned.
+At level 4, use **Salon Update → Team** to hire technicians, a greeter, a cashier and a cleaner. A staffed salon can run visits in Manager mode. The owner opens the next shift. The second desk fits in the original room. The third comes with a new wing, with space for a fourth. A salon can have up to four technicians and three support employees. See [progression](progression.md) for prices and prerequisites.
+
+![Expanded salon with four desks](../landing/images/salon-wing.webp)
+
+The starter furniture qualifies during Opening Day weeks. Equipping a different lamp or counter display breaks the matching set. Switch back for free. Other complete furniture sets, a pedicure lounge, unrestricted freehand art, technician specializations and touch controls remain planned.
 
 Use **Décor** to buy fixed floor and wall finishes or unlock custom wall paint. **Bills** shows utilities, rent, payroll and interest. Opening the next day pays the total. A shortfall at closing unlocks a 500-coin loan. See the [daily costs and repayment example](progression.md#daily-bills-and-loans).
 
@@ -28,7 +32,7 @@ Keep the full playable view inside a present-day Vietnamese salon. Guests arrive
 
 Start with an orthographic camera approximately 55° above the floor. Cut away the roof and near walls. Keep the entrance, bench, manicure desk, till and the paths between them visible. Use muted [Opening Day](../landing/images/opening-day.webp) colors and soft lighting. Keep the scene legible when a character stands behind furniture. Use separate 3D models for swappable [room pieces](art-direction/salon-collections.md).
 
-WASD moves relative to the screen. Normalize diagonal speed. Highlight the nearest usable target under the cursor, show the action on hover, and require a clear path within about 1.5 metres to act. Clicking from too far away shows where to stand. Let the player walk away from a consultation and resume it. Keep cash, time, reputation and the next pending task visible. Add touch movement and tap controls in a later mobile pass.
+WASD moves relative to the screen. In **Esc → Movement**, enable right-click to walk to a floor position. The movement preference belongs to this browser. Normalize diagonal speed. Highlight the nearest usable target under the cursor, show the action on hover, and require a clear path within about 1.5 metres to act. Clicking from too far away shows where to stand. Let the player walk away from a consultation and resume it. Keep cash, time, reputation and the next pending task visible. Add touch movement and tap controls in a later mobile pass.
 
 1. **Welcome.** Lily enters. Approach and click her to greet her. She takes the next open station. Reserve the seat before she starts moving. Other arrivals wait on the bench in arrival order until a station opens. Show waiting patience, pause it for seated guests and never time out an unpaid bill. Keep the first guest patient for the tutorial.
 2. **Consult.** Walk to the occupied desk and click the guest. Reveal either a direct request or three [recommendations](gameplay.md#consultations). Show the requested design, its price, the potential tip and any bonus. Confirm before starting. Keep the confirmed order fixed.
@@ -51,7 +55,7 @@ Use untimed input. Pause the salon clock and waiting patience while the owner is
 1. Block out the room and walk a single guest through greeting, seat reservation, consultation, polish, till and exit. Keep the Vite and TypeScript game rules independent of the renderer. Test the camera and navigation before commissioning all furniture models.
 2. Add queued guests, one recommendation visit, the three favorites, success scoring, the lookbook, next-day demand and a versioned local save. Make the opening shift playable before adding more rooms.
 3. Add gel and one art technique, level rewards, an equipment upgrade, a visible décor swap, one hire and the adjoining room. Use the same orders, bills and feedback rules for staff and owner.
-4. Expand into the [full progression plan](progression.md), including manager mode, seasonal collections, specialist staff, deliveries and VIPs.
+4. Expand into the [full progression plan](progression.md), including seasonal collections, specialist staff, deliveries and VIPs.
 
 ## Acceptance checklist
 

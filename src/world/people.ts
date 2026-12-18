@@ -27,7 +27,7 @@ export class Person {
   private phase = 0
   private sit = 0
 
-  constructor(parent: T.Object3D, person: number, role: 'player' | 'guest' | 'staff', look?: Look) {
+  constructor(parent: T.Object3D, person: number, role: 'player' | 'guest' | 'staff', look?: Look, uniform?: number) {
     this.gesture = role === 'player' ? 0 : (person + 1) % 3
     if (look) {
       // The owner is built from smooth surfaces with the same rig, so pose() animates both alike.
@@ -60,7 +60,7 @@ export class Person {
     head.scale.setScalar(1.19)
     const player=role==='player'
     const ribbon = player ? 0xeaa998 : [0xffcf87,0xf0da9c,0xb599cd,0xd8b08e,0x9eafcf,0xf4b9ad,0xe6dbab,0x97ad88,0xef7d67][index]
-    const style = player ? 1 : role==='staff' ? 4 : index
+    const style = player ? 1 : role==='staff' && uniform===undefined ? 4 : index
     const hairTie = (x:number,y:number,z:number) => {
       const bow=group(head,x,y,z)
       for(const s of [-1,1]) oval(bow,s*.045,0,0,.044,.035,.033,ribbon).rotation.z=s*.37
@@ -135,10 +135,10 @@ export class Person {
       }
     }
     if (role !== 'guest') {
-      const apron = role === 'player' ? 0x92997a : 0xba8b86
+      const apron = role === 'player' ? 0x92997a : uniform ?? 0xba8b86
       box(body, 0, .87, .117, .22, .237, .034, apron, .017)
       box(body, 0, .665, .104, .351, .285, .056, apron, .022)
-      box(body, 0, .65, .139, .15, .105, .024, role === 'player' ? 0xa1a787 : 0xbb9991)
+      box(body, 0, .65, .139, .15, .105, .024, role === 'player' ? 0xa1a787 : uniform ?? 0xbb9991)
       box(body,0,.692,.15,.145,.014,.01,0xf6d6ab)
       for(const side of [-1,1]) oval(body,side*.085,.955,.136,.014,.014,.012,0xedbd74)
       box(body,0,.742,-.113,.342,.048,.039,apron)

@@ -3,11 +3,11 @@ import { decorView, bindDecor, type DecorType } from './decor.ts'
 import { handles } from '../content/handles.ts'
 import { brushPicture } from './brushes.ts'
 import { accounts, bindAccounts } from './accounts.ts'
-import { bills, payroll } from '../game/studio.ts'
+import { teamPanel } from './team.ts'
+import { bills } from '../game/studio.ts'
 import { shop } from '../game/salon.ts'
 import { recommendations } from '../content/salon.ts'
 import type { Design, SalonGame } from '../game/api.ts'
-import { shopImage } from '../world/index.ts'
 import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
@@ -50,37 +50,11 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     dialog.querySelectorAll<HTMLButtonElement>(selector).forEach(b=>b.onclick=()=>fn(b))
   }
   function redraw(){scroll=shelf().scrollTop;render()}
-  function product(id:string,title:string,description:string,controls:string){
-    const image=shopImage(id)
-    return '<article class="product">'+(image?'<img alt="'+title+'" src="'+image+'">':'')+
-      '<div><b>'+title+'</b><small>'+description+'</small>'+controls+'</div></article>'
-  }
-  function salon(){
-    const senior=s.owned.includes('senior')
-    const hired=s.owned.includes('tech')
-    const busy=s.guests.some(g=>g.location==='station'&&g.staff)
-    const juniorPrice=shop.find(i=>i.id==='tech')!.price
-    const cards=shop.filter(i=>['tech','senior','desk','speed'].includes(i.id)).map(item=>{
-      const id=item.id
-      const promotion=id==='senior'&&hired&&!senior
-      const price=item.price-(promotion?juniorPrice:0)
-      const reason=item.level>s.level?'Unlocks at level '+item.level:
-        promotion&&busy?'Wait until this appointment ends':price>s.cash?'Need '+(price-s.cash)+' more coins':''
-      const wage=id==='tech'?payroll.junior:id==='senior'?payroll.senior:null
-      const note=wage?' Daily pay · '+wage.base+' + '+wage.perJob+' per set.':''
-      const action=s.owned.includes(id)?'<span class="equipped">'+(id==='tech'&&senior?'Upgraded':'In use')+'</span>':
-        '<button class="primary" data-buy="'+id+'" '+(reason?'disabled':'')+'>'+
-        (promotion?'Promote':wage?'Hire':'Buy')+' · '+price+' coins</button>'+(reason?'<small>'+reason+'</small>':'')
-      return product(id==='senior'?'tech':id,id==='desk'?'Second station':item.name,
-        item.description+note+(id==='desk'?' Rent becomes 120 per day.':''),action)
-    })
-    return '<p class="rack-note">One technician handles direct requests in turn. For advice, choose a set and assign it to an idle technician. Hiring or promotion changes today’s wages.</p>'+
-      '<div class="products">'+cards.join('')+'</div>'
-  }
+  const salon=teamPanel(game)
   function content(){
     switch(tab){
       case 'Fashion': return ''
-      case 'Salon Update':return salon()
+      case 'Salon Update':return salon.view()
       case 'Décor':return decorView(game,type)
       case 'Bills':return accounts(s)
       case 'Recipes':return book()
@@ -155,6 +129,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       else back()
     })
     if(tab==='Décor')bindDecor(scroller,game,type,t=>{type=t;scroll=0;render()},redraw)
+    if(tab==='Salon Update')salon.bind(scroller,redraw)
     if(tab==='Bills')bindAccounts(scroller,game,redraw)
     on('[data-tab]',b=>{
       if(tab===b.dataset.tab)return

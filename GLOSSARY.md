@@ -30,7 +30,17 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Lookbook** is the salon's collection of finished **designs** that can be reused on later **appointments**.
 
-**Technician** is the junior or senior employee who serves direct requests automatically and can take an owner-selected recommendation.
+**Technician** is a junior or senior employee who works on one **appointment** at a time. Hiring adds another person. Promotion raises one idle junior to senior.
+
+**Greeter** is the employee who welcomes arrivals into the queue for a **station**.
+
+**Cashier** is the employee who collects guest payments in **checkout** order.
+
+**Cleaner** is the employee who sweeps footprints and waters the tall plant to maintain **cleanliness**.
+
+**Manager mode** lets the **owner** leave routine visits to a **greeter**, at least one **technician** and a **cashier**, including recommendations and requests for unavailable supplies.
+
+**Salon wing** is the extension that houses the third and fourth **stations**.
 
 **Bills** lists daily salon expenses. Opening the next day pays these costs. A guest’s checkout bill is separate income.
 

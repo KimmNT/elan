@@ -111,7 +111,7 @@ test('version 6 opens the creator once and pauses a live technician job without 
   const pending = open(store)
   assert.equal(pending.state.look, null)
   assert.ok(pending.setLook(defaultLook('male')))
-  assert.equal(JSON.parse(store.getItem()).version, 8)
+  assert.equal(JSON.parse(store.getItem()).version, 9)
   const resumed = open(store)
   assert.deepEqual(resumed.state, { ...old, ownerName: 'Alex', look: defaultLook('male'), wardrobe: [] })
   resumed.tick(6)
@@ -142,11 +142,13 @@ test('a damaged version 7 outfit cannot unlock items or erase the salon or its c
 test('both owners can wear every item, one head accessory and two distinct wrist items', () => {
   const starters = {skin: 6, eyes: 4, hair: 3, hairColor: 6, top: 1, bottoms: 1, shoes: 1, head: 1, wrist: 0}
   assert.equal(new Set(wardrobeItems.map(item => item.id)).size, wardrobeItems.length)
+  assert.equal(wardrobeItems.filter(item => item.style).length, 51)
+  assert.equal(wardrobeItems.filter(item => item.id.startsWith('hair-')).length, 12)
   for (const [slot, count] of Object.entries(starters)) {
     assert.equal(wardrobeItems.filter(item => item.slot === slot && !item.price).length, count, slot)
   }
   for (const gender of ['female', 'male']) {
-    const store = storage({ version: 1, cash: 2000, reputation: 5, owned: [], designs: [] })
+    const store = storage({ version: 1, cash: 10000, reputation: 5, owned: [], designs: [] })
     const game = open(store)
     const starter = defaultLook(gender)
     assert.ok(game.setLook(starter))
@@ -202,7 +204,7 @@ test('rename the owner and change clothes in one save, preserving a Unicode name
   const full = '💅'.repeat(24)
   assert.ok(game.setLook(edited, full))
   const saved = JSON.parse(store.getItem())
-  assert.equal(saved.version, 8)
+  assert.equal(saved.version, 9)
   assert.equal(saved.state.ownerName, full)
   assert.deepEqual(saved.state.look, edited)
   const again = open(store)

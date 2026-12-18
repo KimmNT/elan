@@ -18,7 +18,8 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 - [x] **Dark rim around blush, fixed.** Cause: [softSpot](../src/world/owner-shapes.ts) faded the cheek gradient to transparent *black*, so the edge texels carried black colour into texture filtering. It now fades to the blush colour at zero alpha, like the trial's `blushTexture`. Checked Curly crop in Side on the comparison page: the game owner's cheek matches the Smooth trial.
 - [x] **Hairstyles.** Codex added hair colours but kept seven hairstyles. Added pixie cut, wavy lob, long straight, low pigtails, low chignon, half-up waves, space buns and side braid in [wardrobe.ts](../src/content/wardrobe.ts) and [owner-hair.ts](../src/world/owner-hair.ts), reusing the sheet, bun, braid and lock builders. Long styles hide the ears. Prices are in [progression](progression.md). Rendered each from front, side and back in two hair colours; the pigtails were straightened after the first render. TypeScript and the production build pass.
-- [ ] **Still to check.** `npm test` was not run for this change (the catalog test buys and wears every item, so it now covers the new styles). Check head accessories with the new styles in side views, the new styles while walking and sitting, and the male body.
+- [x] **Tests.** `npm test` on Node 24.15.0 at `1d076f2`: 66 passed, 0 failed. The catalog test buys and wears every item on both bodies, so it covers the new styles.
+- [ ] **Still to check.** Check head accessories with the new styles in side views, the new styles while walking and sitting, and the male body.
 
 ## 2026-12-18 · Landing page contrast gate
 

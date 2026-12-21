@@ -14,6 +14,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-21 · Plan: stores, town and story
+
+- [x] **Decision.** The owner agreed a new direction in [stores, town and story](stores-town-story.md). Expansion means renting separate stores, each with a new service, replacing the room grid in the [salon expansion plan](salon-expansion.md). Turning Manager mode on asks for confirmation, locks it on for good and starts a story told through conversations with chosen replies. Replies shape Composure, Authority and Empathy (story only, shown through staff talk and guest reviews); Stress affects the business. An illustrated town map links stores and story places. Daily missions are dropped for now.
+- [ ] **Next.** Design the stores in detail, starting with the second store's service and rent. Then the town map, then the story.
+
 ## 2026-12-18 · Salon expansion plan agreed
 
 - [x] **Decision.** The owner agreed the [salon expansion plan](salon-expansion.md): eight rooms in a 4 × 2 grid, a sliding two-room camera with a mini map, continuous guest arrivals, and rooms with their own purpose (waiting lounge, retail corner, pedicure room, lash and brow bar, hand spa, VIP suite). Every service starts hands-on for the owner, then gets its own staff.

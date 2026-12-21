@@ -1,5 +1,7 @@
 # élan salon expansion plan · December 18, 2026
 
+**Replaced on December 21, 2026.** Expansion now means renting separate stores, each with a new service. See [stores, town and story](stores-town-story.md). The room list below is kept as the source of service ideas.
+
 Agreed with the owner in the December 18 playtest discussion. Nothing here is built yet. Record progress and changes in the [project log](project-log.md).
 
 ## Why

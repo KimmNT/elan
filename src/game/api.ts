@@ -21,6 +21,19 @@ export interface Team {
   manager: boolean
 }
 export type Service = 'classic' | 'gel'
+/** One item's reorder rule. Items without a stored rule use the default: on, under 2 sets, one bottle or pack. */
+export interface RestockRule {
+  on: boolean
+  under: number // reorder when fewer than this many sets are left, 1-5
+  amount: 'single' | 'case' // one bottle or pack, or a case of five
+}
+export interface Restock {
+  on: boolean // the master Auto-restock switch, off until the player turns it on
+  limit: number // most coins automatic orders may spend in a day
+  rules: Record<string, RestockRule>
+  spent: number // coins spent on automatic orders today
+  orders: number // automatic orders today
+}
 export interface Design {
   id: string
   name: string
@@ -105,6 +118,7 @@ export interface State {
   supplies: string[] // every priced supply ever bought; free supplies are implicit
   units: Record<string, number> // units left of bought polish (bottles of 50) and art (packs of 25)
   substitutes: { name: string; wanted: string; got: string }[] // today's guests whose set staff swapped for lack of stock
+  restock: Restock // Manager mode reorders; the rules stay, spent and orders reset each day
   handles: string[] // purchased brush handle IDs; the monogram is always available
   handle: string // brush handle in use
   lookbook: Design[]
@@ -141,6 +155,8 @@ export interface SalonGame {
   promote(index: number): boolean
   setManager(on: boolean): boolean
   buySupply(id: string, wholeCase?: boolean): boolean // a bottle or pack, or a case of five for the price of four
+  setRestock(change: { on?: boolean; limit?: number }): boolean // Manager mode only
+  setRestockRule(id: string, change: Partial<RestockRule>): boolean // a bought polish or art only
   buyHandle(id: string): boolean
   useHandle(id: string): boolean // owned or free handles only
   equip(item: 'decor' | 'lamp', active: boolean): boolean

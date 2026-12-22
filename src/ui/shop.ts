@@ -5,6 +5,7 @@ import { handles } from '../content/handles.ts'
 import { brushPicture } from './brushes.ts'
 import { accounts, bindAccounts } from './accounts.ts'
 import { teamPanel } from './team.ts'
+import { bindRestock, restockView } from './restock.ts'
 import { bills } from '../game/studio.ts'
 import { shop } from '../game/salon.ts'
 import { recommendations } from '../content/salon.ts'
@@ -15,11 +16,11 @@ import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
 import { t, tn } from '../i18n/index.ts'
 
-type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Recipes'
+type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Restock'|'Recipes'
 type ReturnFn=()=>void
 type PracticeFn=(design:Design,back:ReturnFn)=>void
 const dialog=document.querySelector('dialog')!
-const tabs:Tab[]=['Polish colors','Nail art','Equipment','Brushes','Fashion','Salon Update','Décor','Storage','Recipes','Bills']
+const tabs:Tab[]=['Polish colors','Nail art','Equipment','Brushes','Fashion','Salon Update','Décor','Storage','Restock','Recipes','Bills']
 const sample=recommendations(['Cats'],'Christmas')[2]
 const styles=[sample,...recipes.map(r=>asDesign(r))]
 const samples:Record<string,Move>={
@@ -62,6 +63,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       case 'Décor':return decorView(game,type)
       case 'Bills':return accounts(s)
       case 'Recipes':return book()
+      case 'Restock':return restockView(s,left)
       case 'Brushes':return brushes()
       default:return storage()
     }
@@ -145,7 +147,8 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     const filters=tab==='Storage'?['All','Polish','Art','Tools']:tab==='Recipes'?['All','Ready',...new Set(recipes.map(r=>r.group))]:[]
     dialog.className=tab==='Fashion'?'catalog fashion':'catalog'
     dialog.innerHTML='<div class="shop-top"><div><span class="label">'+t('élan · Level {n}',{n:s.level})+'</span><h1 id="title">'+t('Salon computer')+'</h1></div><div id="wallet">'+coins(s.cash)+'<small>'+t('{n} due',{n:bills(s).total})+'</small></div><button id="shopBack">'+iconLabel('Back')+'</button></div>'+
-      '<div class="shop-tabs">'+tabs.map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
+      // Restock holds Manager mode's rules, so it appears only once Manager mode is on.
+      '<div class="shop-tabs">'+tabs.filter(name=>name!=='Restock'||s.team.manager).map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
       // Option values stay English: they are compared with the supply kinds and recipe groups.
       (filters.length?'<select id="filter" aria-label="'+t('Filter {tab}',{tab:t(tab)})+'">'+filters.map(v=>'<option value="'+v+'" '+(category===v?'selected':'')+'>'+t(v)+'</option>').join('')+'</select>':'')+'</div>'+
       '<div class="shelf" tabindex="0">'+content()+'</div>'+
@@ -170,6 +173,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     if(tab==='Décor')bindDecor(scroller,game,type,t=>{type=t;scroll=0;render()},redraw)
     if(tab==='Salon Update')salon.bind(scroller,redraw)
     if(tab==='Bills')bindAccounts(scroller,game,redraw)
+    if(tab==='Restock')bindRestock(scroller,game,redraw)
     on('[data-tab]',b=>{
       if(tab===b.dataset.tab)return
       dispose?.()

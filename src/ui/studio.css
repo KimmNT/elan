@@ -10,7 +10,7 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 #wallet{margin-left:auto;font-size:1.17em;font-weight:800;text-align:right}
 #wallet small{font-size:.76em;color:#f4ecdc}
 .shop-tabs{gap:.15em;flex-wrap:wrap;padding:0 1.55em;border-bottom:1px solid #d5cbb8}
-.shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .46em;font-size:.86em;border-bottom:3px solid transparent}
+.shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .36em;font-size:.86em;border-bottom:3px solid transparent}
 .shop-tabs button[aria-pressed=true]{border-color:#516147;color:#3b4b32}
 .shop-tabs select{font:inherit;color:inherit;border:1px solid #cfc5b3;border-radius:6px;background:#fcf8ee;margin-left:auto;padding:.28em;font-size:.9em;max-width:12em}
 .shop-tabs button[aria-pressed=true]{background:#e9ecdc}
@@ -66,6 +66,12 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .stock article>div{min-width:0}
 .restock{margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:.3em}
 .restock button{white-space:nowrap;font-size:.86em}
+.restock-master{flex-wrap:wrap}
+.restock-master>div{flex:1 1 14em}
+.restock-limit{display:flex;align-items:center;gap:.4em;font-size:.86em;font-weight:700}
+.restock-rule{display:flex;flex-wrap:wrap;align-items:center;gap:.35em .55em;margin-top:.4em;font-size:.86em}
+.restock-rule label{display:flex;align-items:center;gap:.3em;font-weight:700;color:#373e31}
+.restock-rule select,.restock-limit select{max-width:100%;padding:.25em .35em;border:1px solid #bbc6ae;border-radius:6px;background:#fffaf0;color:#373e31;font:inherit}
 .units{display:block;color:#5f5a4c}
 .units.low{color:#8a3b25;font-weight:700}
 .bottle{display:block;position:relative;width:2em;height:1.85em;border-radius:26% 26% 16% 16%;background:linear-gradient(90deg,#20101433,#fff6 28%,transparent 48%,#300a1226),var(--shade);margin:.85em .55em .15em;box-shadow:0 2px 3px #421e151a,inset 0 0 0 2px #9d857948;flex:none}
@@ -160,6 +166,10 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .manager{justify-content:space-between;background:#e8eddd;padding:.8em 1em;border-radius:10px;color:#354430;margin-bottom:.65em}
 .manager button{background:#fffaf0;border:1px solid #bbc6ae;flex:none}
 .manager small,.team-grid small{font-size:.86em;line-height:1.35}
+.manager-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:.5em .7em;margin:-.3em 0 .8em;padding:.75em 1em;border:1px solid #bbc6ae;border-radius:10px;background:#fffaf0;color:#354430}
+.manager-confirm p{flex:1 1 18em;margin:0;font-size:.92em}
+.manager-confirm button{flex:none}
+.shelf .manager-confirm #manager-no{background:#fffaf0;color:#354430;border:1px solid #bbc6ae}
 .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.8em;margin-bottom:1.2em}
 .team-grid h2{font:530 1.35em Fraunces,serif;color:#3e4c38;margin:.25em 0}
 .team-grid article{padding:.72em 0;border-bottom:1px solid #ded5c5;min-height:4.9em}

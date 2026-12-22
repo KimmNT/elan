@@ -555,7 +555,7 @@ test('version 3 owned furniture starts equipped, preserving everyday display, ca
   assert.deepEqual(migrated.state.supplies, [])
   assert.equal(migrated.state.cuddled.includes('cat'), true)
   assert.deepEqual(migrated.checkout(11), bill)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 10)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 11)
   assert.deepEqual(open(store).state, migrated.state)
 })
 
@@ -844,7 +844,7 @@ test('version 5 keeps a named pet and pending bill, retires shelf placement, and
   const resumed = open(store)
   assert.deepEqual(resumed.checkout(1), bill)
   assert.equal(open(store).checkout(1), null)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 10)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 11)
 })
 
 test('a technician crossing 17:00 persists the remaining time and finishes once after reload', () => {

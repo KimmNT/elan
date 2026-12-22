@@ -90,3 +90,13 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [ ] Not checked live: Vietnamese Storage tab, a technician's swap through the real UI (checked by script only)
 - [x] Codex review (`t5q`, 2026-12-22): fixed two stale tests, swap billing (request kept, mismatch bill), no refill of damaged version 10 saves, Running low at two sets; added tests for each
 - [x] Commit and push together with Walk outside and the owner's slower-technicians work (owner said yes on 2026-12-22)
+
+## Phase 2 · Manager mode lock and Restock tab (2026-12-22)
+- [x] Design approved by the owner (defaults: every bought item starts on at 2 sets and 1 bottle or pack; check after each set's use and before staff pick a set; report line)
+- [x] Game: `setManager` only turns on and locks; `setRestock`, `setRestockRule`, `reorder()` with 20% delivery, daily limit and wallet check; daily reset
+- [x] Save version 11 with `restock`; older saves get Auto-restock off and default rules; rules validated
+- [x] UI: in-panel confirmation with focus handling, "On for good" badge, Restock tab (Manager mode only), report line, Vietnamese; tab row fits one line at 1280
+- [x] Tests: new `tests/restock.test.mjs` (6), team lock test, version asserts 10 → 11; reorder mutation makes the technician test fail
+- [x] `npm test` 86 of 86, typecheck, build, live check at 1280 (English) and 960 (Vietnamese)
+- [x] Landing entry and team text, glossary, project log; landing at 390 and 1280, page gate
+- [x] Commit and push

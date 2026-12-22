@@ -38,7 +38,9 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Cleaner** is the employee who sweeps footprints and waters the tall plant to maintain **cleanliness**.
 
-**Manager mode** lets the **owner** leave routine visits to a **greeter**, at least one **technician** and a **cashier**, including recommendations and requests for unavailable supplies.
+**Manager mode** lets the **owner** leave routine visits to a **greeter**, at least one **technician** and a **cashier**, including recommendations and requests for unavailable supplies. Once confirmed it stays on for good; it is where the story starts.
+
+**Restock** is the computer tab that appears in **Manager mode**. With **Auto-restock** on, staff reorder a polish or art that drops under its rule (default 2 sets) at 20% over the shop price, within a **daily limit** in coins.
 
 **Salon wing** is the extension that houses the third and fourth **stations**.
 

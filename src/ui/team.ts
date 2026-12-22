@@ -22,7 +22,7 @@ function purchase(s:State, verb:string, price:number, action:string, level:numbe
     t(verb)+' · '+price+'</button>'+(reason?'<small>'+reason+'</small>':'')+'</span>'
 }
 
-function staff(s:State) {
+function staff(s:State,confirming:boolean) {
   const team=s.team
   const full=team.technicians.length>=stationCount(s)
   const roster=team.technicians.map((rank,i)=>{
@@ -47,10 +47,16 @@ function staff(s:State) {
     return '<article>'+symbol(icon).outerHTML+'<div><b>'+name+'</b><small>'+description+'</small><small class="wage">'+wage+'</small></div>'+action+'</article>'
   })
   const missing=[!team.technicians.length && 'technician',!team.greeter && 'greeter',!team.cashier && 'cashier'].filter(Boolean) as string[]
+  // Manager mode locks once on, so turning it on asks first, inside the panel.
+  const control=team.manager?'<strong class="equipped">'+t('On for good')+'</strong>':
+    confirming?'':'<button id="manager" '+(canManage(team)?'':'disabled')+'>'+t('Off · Turn on')+'</button>'
+  const ask=confirming&&!team.manager?'<div class="manager-confirm" role="group" aria-labelledby="manager-ask">'+
+    '<p id="manager-ask">'+t('Manager mode stays on for good. Your staff will run the salon and your story begins.')+'</p>'+
+    '<button class="primary" id="manager-yes">'+t('Turn on for good')+'</button><button id="manager-no">'+t('Not yet')+'</button></div>':''
   return '<section class="manager"><div><b>'+t('Manager mode')+'</b><small>'+
-    (missing.length?t('Still needed · {roles}',{roles:missing.map(role=>t(role)).join(', ')}):t('Your team can run the shift. You still open the next day.'))+
-    '</small></div><button id="manager" aria-pressed="'+team.manager+'" '+(canManage(team)?'':'disabled')+'>'+
-    t(team.manager?'On · Turn off':'Off · Turn on')+'</button></section>'+
+    (team.manager?t('Your team runs the shift. Set automatic orders under Restock.'):
+      missing.length?t('Still needed · {roles}',{roles:missing.map(role=>t(role)).join(', ')}):t('Your team can run the shift. You still open the next day.'))+
+    '</small></div>'+control+'</section>'+ask+
     '<p class="rack-note">'+t('Staff handle their own tasks as soon as you hire them. Manager mode also lets technicians choose favorites and offer stocked alternatives.')+'</p>'+
     '<div class="team-grid"><section><h2>'+t('Technicians')+'</h2>'+roster+cards.slice(0,2).join('')+
     '</section><section><h2>'+t('Front of house')+'</h2>'+cards.slice(2).join('')+'</section></div>'+
@@ -72,14 +78,14 @@ function expansion(s:State) {
 }
 
 export function teamPanel(game:SalonGame) {
-  let section:Section='Team'
+  let section:Section='Team', confirming=false
   function view(){
     const s=game.state
     const count=stationCount(s)
     return '<div class="team-nav">'+(['Team','Expansion'] as const).map(tab=>
       '<button data-section="'+tab+'" aria-pressed="'+(section===tab)+'">'+t(tab)+'</button>').join('')+
       '<span>'+t(count===1?'{staffed} / {n} desk staffed':'{staffed} / {n} desks staffed',{staffed:s.team.technicians.length,n:count})+'</span></div>'+
-      (section==='Team'?staff(s):expansion(s))
+      (section==='Team'?staff(s,confirming):expansion(s))
   }
   function bind(root:HTMLElement,redraw:()=>void){
     for(const button of root.querySelectorAll<HTMLButtonElement>('[data-section]'))button.onclick=()=>{
@@ -93,8 +99,14 @@ export function teamPanel(game:SalonGame) {
     for(const button of root.querySelectorAll<HTMLButtonElement>('[data-promote]'))button.onclick=()=>{
       if(game.promote(Number(button.dataset.promote)))redraw()
     }
-    const toggle=root.querySelector<HTMLButtonElement>('#manager')
-    if(toggle)toggle.onclick=()=>{if(game.setManager(!game.state.team.manager))redraw()}
+    // redraw() rebuilds the dialog, so look the button up again in the document afterwards.
+    const find=(id:string)=>document.getElementById(id) as HTMLButtonElement|null
+    const focusAfter=(id:string)=>{redraw();find(id)?.focus()}
+    const toggle=find('manager')
+    if(toggle)toggle.onclick=()=>{confirming=true;focusAfter('manager-no')}
+    const yes=find('manager-yes'), no=find('manager-no')
+    if(yes)yes.onclick=()=>{confirming=false;game.setManager(true);redraw()}
+    if(no)no.onclick=()=>{confirming=false;focusAfter('manager')}
   }
   return { view, bind }
 }

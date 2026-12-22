@@ -1,5 +1,5 @@
 import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
-import { fill, supplies, usedUp } from '../content/recipes.ts'
+import { fill, freshRestock, restockLimits, restockSets, supplies, usedUp } from '../content/recipes.ts'
 import { handle } from '../content/handles.ts'
 import { defaultLook, fashionItem, ownerName, validLook } from '../content/wardrobe.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
@@ -78,13 +78,25 @@ function stockUp<T extends State>(s: T): T {
   s.substitutes ??= []
   return s
 }
+// Version 11 adds Manager mode's Restock rules. Older saves start with Auto-restock off and the default rules.
+function withRestock<T extends State>(s: T): T {
+  if (s && typeof s === 'object') s.restock ??= freshRestock()
+  return s
+}
+const validRestock = (s: State) => {
+  const r = s.restock
+  return !!r && typeof r === 'object' && typeof r.on === 'boolean' && restockLimits.includes(r.limit)
+    && count(r.spent) && count(r.orders) && !!r.rules && typeof r.rules === 'object' && !Array.isArray(r.rules)
+    && Object.entries(r.rules).every(([id, rule]) => s.supplies.includes(id) && usedUp(id) && !!rule
+      && typeof rule.on === 'boolean' && restockSets.includes(rule.under) && ['single', 'case'].includes(rule.amount))
+}
 const validUnits = (s: State) => !!s.units && typeof s.units === 'object' && !Array.isArray(s.units)
   && Object.entries(s.units).every(([id, n]) => s.supplies.includes(id) && usedUp(id) && count(n))
 const validSubstitutes = (s: State) => Array.isArray(s.substitutes)
   && s.substitutes.every(x => !!x && text(x.name) && text(x.wanted) && text(x.got))
 
 function valid(s: State) {
-  if (!s || !wallet(s) || !validTeam(s) || !validUnits(s) || !validSubstitutes(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
+  if (!s || !wallet(s) || !validTeam(s) || !validUnits(s) || !validSubstitutes(s) || !validRestock(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
     || !Array.isArray(s.handles) || !unique(s.handles) || !s.handles.every(id => !!handle(id)?.price)
     || !handle(s.handle) || (!!handle(s.handle)!.price && !s.handles.includes(s.handle))
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
@@ -178,19 +190,21 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 10 || save?.version === 9) {
+    if (save?.version >= 9 && save.version <= 11) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
       if (save.version === 9) stockUp(save.state)
-      // A version 10 save that lost its counts keeps its ledger and reads as out of stock.
+      // A version 10 or 11 save that lost its counts keeps its ledger and reads as out of stock.
       else if (save.state) { save.state.units ??= {}; save.state.substitutes ??= [] }
+      withRestock(save.state)
       return valid(save.state) ? restoreWardrobe(save.state) : initial
     }
     if (save?.version === 8) {
-      const state = stockUp(migrateV8(save.state))
+      const state = withRestock(stockUp(migrateV8(save.state)))
       return valid(state) ? restoreWardrobe(state) : initial
     }
-    const state = save?.version >= 2 && save.version <= 7 && save.state ? stockUp(migrateV7(migrateV8(save.state))) : undefined
+    const state = save?.version >= 2 && save.version <= 7 && save.state
+      ? withRestock(stockUp(migrateV7(migrateV8(save.state)))) : undefined
     if (save?.version === 7 && valid(state!)) return restoreWardrobe(state!)
     if (save?.version === 6 && valid(state!)) return { ...state!, ownerName: '', look: null, wardrobe: [] }
     if ([2, 3, 4, 5].includes(save?.version)) {
@@ -229,7 +243,7 @@ export function savedLook(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 10, state }))
+    store.setItem(key, JSON.stringify({ version: 11, state }))
     return true
   } catch { return false }
 }

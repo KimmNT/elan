@@ -1,10 +1,10 @@
 import { balance, people, polish, recommendations, season, services, shop, trending } from '../content/salon.ts'
 import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies, uses, usedUp, fill, perSet, caseSize, casePrice,
-  type Recipe } from '../content/recipes.ts'
+  deliveryPrice, freshRestock, restockLimits, restockSets, ruleFor, type Recipe } from '../content/recipes.ts'
 import type { Design } from './api.ts'
 import { handle } from '../content/handles.ts'
 import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
-import type { CareTarget, Guest, Item, Offer, Role, SalonGame, State } from './api.ts'
+import type { CareTarget, Guest, Item, Offer, RestockRule, Role, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
@@ -51,7 +51,7 @@ export class Salon implements SalonGame {
       ownerName: '', look: null, wardrobe: [],
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrivalGroup: 1, arrived: 0, missed: 0, declined: 0,
       handles: [], handle: 'monogram', dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
-      lampOn: false, decorOn: false, studio: freshStudio(), supplies: [], units: {}, substitutes: [],
+      lampOn: false, decorOn: false, studio: freshStudio(), supplies: [], units: {}, substitutes: [], restock: freshRestock(),
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null
@@ -179,12 +179,57 @@ export class Salon implements SalonGame {
 
   setManager(on: boolean) {
     const s = this.state
-    if (!s.look || typeof on !== 'boolean' || (on && !canManage(s.team))) return false
+    // Manager mode stays on for good once chosen: the switch locks and the story starts from it.
+    if (!s.look || on !== true || s.team.manager || !canManage(s.team)) return false
     s.team.manager = on
     this.calendar()
     this.seatWaiting()
     this.save()
     return true
+  }
+
+  setRestock(change: { on?: boolean; limit?: number }) {
+    const s = this.state
+    if (!s.team.manager || !change || (change.on !== undefined && typeof change.on !== 'boolean')
+      || (change.limit !== undefined && !restockLimits.includes(change.limit))) return false
+    if (change.on !== undefined) s.restock.on = change.on
+    if (change.limit !== undefined) s.restock.limit = change.limit
+    this.reorder()
+    this.save()
+    return true
+  }
+
+  setRestockRule(id: string, change: Partial<RestockRule>) {
+    const s = this.state
+    if (!s.team.manager || !usedUp(id) || !s.supplies.includes(id) || !change
+      || (change.on !== undefined && typeof change.on !== 'boolean')
+      || (change.under !== undefined && !restockSets.includes(change.under))
+      || (change.amount !== undefined && change.amount !== 'single' && change.amount !== 'case')) return false
+    s.restock.rules[id] = { ...ruleFor(id, s.restock), ...change }
+    this.reorder()
+    this.save()
+    return true
+  }
+
+  /**
+   * Manager mode's automatic orders, run whenever a set takes its units and before staff pick a set, so a reorder
+   * arrives before the next set starts. One order per item covers the largest rule (5 sets): a pack holds 5.
+   * Callers save.
+   */
+  private reorder() {
+    const s = this.state, r = s.restock
+    if (!s.team.manager || !r.on) return
+    for (const id of s.supplies) {
+      const rule = ruleFor(id, r)
+      if (!usedUp(id) || !rule.on || (s.units[id] ?? 0) >= rule.under * perSet) continue
+      const price = deliveryPrice(id, rule.amount)
+      if (r.spent + price > r.limit || price > s.cash) continue
+      s.cash -= price
+      s.spent += price
+      r.spent += price
+      r.orders++
+      s.units[id] = (s.units[id] ?? 0) + fill(id) * (rule.amount === 'case' ? caseSize : 1)
+    }
   }
 
   buy(item: Item) {
@@ -256,6 +301,7 @@ export class Salon implements SalonGame {
   private take(design: Design) {
     // Callers check canPaint first. Never go below zero: a negative count fails validation and would discard the save.
     for (const id of uses(design)) this.state.units[id] = Math.max(0, (this.state.units[id] ?? 0) - perSet)
+    this.reorder()
   }
 
   /** The closest stocked set: same style group first, then anything. The free Minimalist kit always qualifies. */
@@ -326,6 +372,7 @@ export class Salon implements SalonGame {
     const desks = ([0, 1, 2, 3] as const).slice(0, stationCount(s))
     const assign = (guest: Guest) => {
       const tech = this.idleTechnician()
+      if (tech >= 0) this.reorder()
       const offer = guest.offers[0]
       const direct = offer.kind === 'Direct'
       const stocked = canPaint(offer.design, s)
@@ -634,6 +681,7 @@ export class Salon implements SalonGame {
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast,
       arrivalGroup: stationCount(s), arrived: 0,
       missed: 0, declined: 0, receipts: [], substitutes: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
+    Object.assign(s.restock, { spent: 0, orders: 0 })
     resetDaily(s)
     this.forecast()
     this.arrive()

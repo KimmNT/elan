@@ -169,6 +169,8 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       '<p>'+t('Level {level} · {reputation} reputation',{level:s.level,reputation:s.reputation+(next?' / '+next:'')})+'</p>'+
       (s.substitutes.length?'<details><summary>'+t('{n} swapped for lack of stock',{n:s.substitutes.length})+'</summary>'+
         s.substitutes.map(x=>'<p>'+x.name+'<small>'+t('Wanted {wanted} · got {got}',{wanted:tn(x.wanted),got:tn(x.got)})+'</small></p>').join('')+'</details>':'')+
+      (s.restock.orders?'<p>'+t(s.restock.orders===1?'Auto-restock: {n} order · {coins} coins, included in purchases':
+        'Auto-restock: {n} orders · {coins} coins, included in purchases',{n:s.restock.orders,coins:s.restock.spent})+'</p>':'')+
       (s.receipts.length?'<details><summary>'+t('Guest reviews')+'</summary>'+s.receipts.map(b=>'<p>'+b.name+' '+ '★'.repeat(b.stars)+'<small>'+review(b.comment)+'</small></p>').join('')+'</details>':'')+
       '<div class="summary">'+t('Cleanliness {n}% · {display} display',{n:s.cleanliness,display:t(s.display??'Everyday')})+'<small>'+clean+'</small></div>'+
       '<p>'+(due.shortfall?t('Short by {n} coins. Check Bills for a loan before reopening.',{n:due.shortfall}):

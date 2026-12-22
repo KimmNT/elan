@@ -15,6 +15,18 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Phase 2 · Manager mode lock and Restock tab
+
+- [x] **Built.** The owner approved the design, including four defaults: every bought polish and art starts with its rule on (under 2 sets, 1 bottle or pack); the check runs after each set takes its units and before staff pick a set; and the closing report has one line.
+  - **Lock.** `setManager` in [salon.ts](../src/game/salon.ts) only turns Manager mode on. [team.ts](../src/ui/team.ts) asks inside the panel first ("Turn on for good" / "Not yet") and then shows **On for good**. Saves that already had it on are locked as they load.
+  - **Restock tab** ([restock.ts](../src/ui/restock.ts)) appears only in Manager mode. It has the master switch (off to start), a daily limit (50, 100, 150, 250 or 400 coins; default 150) and a row per bought polish and art: on or off, under 1–5 sets, 1 bottle or pack or a case of 5. Starter items and tools are left out.
+  - **Orders.** `reorder()` buys one bottle, pack or case per item under its rule at 20% over shop price, rounded (`deliveryPrice` in [recipes.ts](../src/content/recipes.ts)). It skips an order that would pass the daily limit or that the salon can't afford. Orders count in Purchases and in `restock.spent`/`orders`, which reset each morning.
+  - **Save version 11** stores `restock`. Older saves get Auto-restock off and default rules. A rule for an unbought item, a tool, an unknown amount or a threshold outside 1–5 rejects the save.
+- [x] **Checked.** Typecheck, build and `npm test` passed: 86 of 86, with 6 new tests in [restock.test.mjs](../tests/restock.test.mjs). Removing the reorder after a set's use fails the technician test (5 units instead of 55).
+- [x] **Checked live** with a disposable save. At 1280 × 720 in English: the confirmation, Not yet with focus back on the switch, the lock badge, the Restock tab, and turning it on ordered Star charms (5 units) for 17 coins while Magnetic jade (10) waited until its rule became 3 sets (34 coins). At 960 × 720 in Vietnamese: the tab fits with no overflow, focus stays on a changed control, and the closing report reads "Tự nhập hàng: 2 đơn · 51 xu".
+- [x] **Fixed during the check.** The extra tab wrapped Bills onto a second row at 1280, so tab padding went from .46em to .36em. Focus was lost after each redraw. Star charms had no icon.
+- [ ] **Not checked live:** a technician's reorder during a real shift (covered by the test), and the landing entry at phone width beyond the page gate.
+
 ## 2026-12-22 · Walk outside checks and the header link fix
 
 - [x] **Checked** at 1280 × 720 with a disposable save (technician hired, right-click movement on):

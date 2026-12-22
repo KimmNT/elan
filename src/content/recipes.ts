@@ -1,4 +1,4 @@
-import type { Design } from '../game/api.ts'
+import type { Design, Restock, RestockRule } from '../game/api.ts'
 import { colors, trending } from './salon.ts'
 
 type Supply = { id:string; name:string; price:number; kind:'Polish'|'Art'|'Tools'; color?:string }
@@ -40,6 +40,15 @@ export const stocked = (id:string,held:Held) =>
   stock(id).price===0 || (usedUp(id) ? unitsLeft(id,held)>=perSet : held.supplies.includes(id))
 /** Two sets or fewer left of something the salon has bought. */
 export const runningLow = (id:string,held:Held) => usedUp(id) && held.supplies.includes(id) && unitsLeft(id,held)<=perSet*2
+
+/** Manager mode's automatic orders: delivery adds 20%, a daily limit caps them, and each item has its own rule. */
+export const restockFee = 1.2, restockLimits = [50, 100, 150, 250, 400], restockSets = [1, 2, 3, 4, 5]
+export const defaultRule: RestockRule = { on: true, under: 2, amount: 'single' }
+export const freshRestock = (): Restock => ({ on: false, limit: 150, rules: {}, spent: 0, orders: 0 })
+export const ruleFor = (id:string, restock:Restock) => restock.rules[id] ?? defaultRule
+/** Delivered price, rounded to whole coins: Magnetic jade 28 → 34, a case of it 112 → 134. */
+export const deliveryPrice = (id:string, amount:RestockRule['amount']) =>
+  Math.round((amount==='case' ? casePrice(id) : stock(id).price) * restockFee)
 
 // Each technique has a tool or material to select and a gesture on the practice nail.
 export const moves = {

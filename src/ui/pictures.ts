@@ -1,5 +1,5 @@
 import { createElement, Shirt, LampDesk, Magnet, Flower2, Brush, Pipette, PenTool, Sparkles, Gem, Heart,
-  Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees, X, TrendingUp, Settings, DoorOpen } from 'lucide'
+  Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees, X, TrendingUp, Settings, DoorOpen, Truck } from 'lucide'
 import { stepsFor } from '../content/recipes.ts'
 import type { Design } from '../game/api.ts'
 import { t, tn } from '../i18n/index.ts'
@@ -29,7 +29,7 @@ export function nailPicture(d: Design) {
 
 const symbols:Record<string,typeof Brush>={
   Wardrobe:Shirt, Fashion:Shirt, Settings:Settings,
-  'Salon Update':ShoppingBag, Storage:Boxes, Bills:Receipt, 'Assign technician':Hand, Recipes:BookOpen, Lookbook:Images,
+  'Salon Update':ShoppingBag, Storage:Boxes, Restock:Truck, Bills:Receipt, 'Assign technician':Hand, Recipes:BookOpen, Lookbook:Images,
   'Close early':Moon, 'Start over':RotateCcw, Resume:Play, 'Day report':Receipt, 'Polish colors':Droplet,
   'Nail art':Flower, Equipment:Scissors, Brushes:Paintbrush, Decline:X, 'Buy supplies':ShoppingBag, Trending:TrendingUp,
   'Décor':Armchair, Back:ArrowLeft, 'Save to lookbook':Heart,

@@ -15,6 +15,14 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Story notebook
+
+- [x] Opened the [story notebook](story.md) for the creator’s ideas. The [story plan](stores-town-story.md#the-story), existing town dialogue and optional lantern pitch are recorded separately.
+- [x] In [A house for rent or sale](story.md#1-a-house-for-rent-or-sale), a local shopkeeper keeps his work in the town center secret. Stats affect prices and negotiation attempts. After two days he returns for the City Hall paperwork. Only prospective renters face a competing buyer and must buy or walk away. Declining ends this opportunity permanently.
+- [x] The player chooses the service for any house or shop they buy. Other [expansion opportunities](stores-town-story.md#stores-not-rooms) get their own stories.
+- [ ] Settle whether the rival buyer is real, whether a rental can succeed and what happens if the player cannot afford the purchase.
+- [ ] Collect ideas as they arrive. The creator wants to connect them later.
+
 ## 2026-12-22 · Town walking view closer
 
 - [x] **Owner feedback.** "The map is zoomed out too much... like 4 stores, and when character move left and right, show more stores." At 1442 × 732 the walking view was 41 units wide, about seven buildings.

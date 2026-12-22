@@ -10,8 +10,8 @@ After a few hours a player has unlocked every pet, plant and piece of furniture,
 
 ### Stores, not rooms
 
-- Expanding means renting another store on the street, not adding rooms to the current salon.
-- Each new store offers a new kind of service. The candidates come from the old room list: pedicure spa, lash and brow bar, VIP suite. A hand spa could follow.
+- Expansion happens in separate properties around town. Each opportunity has its own story.
+- When the player buys a house or shop, they choose which kind of store to open there. Possible services include a pedicure spa, lash and brow bar, VIP suite and hand spa.
 - Today's salon becomes store 1. Older saves must carry over as store 1 without losing orders, bills, payments or history.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
@@ -27,6 +27,8 @@ After a few hours a player has unlocked every pet, plant and piece of furniture,
 
 ### The story
 
+Collect scenes, dialogue and possible endings in the [story notebook](story.md).
+
 - Told through many small conversations and situations that put the owner in a hard spot. The player picks the owner's reply.
 - Example of the feel:
 
@@ -41,10 +43,10 @@ After a few hours a player has unlocked every pet, plant and piece of furniture,
 
 ### Owner stats
 
-- **Composure, Authority and Empathy** are traits. Replies nudge them over time. They change only the story: which replies are offered, how characters react and which way the story goes.
+- **Composure, Authority and Empathy** are traits. Replies nudge them over time. They shape dialogue, reactions and story outcomes, including the terms the shopkeeper offers in a property negotiation.
 - The traits show plainly in **how staff talk** to the owner, so the player notices and can change course or not.
 - They also show in **guest reviews**, for example "Lovely place, but so quiet" or "The staff act strange when the manager's around." This gives players a reason to read every review.
-- **Stress** is a meter that rises and falls (hard conversations, busy days up; good days down). It is the one stat that **affects the salon business**. Proposal: high Composure makes stress rise more slowly.
+- **Stress** rises with hard conversations and busy days and falls on good days. It affects daily salon operations. High Composure might slow its rise.
 
 ### The town
 
@@ -75,9 +77,9 @@ Décor · Library · *For rent* · Restaurant · Café · **élan** · *For rent
 - Seven neighbours stroll the pavement and one stands outside each new building.
 - The map views zoom out to the whole street on wide screens. On tall screens they keep the walking width and pan with a sideways drag.
 
-### Renting a shop (idea, December 22)
+### The shopkeeper’s house
 
-An old owner has to move out and lets their shop. The player goes to ask for it. The rent depends on the owner's personal stats: a friendly owner gets a low price, a harsh one a high price. This belongs with the story and the stats (Phases 5 and 6).
+In [A house for rent or sale](story.md#1-a-house-for-rent-or-sale), the player’s personal stats influence prices and the number of negotiation attempts. The shopkeeper returns after two days for the City Hall paperwork. Only players who chose to rent hear about a competing buyer. Declining closes this opportunity permanently.
 
 ### Storage holds quantities (agreed December 22)
 
@@ -146,13 +148,13 @@ Open the stores (Phase 3b): shop inside the Nail supply, Fashion and Décor stor
 
 Each project stands on the one before.
 
-1. **Several stores.** Store 1 from today's salon and its save migration, renting a second store, staff running stores in parallel, the first new service (likely pedicure).
+1. **Several stores.** Store 1 from today's salon and its save migration, acquiring another property, choosing its service and running teams in parallel.
 2. **The town map.** The street screen that switches stores and holds story places.
 3. **The story.** Characters, chapters, conversations, the three traits, Stress and the ending.
 
 ## Open questions
 
-- Stores: which service the second store offers, what renting costs, levels and rent for each store, and whether stores open in a fixed order.
+- Stores: which services are available at each level, how prices and negotiation attempts depend on stats, and how other properties become available.
 - Stores: whether the waiting lounge and retail corner from the old plan become upgrades inside a store.
 - Stress: exactly what it does to the business, and how the owner brings it down.
 - Story: who the owner is, the people in and around the salon, what happens to them, and the ending. Whether different stats and choices lead to different endings.

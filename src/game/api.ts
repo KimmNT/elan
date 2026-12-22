@@ -102,7 +102,9 @@ export interface State {
   lampOn: boolean // brass lamp equipped
   decorOn: boolean // floral arrangement equipped
   studio: Studio
-  supplies: string[] // permanent purchases only; free supplies are implicit
+  supplies: string[] // every priced supply ever bought; free supplies are implicit
+  units: Record<string, number> // units left of bought polish (bottles of 50) and art (packs of 25)
+  substitutes: { name: string; wanted: string; got: string }[] // today's guests whose set staff swapped for lack of stock
   handles: string[] // purchased brush handle IDs; the monogram is always available
   handle: string // brush handle in use
   lookbook: Design[]
@@ -138,7 +140,7 @@ export interface SalonGame {
   hire(role: Role): boolean
   promote(index: number): boolean
   setManager(on: boolean): boolean
-  buySupply(id: string): boolean
+  buySupply(id: string, wholeCase?: boolean): boolean // a bottle or pack, or a case of five for the price of four
   buyHandle(id: string): boolean
   useHandle(id: string): boolean // owned or free handles only
   equip(item: 'decor' | 'lamp', active: boolean): boolean

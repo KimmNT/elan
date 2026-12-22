@@ -134,9 +134,9 @@
       </figure>
       <figure id="computer" hidden>
         <a aria-label="Open full-size salon computer screenshot">
-          <img src="./landing/images/computer.webp" width="1280" height="720" alt="The salon computer lists starter shades and prices for new polish, including Magnetic jade at 14 coins.">
+          <img src="./landing/images/computer.webp" width="1280" height="720" alt="The salon computer sells polish by the bottle of 50 or the case of 5. Magnetic jade costs 28 coins a bottle and shows 7 left, running low.">
         </a>
-        <figcaption><strong>Stock your shelves</strong>Open Recipes from <kbd>Esc</kbd> to practice for free and see which supplies you need. Check Storage to see which polishes, tools and charms you own.</figcaption>
+        <figcaption><strong>Stock your shelves</strong>Open Recipes from <kbd>Esc</kbd> to practice for free and see which supplies you need. Check Storage to see how many sets each polish and charm pack has left.</figcaption>
       </figure>
       <figure id="bench" hidden>
         <a aria-label="Open full-size manicure screenshot">
@@ -340,6 +340,22 @@
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
       <article>
+        <time datetime="2026-12-22">December 22, 2026</time>
+        <div>
+          <h3>Polish runs out now</h3>
+          <p>Polish comes in bottles of 50 and nail art in packs of 25. Every specialty set uses 5 of each, one per nail, so a bottle paints 10 sets. Storage shows what’s left and warns you when a shade is <strong>running low</strong>. Buy a single bottle or pack, or save with a case of 5 for the price of 4. Tools, starter shades and event materials never run out.</p>
+          <p>Prices for polish and art have doubled to match. Your salon keeps one full bottle or pack of everything you bought before. In Manager mode, staff swap in a set you have in stock when a request runs short. The guest pays less and says so in her review, and your closing report lists each swap.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-22">December 22, 2026</time>
+        <div>
+          <h3>Step outside your own salon</h3>
+          <p>Stand by élan’s door and press <strong>E</strong>, or click <strong>Walk outside</strong>, to take your own owner out onto the riverside street. Your shift pauses while you’re out. Guests, bills, coins and the clock wait exactly where you left them.</p>
+          <p>Walk back to élan’s door and press <strong>E</strong> to step inside and carry on. The street is still a preview: the café, the shop next door and the park have sample conversations for now.</p>
+        </div>
+      </article>
+      <article>
         <time datetime="2026-12-21">December 21, 2026</time>
         <div>
           <h3>The whole street in view</h3>
@@ -367,7 +383,8 @@
         <div>
           <h3>Play in Vietnamese · Chơi bằng tiếng Việt</h3>
           <p>Choose <strong>Tiếng Việt</strong> under Settings in the pause menu. Menus, guest requests, reviews, the shop, the wardrobe and every nail recipe switch over, and your progress is saved first. Guests keep their English names.</p>
-          <p lang="vi">Vào Cài đặt trong menu tạm dừng và chọn Tiếng Việt. Toàn bộ menu, yêu cầu của khách, đánh giá, cửa hàng, tủ đồ và công thức làm móng sẽ chuyển sang tiếng Việt.</p>
+          <p lang="vi">Vào Cài đặt trong menu tạm dừng và chọn Tiếng Việt. Toàn bộ menu, yêu cầu của khách, đánh giá, cửa hàng, tủ đồ và công thức làm móng sẽ chuyển sang tiếng Việt.</p>
+          <p>Technicians now take their time: every set they paint lasts 5 seconds longer, so hiring help no longer clears the room in a blink.</p>
         </div>
       </article>
       <article>
@@ -670,7 +687,7 @@
       if (specialty) {
         const cost = style.needs.reduce((sum, id) => sum + stock(id).price, 0)
         document.querySelector('#kit').textContent = cost
-          ? 'Supplies cost ' + cost + ' coins with the starter kit. Reuse anything you already own.'
+          ? 'A first bottle, pack or tool for each missing supply costs ' + cost + ' coins. A bottle of polish covers 10 sets and a pack of art 5.'
           : 'Your starter kit has everything you need.'
       }
       const matches = slots.filter(select => select.selectedIndex === featured).length

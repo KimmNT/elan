@@ -3,6 +3,7 @@ import { frameTown } from './camera.ts'
 import { createWalk } from './walk.ts'
 import { floorHeight } from './paths.ts'
 import { makeStreet, places, type Place } from './street.ts'
+import type { Look } from '../content/wardrobe.ts'
 
 // Draw the same landmarks as a printed map. Trace breaks in depth, then lay
 // bands of pigment and fine paper grain over the lighter, higher view.
@@ -43,6 +44,7 @@ export function createMap(
   visit: (key: Place | null) => void,
   fastTravel: (key: Place) => void,
   nearChanged: (key: Place | null) => void,
+  look?: Look,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true })
   renderer.shadowMap.enabled = true
@@ -52,7 +54,7 @@ export function createMap(
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 95)
   const print = printPass()
   const street = makeStreet(scene)
-  const walk = createWalk(scene, nearChanged)
+  const walk = createWalk(scene, nearChanged, look)
   const sky = new T.HemisphereLight()
   const sun = new T.DirectionalLight()
   sun.castShadow = true

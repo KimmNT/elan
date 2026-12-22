@@ -81,7 +81,7 @@ function visit(game, index = 0, quality = 90, designId) {
   const guest = game.state.guests.find(g => g.location === 'entrance')
   assert.ok(game.greet(guest.id))
   // Multi-day visits can include a dream request. Offer a stocked set before confirmation.
-  if (!designId && !canPaint(guest.offers[index].design, game.state.supplies)) {
+  if (!designId && !canPaint(guest.offers[index].design, game.state)) {
     assert.ok(game.chooseStyle(guest.id, 'minimal'))
   }
   assert.ok(game.start(guest.id, index, designId))
@@ -555,23 +555,25 @@ test('version 3 owned furniture starts equipped, preserving everyday display, ca
   assert.deepEqual(migrated.state.supplies, [])
   assert.equal(migrated.state.cuddled.includes('cat'), true)
   assert.deepEqual(migrated.checkout(11), bill)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 9)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 10)
   assert.deepEqual(open(store).state, migrated.state)
 })
 
-test('only paid supplies debit the wallet once and they remain stocked across days and reloads', () => {
+test('polish is bought by the bottle and kept across days and reloads; tools are bought once', () => {
   const store = localStore()
   const game = open(store)
   assert.deepEqual(game.state.supplies, [])
+  assert.deepEqual(game.state.units, {})
   assert.equal(game.buySupply('nude'), false)
   assert.equal(game.buySupply('unknown'), false)
+  assert.equal(game.buySupply('magnet', true), false) // tools have no case
   assert.ok(game.buySupply('velvet'))
-  assert.equal(game.buySupply('velvet'), false)
-  assert.ok(game.buySupply('magnet'))
-  assert.equal(game.buySupply('milk'), false)
-  assert.deepEqual(game.state.supplies, ['velvet', 'magnet'])
-  assert.equal(game.state.spent, 26)
-  assert.equal(game.state.cash, 4)
+  assert.deepEqual(game.state.units, { velvet: 50 })
+  assert.equal(game.buySupply('velvet'), false) // 2 coins left
+  assert.equal(game.buySupply('magnet'), false)
+  assert.deepEqual(game.state.supplies, ['velvet'])
+  assert.equal(game.state.spent, 28)
+  assert.equal(game.state.cash, 2)
   const again = open(store)
   assert.deepEqual(again.state, game.state)
   again.closeEarly()
@@ -579,11 +581,17 @@ test('only paid supplies debit the wallet once and they remain stocked across da
   assert.ok(again.borrow())
   assert.ok(again.nextDay())
   assert.equal(again.state.spent, 0)
-  assert.deepEqual(again.state.supplies, ['velvet', 'magnet'])
+  assert.deepEqual(again.state.units, { velvet: 50 })
+  assert.ok(again.buySupply('magnet'))
+  assert.equal(again.buySupply('magnet'), false)
+  assert.ok(again.buySupply('velvet'))
+  assert.ok(again.buySupply('star', true))
+  assert.deepEqual(again.state.units, { velvet: 100, star: 125 })
+  assert.equal(again.state.spent, 12 + 28 + 14 * 4)
 })
 
 test('a direct consultation can switch to a stocked specialty, save it, and paint it again', () => {
-  const store = localStore()
+  const store = fundedStore()
   const game = open(store)
   game.greet(1)
   assert.equal(game.chooseStyle(1, 'not-a-style'), false)
@@ -836,7 +844,7 @@ test('version 5 keeps a named pet and pending bill, retires shelf placement, and
   const resumed = open(store)
   assert.deepEqual(resumed.checkout(1), bill)
   assert.equal(open(store).checkout(1), null)
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 9)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 10)
 })
 
 test('a technician crossing 17:00 persists the remaining time and finishes once after reload', () => {

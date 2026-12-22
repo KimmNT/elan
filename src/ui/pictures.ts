@@ -1,5 +1,5 @@
 import { createElement, Shirt, LampDesk, Magnet, Flower2, Brush, Pipette, PenTool, Sparkles, Gem, Heart,
-  Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees, X, TrendingUp, Settings } from 'lucide'
+  Star, Eraser, Droplets, Grid2X2, PawPrint, Paintbrush, Dot, Palette, Ribbon, Flower, BookOpen, ShoppingBag, Boxes, Sprout, Images, Moon, RotateCcw, Play, Hand, Monitor, Receipt, Coins, Sun, Menu, Armchair, ArrowLeft, MousePointerClick, Check, Scissors, Store, Droplet, MoonStar, Utensils, Headphones, Leaf, Music, Coffee, Waves, Dog, Cat, Rabbit, CloudRain, Trees, X, TrendingUp, Settings, DoorOpen } from 'lucide'
 import { stepsFor } from '../content/recipes.ts'
 import type { Design } from '../game/api.ts'
 import { t, tn } from '../i18n/index.ts'
@@ -37,7 +37,7 @@ const symbols:Record<string,typeof Brush>={
   'Collect payment':Coins, Water:Droplets, Pet:Heart, 'Back to salon':ArrowLeft,
   day:Sun, stars:Star, cash:Coins, menu:Menu, task:MousePointerClick, care:Sparkles,
   door:Hand, desk:Paintbrush, computer:Monitor, till:Receipt, pet:PawPrint, pot:Sprout, sweep:Brush,
-  sunset:MoonStar, 'Open day':Sun,
+  sunset:MoonStar, 'Open day':Sun, outside:DoorOpen,
   'Stay in salon':Store, 'Meet at register':Receipt, 'Plant styles':Sprout, 'Pets & names':PawPrint,
   'Recipe book':BookOpen, 'Practice again':RotateCcw, 'Practice':Paintbrush, 'Continue':Check,
   Cats:Cat, Dogs:Dog, Rabbits:Rabbit, Rain:CloudRain, 'Garden walks':Trees, Flowers:Flower,

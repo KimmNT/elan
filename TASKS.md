@@ -58,7 +58,34 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [ ] Native speaker read; full manicure, checkout and closing report in Vietnamese; creator on a fresh save
 - [x] Commit and push
 
+## Slower technicians (+5 s per job)
+- [x] Service times, shop text, Vietnamese, progression doc, landing and log entries
+- [ ] Update test expectations after an approved `npm test` run, then commit and push
+
 ## Salon expansion
 - [x] Plan agreed and written to docs/salon-expansion.md
 - [ ] Open questions: manicure desks beyond four, room levels and prices, slot order
 - [ ] Step 1 implementation plan
+- Replaced 2026-12-21 by docs/stores-town-story.md (separate stores, town map, Manager mode story)
+
+## Walk outside from the main salon (2026-12-22)
+- [x] Walk outside label and E at élan's door; save and open the town with the owner's look
+- [x] Town: saved owner, "Your salon is paused", élan's door returns to the paused shift
+- [x] After-hours return skips the report already seen; standalone town demo unchanged
+- [x] English and Vietnamese text, landing update entry, project log entry
+- [x] Typecheck, build, live round trip (shift and after hours), landing at 390 and 1280
+- [ ] Right-click mode, unpaid bill and set in progress across the trip, reload after returning
+- [ ] Commit and push (waiting for the owner, uncommitted slower-technician work shares files)
+
+## Phase 1 · Storage quantities (2026-12-22)
+- [x] Content: doubled polish/art prices, bottle 50 / pack 25 units, 5 per set, case of 5 for 4, use and stock helpers
+- [x] Game: `units` counts, buy bottle or case, use stock when a set is confirmed (owner and technician)
+- [x] Staff make do when out of stock (stocked set from the same group, else any stocked set; Minimalist is always free); substitutes recorded for the report
+- [x] Save version 10: migrate owned consumables to one full bottle or pack, validate stock
+- [x] UI: shop buy bottle / case, Storage counts with sets, Running low and Out of stock, closing report substitutes, Vietnamese
+- [x] Tests written: new `tests/storage.test.mjs`, version asserts 9 → 10, supplies test rewritten; values checked with probes
+- [ ] Run `npm test` (needs the owner's go-ahead)
+- [x] Docs: progression, nail recipes, glossary, landing entry and computer screenshot, project log; typecheck, build, live check, landing gate
+- [ ] Not checked live: Vietnamese Storage tab, a technician's swap through the real UI (checked by script only)
+- [x] Codex review (`t5q`, 2026-12-22): fixed two stale tests, swap billing (request kept, mismatch bill), no refill of damaged version 10 saves, Running low at two sets; added tests for each
+- [x] Commit and push together with Walk outside and the owner's slower-technicians work (owner said yes on 2026-12-22)

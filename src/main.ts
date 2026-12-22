@@ -78,7 +78,10 @@ function text(el:HTMLElement,value:string) {
 
 function open() {
   const world=createWorld(get('world') as HTMLCanvasElement,act)
-  let reported = false, changing = false, sweeping = false
+  // Coming back in from the street after hours: the owner has already seen tonight's report.
+  const fromTown = new URLSearchParams(location.search).get('from')==='town'
+  if (fromTown) history.replaceState(null,'',location.pathname)
+  let reported = fromTown && game.state.phase==='closed', changing = false, sweeping = false
   const ready = () => game.state.phase==='closed' && reported && !sweeping && !changing && !world.departing()
   const busy = () => changing || sweeping || (game.state.phase==='closed' && !reported)
   movement()
@@ -115,7 +118,7 @@ function open() {
   get('menu').replaceChildren(symbol('menu'))
   get('care').firstElementChild!.prepend(symbol('care'))
   const pins:Record<string,HTMLButtonElement>={}
-  for (const id of [...Object.keys(guests()),'computer',...careIds]) {
+  for (const id of [...Object.keys(guests()),'computer',...careIds,'outside']) {
     const pin = document.createElement('button')
     pin.className='glass pin'
     if (isCare(id)) pin.classList.add('chore')
@@ -129,6 +132,12 @@ function open() {
   function act(id:string) {
     if (dialog.open || painting() || busy()) return
     const move=t(rightClick?'Right-click the floor':'Use WASD')
+    if(id==='outside'){
+      if(!world.target(id)?.near)return notify(t('{move} to walk to the door.',{move}))
+      // The shift only runs on this page, so it waits exactly where it is until the owner comes back in.
+      game.save()
+      return location.assign('./town.html?from=salon')
+    }
     if(id==='computer'){
       if(!world.target(id)?.near)return notify(t('{move} to reach the computer at the register.',{move}))
       get('notice').hidden=true
@@ -175,6 +184,9 @@ function open() {
       e.preventDefault()
       ui.menu()
     }
+    if (e.code==='KeyE' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !busy() && !dialog.open && !painting()
+      && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]'))
+      && world.target('outside')?.near) act('outside')
   })
   let watered = game.state.watered.length, dry = game.state.dry
   let lastFrame=performance.now(), lastWorld=''
@@ -242,11 +254,12 @@ function open() {
       const g=actions[id]
       const target=world.target(id)
       const chore=isCare(id) && (target?.near || id.startsWith('dirt') || (id==='plant' && s.dry))
-      const hide=busy() || !target || (!g && !chore && id!=='computer')
+      const hide=busy() || !target || (!g && !chore && id!=='computer' && id!=='outside')
       if (pin.hidden!==hide) pin.hidden=hide
       if (pin.hidden || !target) continue
       const caption=pin.lastElementChild as HTMLElement
       if (id==='computer') text(caption,t('Computer'))
+      else if (id==='outside') text(caption,target.near?t('E · Walk outside'):t('Walk outside'))
       else if (isPet(id)) text(caption,s.petNames[id]!)
       else if (isPot(id)) text(caption,t(id==='plant' && s.dry?'Water plant':pots[id]))
       else if (isCare(id)) text(caption,t('Sweep'))

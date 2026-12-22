@@ -4,10 +4,17 @@ import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
 import { places, type Place } from './street.ts'
 import { createMap } from './map.ts'
+import { browserStore, savedLook } from '../storage/progress.ts'
 import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 translatePage()
+// Walking out of the game: the saved owner walks the street and élan's door leads back to the paused shift.
+const owner = new URLSearchParams(location.search).get('from') === 'salon' ? savedLook(browserStore()) : null
+if (owner) {
+  find('header span').textContent = t('Your salon is paused')
+  find<HTMLAnchorElement>('header a').href = './game.html'
+}
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = { cafe: Coffee, salon: Flower2, shop: KeyRound, park: Trees }
 const card = find('section'),
@@ -99,7 +106,7 @@ function enterSalon() {
 }
 
 function visit(key: Place | null) {
-  if (key === 'salon') return enterSalon()
+  if (key === 'salon') return owner ? location.assign('./game.html?from=town') : enterSalon()
   current = key
   map.select(key)
   card.hidden = !key
@@ -167,7 +174,7 @@ if (!canvas.getContext('webgl2', { antialias: true })) {
 }
 
 function setup() {
-  map = createMap(canvas, pins, visit, travel, promptFor)
+  map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
   hint.textContent = t(walkHint)
   time.append(createElement(Moon), t('Dusk'))
   time.onclick = toggleTime

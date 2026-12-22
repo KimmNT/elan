@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { recipes, supplies, stock, stepsFor, asDesign, formula, hasRecipe, moves } from '../src/content/recipes.ts'
+import { recipes, supplies, stock, stepsFor, asDesign, formula, hasRecipe, moves, fill, usedUp } from '../src/content/recipes.ts'
 import { recommendations } from '../src/content/salon.ts'
 
 test('each style has a distinct formula, a stocked shade and a complete supply check', () => {
@@ -14,10 +14,17 @@ test('each style has a distinct formula, a stocked shade and a complete supply c
     assert.deepEqual(stepsFor(asDesign(r)),r.steps)
     for (const step of r.steps) assert.ok(moves[step],r.name)
     const paid=r.needs.filter(id=>stock(id).price>0)
-    assert.ok(hasRecipe(r.id,paid),r.name)
-    for(const item of paid) assert.equal(hasRecipe(r.id,paid.filter(id=>id!==item)),false,r.name+' requires '+item)
+    // Held stock: every paid supply bought, with one full bottle or pack of each polish and art.
+    const held=ids=>({supplies:ids,units:Object.fromEntries(ids.filter(usedUp).map(id=>[id,fill(id)]))})
+    assert.ok(hasRecipe(r.id,held(paid)),r.name)
+    for(const item of paid) assert.equal(hasRecipe(r.id,held(paid.filter(id=>id!==item))),false,r.name+' requires '+item)
+    // A polish or art with fewer than 5 units left cannot make the set.
+    for(const item of paid.filter(usedUp)) {
+      const low=held(paid); low.units[item]=4
+      assert.equal(hasRecipe(r.id,low),false,r.name+' needs 5 '+item)
+    }
   }
-  assert.equal(hasRecipe('unknown',[]),false)
+  assert.equal(hasRecipe('unknown',{supplies:[],units:{}}),false)
 })
 
 test('wet magnetic polish, dry chrome and hand-built paw prints have different layer orders', () => {

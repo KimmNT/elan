@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { defaultLook } from '../content/wardrobe.ts'
+import { defaultLook, type Look } from '../content/wardrobe.ts'
 import { Person } from '../world/people.ts'
 import { finish, group, oval } from '../world/props.ts'
 import { floorHeight, move, route, walkable } from './paths.ts'
@@ -86,8 +86,8 @@ function groundPosition(mesh: T.Mesh, point: Point, lift: number) {
   mesh.rotation.set(-Math.PI / 2 + Math.atan2(-rise, .20), 0, 0)
 }
 
-export function createWalkers(scene: T.Scene) {
-  const owner = new Person(scene, 2, 'player', defaultLook('female'))
+export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')) {
+  const owner = new Person(scene, 2, 'player', look)
   const lily = new Person(scene, 0, 'guest')
   const passerby = new Person(scene, 4, 'guest')
   const cat = makeCat(scene)

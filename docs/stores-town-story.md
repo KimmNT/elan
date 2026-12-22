@@ -1,6 +1,6 @@
 # élan stores, town and story · December 21, 2026
 
-Agreed with the owner in the December 21 design discussion. The [town demo](../town.html) is a standalone study of walking and fast travel. The owner asked to try controlling a character outside after seeing the map. This experiment leaves the main game and its indoor camera unchanged. The stores and story below are still planned. This replaces the room grid in the [salon expansion plan](salon-expansion.md). Record progress and changes in the [project log](project-log.md).
+Agreed with the owner in the December 21 design discussion and extended on December 22 (town buildings, shopping, time while out, hunger and thirst, the bag). The [town demo](../town.html) is a standalone study of walking and fast travel. The owner asked to try controlling a character outside after seeing the map. This experiment leaves the main game and its indoor camera unchanged. The stores and story below are still planned. This replaces the room grid in the [salon expansion plan](salon-expansion.md). Record progress and changes in the [project log](project-log.md).
 
 ## Why
 
@@ -48,9 +48,74 @@ After a few hours a player has unlocked every pet, plant and piece of furniture,
 
 ### The town
 
-- An illustrated street map. Click a place to go there: your stores, and story places such as a library, city hall, a fashion store, a rival manicure store, a restaurant or café, and a park.
+- An illustrated street map. Click a place to go there: your stores and the town's buildings.
 - Each story place opens as an illustrated scene with its people and conversations. The original design used the map alone. The walking demo also lets the owner explore the street before choosing the final direction.
-- Set aside for now: hunger, thirst and an inventory.
+- Since December 22, **Walk outside** at élan's door takes the player's own owner into the town and back to the same salon.
+
+### Town buildings (agreed December 22)
+
+- **Library**, **city hall** and **park**: story places.
+- **Restaurant** and **café**: food and drinks for hunger and thirst, and story places.
+- **Fashion store**: clothes and accessories from the Fashion catalog.
+- **Manicure supply store**: polish, tools, charms and nail accessories. This is a supplier, not a rival salon.
+- **Décor store**: furniture, plants, pets and room finishes.
+- The salon computer keeps selling everything it sells today. The stores sell the same things so players have a place to go. Proposal, not yet confirmed: each store also has a few items the computer does not sell.
+- Anything bought in the fashion, manicure supply or décor store is delivered straight to the salon and wardrobe, as a computer purchase is. It does not go in the bag.
+- Today's demo has the café, the park and a shop for rent. The others are still to be built.
+
+### Storage holds quantities (agreed December 22)
+
+Built in Phase 1 on December 22 (see the [project log](project-log.md)). Paid art appears only in specialty sets, which decorate all five nails, so every paid set uses 5 units of art; the 2-nail case below has no paid art yet. Before this, supplies were permanent unlocks and Storage listed what was owned. That changed: buying polish or charms buys a **quantity**, Storage shows what is left, and work uses it up. This also gives coins a steady use.
+
+- **Polish** comes in bottles of 50 units. A set uses one unit per finger, 5 per set. Storage shows the real count and the sets it covers, for example "Rose pink · 35 left (7 sets)".
+- **Charms and nail art** are used per decorated nail: art on 2 accent nails uses 2, art on all five uses 5.
+- **Tools** (brushes, magnets, sponges and similar) stay one-time purchases. Only what goes onto the nail runs out.
+- Technicians use the same Storage. Practice uses free samples and takes nothing.
+- When a request needs something that has run out, it follows the dream-request flow: restock, offer something in stock, or decline.
+- The six starter colours stay free and unlimited, so a player with no coins can always paint plain sets. This keeps the rule that a quiet day always leaves a way to recover.
+- Existing saves receive a full bottle or pack of everything they already own.
+- Charms and art come in packs of 25 units: 5 fully decorated sets, more for accent-only designs.
+
+#### Prices (playtest values)
+
+A bottle or pack costs **double today's unlock price**, so materials take about 10–15% of a specialty set's price.
+
+- Polish, bottle of 50: Milk white 10, Lilac mist 12, Shell blush 14, Amber jelly 16, Midnight ink 16, Berry syrup 18, Magnetic jade 28.
+- Charms and art, pack of 25: Matte top 12, Pressed petals 12, Star charms 14, Silk bows 18, Pearl powder 18, Crystal set 20, Mirror powder 24, Blooming gel 24, Sculpting gel 28.
+- Free and unlimited (today's starter kit): Rose pink, Bare pink, Silver blue, the basic colours, White detail gel, Fine glitter, Glass top.
+- Tools, one-time at today's prices: Fine liner 6, Applicator 7, Blending sponge 8, Magnet 12, Tweezers 5. Dotting pen and Curing lamp stay free.
+- Bulk: a case of 5 bottles or packs costs the price of 4.
+- Examples per set: Chrome about 6.4 coins of a 50-coin gel specialty (13%), Cat-eye about 2.8 (6%), Junk · Maximalist about 6.8 (14%). Four desks doing about 20 specialty sets a day spend roughly 60–130 coins a day.
+- If coins still pile up in playtests, raise the multiplier (for example triple).
+
+#### Running out with staff, and the Restock tab
+
+- By default staff make do: they offer a similar stocked design, or a plain set in a free colour if nothing fits. The bill and possibly the review are lower.
+- Storage warns early: a **Running low** marker at 2 sets left, and the closing report lists guests who got a substitute.
+- A new **Restock** tab on the computer, next to Storage, appears once Manager mode is on. Storage shows what is left; Restock holds the rules.
+- Restock has one master **Auto-restock** switch, and per item: on or off, "reorder when under" (default 2 sets), and the amount (1 bottle or pack, or a case of 5).
+- Automatic reorders cost **20% more** for delivery, rounded to whole coins (Magnetic jade 34, Midnight ink 19, Star charms 17), and arrive before the next set starts.
+- A **daily limit** in coins (default 150) caps automatic spending. Past it, staff make do again.
+- Free starter items and tools do not appear, because they never run out.
+- With the story, running out could add a little Stress.
+
+### Time while the owner is out
+
+- Before Manager mode the salon pauses while the owner is in town, as **Walk outside** does today. The owner is the only worker, so a trip costs nothing.
+- After Manager mode the salon keeps running while the owner is in town. Staff carry on and guests keep arriving.
+
+### Hunger, thirst and the stats bar
+
+- The owner has **hunger** and **thirst**. They are restored by food and drinks bought with coins at the restaurant and café, which also gives coins a regular use.
+- Low hunger or thirst makes the owner **walk slower** and show an **unhappy face**.
+- A **stats bar** shows the owner's stats. Proposal: Stress joins it once the story starts.
+- Proposal, not yet confirmed: both fall as salon time passes, from full to low over about one day, and not while the salon is paused.
+
+### The bag
+
+- A **4 × 3 bag** with 12 slots. Each item takes one slot, whatever it is: a meal, a note, a pot, a small tree. No stacking.
+- The bag is meant to be an important part of the story: things characters give the owner or ask for.
+- Proposals, not yet confirmed: everyday items (food, drinks) are used up and can be dropped to free a slot; story items cannot be dropped or sold; a full bag blocks buying or receiving with a plain message such as "Your bag is full".
 
 ### Dropped for now
 
@@ -77,3 +142,7 @@ Each project stands on the one before.
 - Story: who the owner is, the people in and around the salon, what happens to them, and the ending. Whether different stats and choices lead to different endings.
 - Story: how often scenes come, so Manager mode shifts are not left empty between them.
 - Translation: every line of dialogue needs English and Vietnamese.
+- Town: what each building's people are like and what happens there in the story.
+- Hunger and thirst: how fast they fall, what meals and drinks cost, how slow "slower" is.
+- Bag: how story items arrive and are used, and whether replies can depend on what the owner carries.
+- Build order: where the town buildings, hunger, thirst and the bag fit among stores, town map and story.

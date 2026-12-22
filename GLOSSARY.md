@@ -54,9 +54,11 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Seasonal display** is the salon’s event decoration. Its timing affects how many guests visit tomorrow.
 
-**Supply** is a reusable shade, nail art material or tool in Storage. The same supply can serve many recipes.
+**Supply** is a shade, nail art material or tool in Storage. The same supply can serve many recipes. Paid shades come in bottles of 50 **units** and paid art in packs of 25; a set uses 5 units of each. Tools and starter supplies never run out.
 
-**Recipe** is the ordered shade, tool and gesture sequence for a design. Practice provides samples. A guest order requires the salon to own every supply in the recipe.
+**Substitute** is the stocked specialty a technician paints in place of a request the salon cannot make in Manager mode. The closing report lists each one.
+
+**Recipe** is the ordered shade, tool and gesture sequence for a design. Practice provides samples. A guest order requires every tool in the recipe and at least 5 units of each paid shade and art. Confirming the order uses them.
 
 **Specialty** is a recipe the owner can offer in place of an unconfirmed direct request. A stocked specialty can also appear as a guest request from day two.
 

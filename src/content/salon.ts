@@ -1,8 +1,8 @@
 import type { Design, ShopItem } from '../game/api.ts'
 
 export const services = {
-  classic: { base: 20, tip: 5, reputation: 1, seconds: 8, seniorSeconds: 5 },
-  gel: { base: 35, tip: 10, reputation: 2, seconds: 12, seniorSeconds: 8 }
+  classic: { base: 20, tip: 5, reputation: 1, seconds: 13, seniorSeconds: 10 },
+  gel: { base: 35, tip: 10, reputation: 2, seconds: 17, seniorSeconds: 13 }
 }
 export const balance = {
   startingCash: 30, duration: 120, noon: 45, patience: 65, speed: 0.625, staffQuality: 90, seniorQuality: 98,
@@ -14,9 +14,9 @@ export const shop: ShopItem[] = [
   { id: 'silver', name: 'Silver blue', level: 1, price: 16, description: 'Blue leaves in glazed pots throughout the salon.' },
   { id: 'decor', name: 'After the Rain décor', price: 30, level: 2, description: 'Add flowers to the counter. A current seasonal display attracts one extra guest. An expired one costs a guest.' },
   { id: 'lamp', name: 'Brass lamp', price: 45, level: 2, description: 'Swap the sage lamp for warm brass from After the Rain.' },
-  { id: 'speed', name: 'Faster tools', price: 80, level: 4, description: 'Cut classic and gel times to 5s and 8s for juniors or 4s and 5s for seniors.' },
-  { id: 'tech', name: 'Junior technician', price: balance.juniorPrice, level: 4, description: '90% technique. Classic takes 8s and gel takes 12s.' },
-  { id: 'senior', name: 'Senior technician', price: balance.seniorPrice, level: 4, description: '98% technique. Classic takes 5s and gel takes 8s.' },
+  { id: 'speed', name: 'Faster tools', price: 80, level: 4, description: 'Cut classic and gel times to 9s and 11s for juniors or 7s and 9s for seniors.' },
+  { id: 'tech', name: 'Junior technician', price: balance.juniorPrice, level: 4, description: '90% technique. Classic takes 13s and gel takes 17s.' },
+  { id: 'senior', name: 'Senior technician', price: balance.seniorPrice, level: 4, description: '98% technique. Classic takes 10s and gel takes 13s.' },
   { id: 'desk', name: 'Second desk', price: 120, level: 5, description: 'Serve two guests at once.' },
   { id: 'wing', name: 'Salon expansion', price: 180, level: 5, description: 'Add a new wing with a third manicure desk. Requires the second desk.' },
   { id: 'fourth', name: 'Fourth desk', price: 140, level: 6, description: 'Add a fourth manicure desk in the new wing.' }

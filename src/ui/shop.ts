@@ -1,4 +1,5 @@
-import { asDesign, formula, hasRecipe, recipes, stock, stocked, supplies, stepsFor, type Move } from '../content/recipes.ts'
+import { asDesign, formula, hasRecipe, recipes, stock, stocked, supplies, stepsFor, type Move,
+  caseSize, casePrice, fill, perSet, runningLow, unitsLeft, usedUp } from '../content/recipes.ts'
 import { decorView, bindDecor, type DecorType } from './decor.ts'
 import { handles } from '../content/handles.ts'
 import { brushPicture } from './brushes.ts'
@@ -82,26 +83,42 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     const item=stock(id)
     return '<button data-supply="'+id+'" '+(s.cash<item.price?'disabled':'')+'>'+t('Buy {name} · {n}',{name:t(item.name),n:item.price})+'</button>'
   }
+  /** Units left of a polish or art, as the count and the sets it covers. */
+  function left(id:string){
+    const n=unitsLeft(id,s), sets=Math.floor(n/perSet)
+    const status=n<perSet?t('Out of stock'):runningLow(id,s)?t('Running low'):''
+    return '<small class="units'+(status?' low':'')+'">'+t(sets===1?'{n} left ({sets} set)':'{n} left ({sets} sets)',{n,sets})+(status?' · '+status:'')+'</small>'
+  }
+  function restock(id:string){
+    const item=stock(id), name=t(item.name), whole=casePrice(id)
+    const unit=t(item.kind==='Polish'?'bottle of {n}':'pack of {n}',{n:fill(id)})
+    return '<span class="restock"><button data-supply="'+id+'" aria-label="'+t('Buy a {unit} of {name} for {n} coins',{unit,name,n:item.price})+'" '+(s.cash<item.price?'disabled':'')+'>'+
+      t('1 {unit}',{unit})+' · '+coins(item.price)+'</button>'+
+      '<button data-supply-case="'+id+'" aria-label="'+t('Buy a case of {count} of {name} for {n} coins',{count:caseSize,name,n:whole})+'" '+(s.cash<whole?'disabled':'')+'>'+
+      t('Case of {count}',{count:caseSize})+' · '+coins(whole)+'</button></span>'
+  }
   function storage(){
-    const list=supplies.filter(item=>tab==='Storage'?stocked(item.id,s.supplies) && (category==='All'||category===item.kind)
+    const known=(id:string)=>stock(id).price===0||s.supplies.includes(id)
+    const list=supplies.filter(item=>tab==='Storage'?known(item.id) && (category==='All'||category===item.kind)
       :item.kind===(tab==='Polish colors'?'Polish':tab==='Nail art'?'Art':'Tools'))
-    return '<p class="rack-note">'+t('Buy once and reuse on any set. Basic walk-in shades and event materials come with the salon.')+'</p>'+
+    return '<p class="rack-note">'+t('Polish comes in bottles of 50 and art in packs of 25. A specialty set uses 5 of each, one per nail. Starter shades and materials never run out. Tools are bought once.')+'</p>'+
       '<div class="stock">'+list.map(item=>{
-        const held=stocked(item.id,s.supplies)
         const name=t(item.name)
         const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':item.kind==='Tools'?toolPicture(samples[item.id]).outerHTML:'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="'+t('Example effect')+'"></canvas>'
-        return '<article>'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b></div>'+
-          (held?'<span class="equipped">'+t(item.price?'Owned':'Starter')+'</span>':
-            '<button data-supply="'+item.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:item.price})+'" '+(s.cash<item.price?'disabled':'')+'>'+coins(item.price)+'</button>')+'</article>'
+        const control=!item.price?'<span class="equipped">'+t('Starter')+'</span>':
+          usedUp(item.id)?restock(item.id):
+          s.supplies.includes(item.id)?'<span class="equipped">'+t('Owned')+'</span>':
+          '<button data-supply="'+item.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:item.price})+'" '+(s.cash<item.price?'disabled':'')+'>'+coins(item.price)+'</button>'
+        return '<article>'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b>'+(usedUp(item.id)&&known(item.id)?left(item.id):'')+'</div>'+control+'</article>'
       }).join('')+'</div>'
   }
   function book(){
-    const list=styles.filter(d=>category==='All'||recipeOf(d)?.group===category||(category==='Ready'&&(!recipeOf(d)||hasRecipe(recipeOf(d)!.id,s.supplies))))
+    const list=styles.filter(d=>category==='All'||recipeOf(d)?.group===category||(category==='Ready'&&(!recipeOf(d)||hasRecipe(recipeOf(d)!.id,s))))
     return '<p class="rack-note">'+t('Practice with samples for free. Stock the missing items to offer a specialty during a direct consultation.')+'</p>'+
       '<div class="book">'+list.map(d=>{
         const r=recipeOf(d)
         const needs=r?.needs??['ice','light','dot','white','glass']
-        const missing=needs.filter(id=>!stocked(id,s.supplies))
+        const missing=needs.filter(id=>!stocked(id,s))
         return '<article>'+preview(d)+'<div><b>'+tn(d.name)+'</b><small>'+tn(formula(d))+'</small>'+
           '<details><summary>'+(missing.length?t('{n} missing',{n:missing.length}):t('Kit ready'))+' · '+t('supplies')+'</summary><small>'+needs.map(id=>t(stock(id).name)).join(', ')+'</small></details>'+
           '<div class="purchases">'+missing.map(price).join('')+'</div></div><button class="primary" data-practice="'+d.id+'">'+t('Practice')+'</button></article>'
@@ -145,6 +162,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     if(filter)filter.onchange=()=>{category=filter.value;scroll=0;render()}
     on('[data-buy]',b=>{game.buy(shop.find(i=>i.id===b.dataset.buy)!.id);redraw()})
     on('[data-supply]',b=>{game.buySupply(b.dataset.supply!);redraw()})
+    on('[data-supply-case]',b=>{game.buySupply(b.dataset.supplyCase!,true);redraw()})
     on('[data-handle-buy]',b=>{game.buyHandle(b.dataset.handleBuy!);redraw()})
     on('[data-handle-use]',b=>{game.useHandle(b.dataset.handleUse!);redraw()})
     for(const c of scroller.querySelectorAll<HTMLCanvasElement>('[data-brush]')){

@@ -94,7 +94,7 @@ test('version 8 restores a senior, an active job, older payments, an unpaid bill
   assert.deepEqual(s.history, old.history)
   assert.deepEqual(s.receipts, old.receipts)
   assert.deepEqual(resumed.checkout(2), old.guests[0].bill)
-  assert.equal(JSON.parse(store.getItem()).version, 9)
+  assert.equal(JSON.parse(store.getItem()).version, 10)
   const again = open(store)
   assert.equal(again.checkout(2), null)
   again.tick(5)
@@ -161,7 +161,7 @@ test('manager mode completes tutorial and expanded shifts through closing, with 
       assert.equal(ids.has(receipt.guestId), false)
       ids.add(receipt.guestId)
       assert.ok(receipt.staff)
-      assert.ok(canPaint(receipt.design, s.supplies))
+      assert.ok(canPaint(receipt.design, s))
       assert.ok(['Direct', 'Favorite'].includes(receipt.kind))
       assert.equal(game.checkout(receipt.guestId), null)
     }

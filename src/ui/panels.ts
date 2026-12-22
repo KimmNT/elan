@@ -87,8 +87,8 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       }
     }
     const s=game.state
-    const ready=canPaint(o.design,s.supplies)
-    const missing=missingSupplies(o.design,s.supplies)
+    const ready=canPaint(o.design,s)
+    const missing=missingSupplies(o.design,s)
     const trendy=(d:Design)=>d.event!==undefined&&d.event===s.trend
     const trending=' · '+t('Trending')
     // Declining is always free: the guest leaves politely and the desk opens for the next one.
@@ -111,14 +111,14 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
         '<small>'+(direct ? t('{accent} finish',{accent:t(d.accent)}) : t(kind)+' · '+d.tags.map(tag=>t(tag)).join(', '))+(trendy(d)?trending:'')+
         (saved(d)?' · '+t('Saved'):'')+'</small></span><strong>'+coins(price)+'</strong></button>').join('')+
       '</div><small>'+extras+'</small>'+
-      (ready?'':'<p class="summary">'+t('You don’t have the supplies for this set yet: {list}. Buy them, offer a stocked specialty, or decline. Declining costs nothing.',
+      (ready?'':'<p class="summary">'+t('You don’t have enough supplies for this set: {list}. Restock them, offer a stocked specialty, or decline. Declining costs nothing.',
         {list:missing.map(m=>t(m.name)+' · '+coins(m.price)).join(', ')})+'</p>')+
       (stepsFor(o.design).length?'<p class="summary">'+tn(formula(o.design))+'</p>':''),actions)
     dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((b,i)=>b.onclick=()=>consult(g,i))
   }
 
   function offerStyle(g:Guest){
-    const available=recipes.filter(r=>hasRecipe(r.id,game.state.supplies))
+    const available=recipes.filter(r=>hasRecipe(r.id,game.state))
     panel(t('{name} · Specialties',{name:g.name}),t('Try a different style?'),
       '<p>'+t('Pick a stocked set to replace this request. Confirm the updated price with {name} before painting.',{name:g.name})+'</p>'+
       '<div class="choices">'+available.map(r=>'<button class="choice" data-offer="'+r.id+'"><canvas width="192" height="336" data-sample="recipe-'+r.id+'"></canvas><span>'+tn(r.name)+'<small>'+
@@ -167,6 +167,8 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       line(t('Purchases'),s.spent)+line(t('Bills due'),due.total)+line(t('Income after costs'),sum('total')-s.spent-due.total)+
       (s.studio.debt?line(t('Loan balance'),s.studio.debt):'')+
       '<p>'+t('Level {level} · {reputation} reputation',{level:s.level,reputation:s.reputation+(next?' / '+next:'')})+'</p>'+
+      (s.substitutes.length?'<details><summary>'+t('{n} swapped for lack of stock',{n:s.substitutes.length})+'</summary>'+
+        s.substitutes.map(x=>'<p>'+x.name+'<small>'+t('Wanted {wanted} · got {got}',{wanted:tn(x.wanted),got:tn(x.got)})+'</small></p>').join('')+'</details>':'')+
       (s.receipts.length?'<details><summary>'+t('Guest reviews')+'</summary>'+s.receipts.map(b=>'<p>'+b.name+' '+ '★'.repeat(b.stars)+'<small>'+review(b.comment)+'</small></p>').join('')+'</details>':'')+
       '<div class="summary">'+t('Cleanliness {n}% · {display} display',{n:s.cleanliness,display:t(s.display??'Everyday')})+'<small>'+clean+'</small></div>'+
       '<p>'+(due.shortfall?t('Short by {n} coins. Check Bills for a loan before reopening.',{n:due.shortfall}):

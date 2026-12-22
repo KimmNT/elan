@@ -2,6 +2,7 @@ import * as T from 'three'
 import { move, route, floorHeight, type Point } from './paths.ts'
 import { createWalkers } from './walkers.ts'
 import type { Place } from './street.ts'
+import type { Look } from '../content/wardrobe.ts'
 
 // Arrive on the pavement, clear of the café chairs and parked bicycle.
 const stops: Record<Place, Point> = {
@@ -21,8 +22,8 @@ const movement = {
   ArrowRight: [1, 0],
 }
 
-export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void) {
-  const actors = createWalkers(scene)
+export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void, look?: Look) {
+  const actors = createWalkers(scene, look)
   const keys = new Set<keyof typeof movement>()
   const destination = new T.Mesh(
     new T.RingGeometry(0.18, 0.25, 32),

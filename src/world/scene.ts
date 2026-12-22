@@ -642,6 +642,8 @@ export class World implements SalonWorld {
       const dirtIndex = dirtTargets.findIndex(dirt => dirt === target)
       return dirtIndex >= 0 && !this.state.dirt?.includes(dirtIndex) ? null : careTargets[target]
     }
+    // The way out to the street sits above the door frame, clear of a guest waiting on the mat.
+    if (id === 'outside') return { point: door, height: 2.25, stand: { x: door.x + .45, z: door.z }, hitOffset: 0 }
     if (id === 'door') {
       const guest = [...this.actors.values()].find(actor => actor.guest.place === 'door' && !actor.exiting)
       const point = guest?.model.root.position ?? door
@@ -693,7 +695,7 @@ export class World implements SalonWorld {
     const radius = Math.max(24, this.ih * .085)
     let closest = radius
     let result: string | undefined
-    for (const id of ['door', 'desk0', 'desk1', 'desk2', 'desk3', 'computer','till', ...Object.keys(careTargets)]) {
+    for (const id of ['door', 'desk0', 'desk1', 'desk2', 'desk3', 'computer','till', ...Object.keys(careTargets), 'outside']) {
       const anchor = this.anchor(id)
       if (!anchor) continue
       const care = anchor.hitOffset !== undefined

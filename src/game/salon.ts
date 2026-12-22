@@ -1,8 +1,10 @@
 import { balance, people, polish, recommendations, season, services, shop, trending } from '../content/salon.ts'
-import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies } from '../content/recipes.ts'
+import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies, uses, usedUp, fill, perSet, caseSize, casePrice,
+  type Recipe } from '../content/recipes.ts'
+import type { Design } from './api.ts'
 import { handle } from '../content/handles.ts'
 import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
-import type { CareTarget, Guest, Item, Role, SalonGame, State } from './api.ts'
+import type { CareTarget, Guest, Item, Offer, Role, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
@@ -49,7 +51,7 @@ export class Salon implements SalonGame {
       ownerName: '', look: null, wardrobe: [],
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrivalGroup: 1, arrived: 0, missed: 0, declined: 0,
       handles: [], handle: 'monogram', dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
-      lampOn: false, decorOn: false, studio: freshStudio(), supplies: [],
+      lampOn: false, decorOn: false, studio: freshStudio(), supplies: [], units: {}, substitutes: [],
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null
@@ -101,15 +103,17 @@ export class Salon implements SalonGame {
    * "dream" request a day that may need supplies the salon has not bought yet. Undefined means plain polish.
    */
   private request(index: number, styles: string[]) {
-    const { day, supplies, trend } = this.state
+    const { day, trend } = this.state
+    // Stock is checked at arrival; a set can still run out before the guest is seated, which the consultation handles.
+    const held = this.state
     if (day === 1) return
     const roll = mix(day * 31 + index * 7) % 10
     if (roll >= 8) return
     const wanted = roll < 3 ? trending[trend] ?? styles : styles
     const turn = mix(day * 13 + index) % wanted.length
     const rotated = [...wanted.slice(turn), ...wanted.slice(0, turn)]
-    const dream = index === dreamSlot(day) ? rotated.find(id => !hasRecipe(id, supplies)) : undefined
-    const id = dream ?? [...rotated, ...styles].find(id => hasRecipe(id, supplies))
+    const dream = index === dreamSlot(day) ? rotated.find(id => !hasRecipe(id, held)) : undefined
+    const id = dream ?? [...rotated, ...styles].find(id => hasRecipe(id, held))
     const recipe = recipes.find(r => r.id === id)
     return recipe && asDesign(recipe, trend)
   }
@@ -231,15 +235,34 @@ export class Salon implements SalonGame {
     return true
   }
 
-  buySupply(id: string) {
+  buySupply(id: string, wholeCase = false) {
     const s = this.state
     const supply = supplies.find(item => item.id === id)
-    if (!supply || supply.price <= 0 || supply.price > s.cash || s.supplies.includes(id)) return false
-    s.cash -= supply.price
-    s.spent += supply.price
-    s.supplies.push(id)
+    if (!supply || supply.price <= 0) return false
+    // Tools are bought once. Polish and art can be restocked at any time, one bottle or pack or a whole case.
+    const runsOut = usedUp(id)
+    if (!runsOut && (wholeCase || s.supplies.includes(id))) return false
+    const price = wholeCase ? casePrice(id) : supply.price
+    if (price > s.cash) return false
+    s.cash -= price
+    s.spent += price
+    if (!s.supplies.includes(id)) s.supplies.push(id)
+    if (runsOut) s.units[id] = (s.units[id] ?? 0) + fill(id) * (wholeCase ? caseSize : 1)
     this.save()
     return true
+  }
+
+  /** A confirmed set takes its units straight away, in the same save as the order, so a reload never takes them twice. */
+  private take(design: Design) {
+    // Callers check canPaint first. Never go below zero: a negative count fails validation and would discard the save.
+    for (const id of uses(design)) this.state.units[id] = Math.max(0, (this.state.units[id] ?? 0) - perSet)
+  }
+
+  /** The closest stocked set: same style group first, then anything. The free Minimalist kit always qualifies. */
+  private substitute(wanted: Design): Recipe {
+    const s = this.state
+    const group = recipes.find(r => 'recipe-' + r.id === wanted.id.split('@')[0])?.group
+    return recipes.find(r => r.group === group && hasRecipe(r.id, s)) ?? recipes.find(r => hasRecipe(r.id, s))!
   }
 
   equip(item: 'decor' | 'lamp', active: boolean) {
@@ -305,7 +328,7 @@ export class Salon implements SalonGame {
       const tech = this.idleTechnician()
       const offer = guest.offers[0]
       const direct = offer.kind === 'Direct'
-      const stocked = canPaint(offer.design, s.supplies)
+      const stocked = canPaint(offer.design, s)
       const automatic = tech >= 0 && (s.team.manager || (direct && stocked))
       if (guest.location === 'wait') {
         const free = desks.filter(desk => !s.guests.some(g => g.station === desk))
@@ -315,12 +338,16 @@ export class Salon implements SalonGame {
         guest.location = 'station'
       }
       if (automatic) {
-        if (direct && !stocked) {
-          // The starter kit always covers Minimalist. Use the same quote as an owner substitution.
-          const fallback = recipes.find(r => hasRecipe(r.id, s.supplies))!
-          guest.offers = [quote(offer.service, asDesign(fallback, s.trend), this.featured(), s.season, 'Direct', s.trend)]
+        let order = offer
+        if (!stocked) {
+          // Staff make do with the closest stocked set and the report names the swap. A recommended specialty can also
+          // run short after it was offered, so this covers advice too. The guest's request stays in offers[0], so the
+          // bill compares the swap with what she asked for: a direct request loses the art fee, premium and tip.
+          const fallback = this.substitute(offer.design)
+          s.substitutes.push({ name: guest.name, wanted: offer.design.name, got: fallback.name })
+          order = quote(offer.service, asDesign(fallback, s.trend), this.featured(), s.season, offer.kind, s.trend)
         }
-        this.delegate(guest, 0, tech)
+        this.delegate(guest, order, tech)
       }
       return true
     }
@@ -340,8 +367,9 @@ export class Salon implements SalonGame {
     return this.state.team.technicians.findIndex((_, i) => !this.busy(i))
   }
 
-  private delegate(g: Guest, index: number, technician: number) {
-    g.order = g.offers[index]
+  private delegate(g: Guest, order: Offer, technician: number) {
+    g.order = order
+    this.take(g.order.design)
     g.staff = true
     g.technician = technician
     const speed = this.state.owned.includes('speed') ? balance.speed : 1
@@ -354,9 +382,9 @@ export class Salon implements SalonGame {
     const guest = this.guest(id)
     const tech = this.idleTechnician()
     if (guest?.location !== 'station' || guest.order || guest.offers.length !== 3 ||
-        !Number.isInteger(index) || !guest.offers[index] || tech < 0) return false
+        !Number.isInteger(index) || !guest.offers[index] || tech < 0 || !canPaint(guest.offers[index].design, this.state)) return false
     this.calendar()
-    this.delegate(guest, index, tech)
+    this.delegate(guest, guest.offers[index], tech)
     this.save()
     return true
   }
@@ -374,7 +402,7 @@ export class Salon implements SalonGame {
     const guest = this.guest(guestId)
     if (guest?.location !== 'station' || guest.order || guest.offers[0].kind !== 'Direct') return false
     const recipe = recipes.find(r => r.id === recipeId)
-    if (!recipe || !hasRecipe(recipeId, this.state.supplies)) return false
+    if (!recipe || !hasRecipe(recipeId, this.state)) return false
     this.calendar()
     guest.offers = [quote(guest.offers[0].service, asDesign(recipe, this.state.trend), this.featured(), this.state.season,
       'Direct', this.state.trend)]
@@ -390,8 +418,9 @@ export class Salon implements SalonGame {
     if (!offer) return false
     const design = designId === undefined ? offer.design : this.state.lookbook.find(d => d.id === designId)
     if (!design || (offer.kind !== 'Direct' && design.id !== offer.design.id)) return false
-    if (!canPaint(design, this.state.supplies)) return false
+    if (!canPaint(design, this.state)) return false
     guest.order = { ...offer, design }
+    this.take(design)
     this.save()
     return true
   }
@@ -604,7 +633,7 @@ export class Salon implements SalonGame {
     this.forecast()
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast,
       arrivalGroup: stationCount(s), arrived: 0,
-      missed: 0, declined: 0, receipts: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
+      missed: 0, declined: 0, receipts: [], substitutes: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     resetDaily(s)
     this.forecast()
     this.arrive()

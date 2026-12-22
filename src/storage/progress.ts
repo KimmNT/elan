@@ -1,5 +1,5 @@
 import { accents, balance, colors, people, polish, shop } from '../content/salon.ts'
-import { supplies } from '../content/recipes.ts'
+import { fill, supplies, usedUp } from '../content/recipes.ts'
 import { handle } from '../content/handles.ts'
 import { defaultLook, fashionItem, ownerName, validLook } from '../content/wardrobe.ts'
 import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
@@ -69,8 +69,22 @@ function guest(g: Guest) {
   return (g.location === 'entrance' || g.location === 'wait') && g.station === null && !g.order && !g.staff
 }
 
+// Version 10 counts what is left. Before it, polish and art were bought once, so each owned one arrives full.
+// Only for saves older than version 10: a version 10 save with its counts missing is damaged, not full.
+function stockUp<T extends State>(s: T): T {
+  if (!s || !Array.isArray(s.supplies)) return s
+  s.units ??= Object.fromEntries(s.supplies.filter(id => supplies.some(item => item.id === id) && usedUp(id))
+    .map(id => [id, fill(id)]))
+  s.substitutes ??= []
+  return s
+}
+const validUnits = (s: State) => !!s.units && typeof s.units === 'object' && !Array.isArray(s.units)
+  && Object.entries(s.units).every(([id, n]) => s.supplies.includes(id) && usedUp(id) && count(n))
+const validSubstitutes = (s: State) => Array.isArray(s.substitutes)
+  && s.substitutes.every(x => !!x && text(x.name) && text(x.wanted) && text(x.got))
+
 function valid(s: State) {
-  if (!s || !wallet(s) || !validTeam(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
+  if (!s || !wallet(s) || !validTeam(s) || !validUnits(s) || !validSubstitutes(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
     || !Array.isArray(s.handles) || !unique(s.handles) || !s.handles.every(id => !!handle(id)?.price)
     || !handle(s.handle) || (!!handle(s.handle)!.price && !s.handles.includes(s.handle))
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
@@ -164,16 +178,19 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version === 9) {
-      // Early roster saves used evenly spaced arrivals regardless of desk count.
+    if (save?.version === 10 || save?.version === 9) {
+      // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
+      if (save.version === 9) stockUp(save.state)
+      // A version 10 save that lost its counts keeps its ledger and reads as out of stock.
+      else if (save.state) { save.state.units ??= {}; save.state.substitutes ??= [] }
       return valid(save.state) ? restoreWardrobe(save.state) : initial
     }
     if (save?.version === 8) {
-      const state = migrateV8(save.state)
+      const state = stockUp(migrateV8(save.state))
       return valid(state) ? restoreWardrobe(state) : initial
     }
-    const state = save?.version >= 2 && save.version <= 7 && save.state ? migrateV7(migrateV8(save.state)) : undefined
+    const state = save?.version >= 2 && save.version <= 7 && save.state ? stockUp(migrateV7(migrateV8(save.state))) : undefined
     if (save?.version === 7 && valid(state!)) return restoreWardrobe(state!)
     if (save?.version === 6 && valid(state!)) return { ...state!, ownerName: '', look: null, wardrobe: [] }
     if ([2, 3, 4, 5].includes(save?.version)) {
@@ -186,7 +203,7 @@ export function load(store: Store | null, initial: State): State {
         migrated.petNames = { cat: pets.cat.name }
         migrated.cuddled = petted ? ['cat'] : []
       }
-      return valid(migrated) ? migrated : initial
+      return valid(stockUp(migrated)) ? migrated : initial
     }
     if (save?.version === 1 && wallet(save) && Array.isArray(save.designs)) {
       const lookbook = save.designs.map(({ color, accent }: {color: number; accent: number}) => {
@@ -201,11 +218,18 @@ export function load(store: Store | null, initial: State): State {
   return initial
 }
 
+/** The saved owner's look, read without starting or changing the salon. Null when there is no finished owner. */
+export function savedLook(store: Store | null) {
+  const none = {} as State
+  const state = load(store, none)
+  return state === none ? null : state.look
+}
+
 // Keep the ledger, wallet and live appointments in a single localStorage write.
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 9, state }))
+    store.setItem(key, JSON.stringify({ version: 10, state }))
     return true
   } catch { return false }
 }

@@ -240,6 +240,36 @@ export function savedLook(store: Store | null) {
 }
 
 // Keep the ledger, wallet and live appointments in a single localStorage write.
+/**
+ * The salon's save as one page shares it with others (the salon and the town, other tabs, a page restored by Back).
+ * A write goes through only over the copy this page last read or wrote; when another page saved since, it is refused,
+ * so an older copy never replaces newer progress. `stale` tells the page to reload the save before going on.
+ */
+export function sharedStore(store: Store | null) {
+  if (!store) return null
+  let name = '', seen: string | null = null, closed = false
+  return {
+    getItem(k: string) {
+      name = k
+      return (seen = store.getItem(k))
+    },
+    setItem(k: string, value: string) {
+      if (closed) throw new Error('Another page plays the salon now')
+      if (name === k && store.getItem(k) !== seen) throw new Error('The save changed in another page')
+      store.setItem(k, value)
+      name = k
+      seen = value
+    },
+    get stale() {
+      return !!name && store.getItem(name) !== seen
+    },
+    /** Another page took the salon: refuse every later write, even one over an unchanged save. */
+    close() {
+      closed = true
+    },
+  }
+}
+
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {

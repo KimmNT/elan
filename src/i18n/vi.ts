@@ -45,6 +45,11 @@ export const vi: Record<string, string> = {
   'Staff are running élan · {time}': 'Nhân viên đang trông élan · {time}',
   'élan has closed · Your day report is waiting': 'élan đã đóng cửa · Báo cáo cuối ngày đang chờ bạn',
   'élan is closed for the night': 'élan đã đóng cửa nghỉ đêm',
+  'Your salon is paused · A set at your desk is waiting for you': 'Tiệm đang tạm dừng · Một bộ móng ở bàn của bạn đang chờ bạn',
+  'élan is open in another tab': 'élan đang mở ở một thẻ khác',
+  'Your salon runs in one place at a time. Keep playing there, or play here instead.':
+    'Tiệm của bạn chỉ chạy ở một nơi mỗi lúc. Hãy chơi tiếp ở đó, hoặc chơi ở đây.',
+  'Play here': 'Chơi ở đây',
   'The shutters are down. One day its owner may move out, and élan could take the lease.': 'Cửa cuốn đang đóng. Một ngày nào đó chủ cũ có thể dọn đi, và élan có thể thuê lại.',
   'Salon tour': 'Tham quan tiệm',
   'Walk outside': 'Ra phố',

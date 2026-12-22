@@ -7,18 +7,41 @@ import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
 import { places, type Place } from './street.ts'
 import { createMap } from './map.ts'
-import { browserStore, savedLook } from '../storage/progress.ts'
+import { browserStore, savedLook, sharedStore } from '../storage/progress.ts'
 import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
 import { outing, type StoreVisit } from './visit.ts'
+import { playHere } from '../ui/elsewhere.ts'
 import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 translatePage()
 // Walking out of the game: the saved owner walks the street, shops in the stores and élan's door leads back in.
-const owner = new URLSearchParams(location.search).get('from') === 'salon' ? savedLook(browserStore()) : null
-const game = owner ? new Salon() : null
-const trip = game ? outing(game) : null
+const params = new URLSearchParams(location.search)
+const owner = params.get('from') === 'salon' ? savedLook(browserStore()) : null
+// The town writes the salon's save too. Its writes are refused when another page saved since, and the town then
+// reloads the save instead of writing its older copy over it.
+const tracked = sharedStore(browserStore())
+const stale = () => !!tracked?.stale
+let game = owner ? new Salon(tracked) : null
+let trip = game ? outing(game, params.has('report')) : null
+// Another tab or window that opens élan's salon or town takes the salon over; this page then stops and waits.
+let away = false
+if (game)
+  playHere(() => {
+    away = true
+    tracked?.close()
+    closeStore()
+  })
+function refresh() {
+  if (!game || away || !stale()) return
+  // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
+  const store = shopping
+  closeStore()
+  game = new Salon(tracked)
+  trip = outing(game, params.has('report'))
+  if (store) openStore(store)
+}
 function showStatus() {
   if (!trip) return
   const [text, values] = trip.status()
@@ -26,38 +49,58 @@ function showStatus() {
   const label = find('header span')
   if (label.textContent !== line) label.textContent = line
   find('header').classList.toggle('shift', game!.state.team.manager)
+  // Keep a report that came due out here in the URL, so a reload of the town still opens it back in élan.
+  if (trip.reportDue && !params.has('report')) {
+    params.set('report', '')
+    history.replaceState(null, '', location.pathname + location.search + '&report')
+  }
   // Same return as élan's door, so a closing report already seen does not open again.
   const home = trip.home()
   if (find<HTMLAnchorElement>('header a').getAttribute('href') !== home) find<HTMLAnchorElement>('header a').href = home
+}
+/** Save the shift the staff ran out here (Manager mode only). A newer save from another page refuses the write. */
+function keep() {
+  if (game?.state.team.manager && !away) game.save()
 }
 if (trip) {
   showStatus()
   // In Manager mode the staff keep working while the owner is out, at the same pace as inside.
   let last = performance.now()
   const run = (now: number) => {
-    trip.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)))
+    refresh()
+    if (!away) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), !!document.querySelector('iframe.store'))
     last = now
     showStatus()
     requestAnimationFrame(run)
   }
   requestAnimationFrame(run)
-  addEventListener('pagehide', () => game!.save())
+  addEventListener('pagehide', keep)
+  // Back from the salon can restore this page from the browser's cache with an old copy of the save: start afresh.
+  addEventListener('pageshow', e => {
+    if (e.persisted) location.reload()
+  })
 }
 const stores: Place[] = ['supply', 'fashion', 'decor']
+let closeStore = () => {}
+let shopping: Store | null = null
 function openStore(store: Store) {
   // One store at a time: the frame reads the single visit the town hands over.
-  if (document.querySelector('iframe.store')) return
+  if (away || document.querySelector('iframe.store')) return
+  refresh()
+  shopping = store
   map.walk.stop()
   const frame = document.createElement('iframe')
   frame.className = 'store'
   frame.title = t(places[store].name)
+  // Purchases save themselves; leaving only closes the frame.
   const leave = () => {
     if (!frame.isConnected) return
+    shopping = null
     frame.remove()
     ;(window as Window & { elanStore?: StoreVisit }).elanStore = undefined
-    game!.save()
     use.focus({ preventScroll: true })
   }
+  closeStore = leave
   ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave }
   frame.src = './store.html'
   frame.onload = () => frame.contentWindow?.focus()
@@ -179,8 +222,9 @@ function enterSalon() {
 function visit(key: Place | null) {
   if (key === 'salon') {
     if (!trip) return enterSalon()
-    game!.save()
-    return location.assign(trip.home())
+    refresh()
+    keep()
+    return location.assign(trip!.home())
   }
   if (key && trip && stores.includes(key)) return openStore(key as Store)
   current = key

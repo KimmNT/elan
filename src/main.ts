@@ -2,6 +2,8 @@ import { symbol } from './ui/pictures.ts'
 import { createElement, Moon, Sunrise, Droplets } from 'lucide'
 import { isPet, isPot, potIds, petIds, pots, type Pet } from './content/home.ts'
 import { Salon } from './game/salon.ts'
+import { browserStore, sharedStore } from './storage/progress.ts'
+import { playHere } from './ui/elsewhere.ts'
 import { nextArrival, stationCount } from './game/team.ts'
 import { people, trending, trendPremium } from './content/salon.ts'
 import { recipes } from './content/recipes.ts'
@@ -12,7 +14,9 @@ import { t, tn, translatePage } from './i18n/index.ts'
 
 translatePage()
 
-const game: SalonGame = new Salon()
+// The town and other tabs write this save too. A write over a newer save is refused, and the page reloads (frame()).
+const shared = sharedStore(browserStore())
+const game: SalonGame = new Salon(shared)
 // A browser control preference is independent of the salon and survives Start over.
 const movementKey = 'elan.movement'
 let rightClick = false
@@ -76,6 +80,18 @@ function text(el:HTMLElement,value:string) {
   if (el.textContent!==value) el.textContent=value
 }
 
+/** Set once the page is reloading for a newer save, or another page took the salon: it stops the shift and writes nothing more. */
+let restored=false
+playHere(()=>{
+  restored=true
+  shared?.close()
+})
+function reload() {
+  if (restored) return
+  restored=true
+  location.reload()
+}
+
 function open() {
   const world=createWorld(get('world') as HTMLCanvasElement,act)
   // Coming back in from the street after hours: the owner has already seen tonight's report, unless the staff closed
@@ -84,7 +100,7 @@ function open() {
   const fromTown = params.get('from')==='town' && !params.has('report')
   if (params.has('from')) history.replaceState(null,'',location.pathname)
   let reported = fromTown && game.state.phase==='closed', changing = false, sweeping = false
-  const ready = () => game.state.phase==='closed' && reported && !sweeping && !changing && !world.departing()
+  const ready = () => game.state.phase==='closed' && reported && !sweeping && !changing && !world.departing() && !restored
   const busy = () => changing || sweeping || (game.state.phase==='closed' && !reported)
   movement()
   const ui = panels(game,ready,()=>transition(true),movement)
@@ -102,10 +118,12 @@ function open() {
     overlay.hidden=false
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 1350
     const fade = overlay.animate([{opacity:0},{opacity:1,offset:.28},{opacity:1,offset:.72},{opacity:0}],duration)
-    const start = () => { if (morning && game.state.phase==='closed') game.nextDay() }
+    const start = () => { if (morning && game.state.phase==='closed' && !restored) game.nextDay() }
     const midpoint = window.setTimeout(start,duration/2)
     fade.onfinish=()=>{
       clearTimeout(midpoint)
+      // Another page took the salon during the fade: this one stays stopped behind its notice.
+      if (restored) return
       start()
       overlay.hidden=true
       changing=false
@@ -198,7 +216,8 @@ function open() {
     const floor = get('floor')
     if (floor.inert !== painting()) floor.inert = painting()
     if (!game.state.look && !dialog.open && !small.matches) ui.creator()
-    const paused = !game.state.look || changing || dialog.open || painting() || small.matches || document.hidden
+    if (shared?.stale) reload()
+    const paused = !game.state.look || changing || dialog.open || painting() || small.matches || document.hidden || restored
     const paid=game.state.receipts.length
     if (!paused && !sweeping) game.tick(dt)
     if (game.state.receipts.length>paid) {
@@ -320,8 +339,14 @@ function open() {
   }
   get('loading').hidden=true
   get('floor').hidden=false
-  window.addEventListener('pagehide',()=>game.save())
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)game.save()})
+  // Back from the town can restore this page from the browser's cache, holding the save as it was before the owner
+  // shopped there; another tab can save while this one waits. Either way, reload rather than go on from the old copy.
+  window.addEventListener('pageshow',e=>{if(e.persisted)reload()})
+  window.addEventListener('pagehide',()=>{if(!restored)game.save()})
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&shared?.stale)reload()
+    else if(document.hidden&&!restored)game.save()
+  })
   requestAnimationFrame(frame)
 }
 

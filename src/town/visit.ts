@@ -6,31 +6,40 @@ export type StoreVisit = { game: SalonGame; store: Store; leave: () => void }
 
 /**
  * The owner's trip into town. Before Manager mode the shift waits where it was left. In Manager mode the staff keep
- * the salon running, so walking and shopping cost shift time, and at 17:00 they close without the owner.
+ * the salon running, so walking between stores costs shift time, and at 17:00 they close without the owner.
+ * `pending` says a report came due earlier on this trip (the town keeps it in its URL), so a reload still opens it.
  */
-export function outing(game: SalonGame) {
+export function outing(game: SalonGame, pending = false) {
   // A report the owner saw before walking out must not open again; one that came due while out must.
-  const seen = game.state.phase === 'closed'
+  const seen = game.state.phase === 'closed' && !pending
   const clock = () => {
     const s = game.state
     const minutes = 540 + Math.floor((s.elapsed / s.duration) * 480)
     const pad = (n: number) => String(n).padStart(2, '0')
     return pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60)
   }
+  // A set the owner confirmed at their own desk stops the shift until they paint it, in town as in the salon.
+  const waiting = () => game.state.guests.some(g => g.location === 'station' && g.order && !g.staff)
   return {
-    tick(seconds: number) {
-      if (game.state.team.manager) game.tick(seconds)
+    /** Advance the shift; `inside` is true while a store is open, which pauses it, as the computer does in the salon. */
+    tick(seconds: number, inside = false) {
+      if (game.state.team.manager && !inside) game.tick(seconds)
     },
     /** The header line: English text and values for t(). */
     status(): [string, Record<string, string>?] {
       const s = game.state
       if (!s.team.manager) return ['Your salon is paused']
       if (s.phase === 'closed') return [seen ? 'élan is closed for the night' : 'élan has closed · Your day report is waiting']
+      if (waiting()) return ['Your salon is paused · A set at your desk is waiting for you']
       return ['Staff are running élan · {time}', { time: clock() }]
+    },
+    /** True once a report came due on this trip and has not been seen yet. */
+    get reportDue() {
+      return !seen && game.state.phase === 'closed'
     },
     /** Where élan's door leads. */
     home() {
-      return './game.html?from=town' + (!seen && game.state.phase === 'closed' ? '&report' : '')
+      return './game.html?from=town' + (this.reportDue ? '&report' : '')
     },
   }
 }

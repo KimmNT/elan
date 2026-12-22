@@ -4,6 +4,7 @@ import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { storePrice } from '../src/content/recipes.ts'
 import { outing } from '../src/town/visit.ts'
+import { sharedStore } from '../src/storage/progress.ts'
 
 // 16 December 2026 falls in the Opening Day week, like the other salon tests.
 const december = () => Date.UTC(2026, 11, 16)
@@ -63,6 +64,49 @@ test('the Nail supply store charges 15% less, rounded, for bottles, packs, cases
   assert.equal(again.state.cash, 1000 - (24 + 95 + 10 + 17 + 14))
 })
 
+test('a page holding an older copy of the save cannot write it over a newer one', () => {
+  // Two pages on one browser save, e.g. the town and the salon in another tab, each through its own shared store.
+  const disk = store({ version: 1, cash: 1000, reputation: 20, owned: [], designs: [] })
+  const seed = open(disk)
+  assert.ok(seed.save())
+  const town = sharedStore(disk), salon = sharedStore(disk)
+  const inTown = new Salon(town, december), inSalon = new Salon(salon, december)
+  // The salon tab buys Star charms first; the town's copy is now old.
+  assert.ok(inSalon.buySupply('star'))
+  assert.equal(town.stale, true)
+  // The town's jade purchase is refused on disk instead of erasing the charms, and so is a plain save of its copy.
+  inTown.buySupply('velvet', false, true)
+  assert.equal(inTown.save(), false)
+  const after = () => JSON.parse(disk.getItem()).state
+  assert.equal(after().units.star, 25)
+  assert.equal(after().units.velvet ?? 0, 0)
+  assert.equal(after().cash, 1000 - 14)
+  // Reloaded, the town sees the charms and its purchase goes through.
+  const fresh = new Salon(town, december)
+  assert.equal(town.stale, false)
+  assert.ok(fresh.buySupply('velvet', false, true))
+  assert.equal(after().units.star, 25)
+  assert.equal(after().units.velvet, 50)
+  assert.equal(after().cash, 1000 - 14 - 24)
+  // The salon tab's copy is old now, so its write on a tab switch is refused too.
+  assert.equal(salon.stale, true)
+  assert.equal(inSalon.save(), false)
+  assert.equal(after().units.velvet, 50)
+})
+
+test('a page that lost the salon to another page writes nothing, even over an unchanged save', () => {
+  const disk = store({ version: 1, cash: 1000, reputation: 20, owned: [], designs: [] })
+  assert.ok(open(disk).save())
+  const former = sharedStore(disk)
+  const game = new Salon(former, december)
+  const before = disk.getItem()
+  former.close()
+  assert.equal(former.stale, false)
+  game.buySupply('velvet', false, true)
+  assert.equal(game.save(), false)
+  assert.equal(disk.getItem(), before)
+})
+
 test('a handle the owner cannot afford at the store price is refused', () => {
   const game = open(store({ version: 1, cash: 16, reputation: 20, owned: [], designs: [] }))
   assert.equal(game.buyHandle('bonsai', true), false)
@@ -96,6 +140,40 @@ test('in Manager mode the staff keep the salon open in town and close it at 17:0
   // The report came due while the owner was out, so élan's door opens it.
   assert.deepEqual(trip.status(), ['élan has closed · Your day report is waiting'])
   assert.equal(trip.home(), './game.html?from=town&report')
+})
+
+test('a report that came due on this trip still opens after the town reloads', () => {
+  const game = managed()
+  untilClosed(outing(game), game)
+  // The town keeps `report` in its URL once the report is due, and passes it back in after a reload.
+  const reloaded = outing(game, true)
+  assert.equal(reloaded.reportDue, true)
+  assert.deepEqual(reloaded.status(), ['élan has closed · Your day report is waiting'])
+  assert.equal(reloaded.home(), './game.html?from=town&report')
+})
+
+test('the shift pauses while a store is open, as at the salon computer', () => {
+  const game = managed()
+  const trip = outing(game)
+  const elapsed = game.state.elapsed
+  trip.tick(0.2, true)
+  assert.equal(game.state.elapsed, elapsed)
+  trip.tick(0.2)
+  assert.ok(game.state.elapsed > elapsed)
+})
+
+test('a set waiting at the owner’s desk holds the shift, and the street says so', () => {
+  const game = managed()
+  const trip = outing(game)
+  for (let i = 0; i < 20000 && !game.state.guests.length; i++) trip.tick(0.2)
+  const guest = game.state.guests[0]
+  assert.ok(guest)
+  // As after a reload mid-manicure: the owner's own confirmed order, not handed to staff.
+  Object.assign(guest, { location: 'station', station: 0, order: guest.offers[0], staff: false })
+  const elapsed = game.state.elapsed
+  trip.tick(0.2)
+  assert.equal(game.state.elapsed, elapsed)
+  assert.deepEqual(trip.status(), ['Your salon is paused · A set at your desk is waiting for you'])
 })
 
 test('a report already seen before walking out does not open again', () => {

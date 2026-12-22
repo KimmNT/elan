@@ -129,5 +129,10 @@ My calls: each store reuses the computer's catalog. Nail supply sells polish, ar
 - [x] Vietnamese text, tests (town-store.test.mjs), typecheck, build, `npm test` 94/94
 - [x] Live check: buy in each store, Manager mode clock, closing while out and report on return, 390 phone (header reflowed), Vietnamese
 - [x] Landing entry (gate passed, 390 and 1442), project log, plan doc
-- [x] Commit and push
+- [x] Commit and push (`2add7e8`, pushed before review by mistake; Codex review is now asked before every commit)
+- [x] Codex review fixes: save rollback (stale-save guard, Back-from-cache reload), report kept through a town reload, waiting owner set shown, shift paused inside stores; 3 tests, `npm test` 97/97, live checks
+- [x] Codex re-review 1: two more save-loss paths (salon tab saving its old copy when hidden; store purchase between frames). Fixed with `sharedStore` guarding every write, salon reload on an old copy, store reopened on the fresh save; test for two pages on one save, `npm test` 98/98, live two-tab check
+- [x] Codex re-review 2: two pages running one shift interrupt each other; Start over elsewhere leaves the town on an ownerless save. Fixed with one playing page at a time (`playHere`, "élan is open in another tab" / Play here); live two-tab check at 1442 and 390, `npm test` 98/98
+- [x] Codex re-review 3: a day change mid-fade still ran on the page that lost the salon. Writes closed on loss, fade and report guarded; test, `npm test` 99/99, live Open day check
+- [x] Codex re-review 4: no blocking findings; committed and pushed (`77d9a91`)
 - [ ] Phase 4 next: hunger, thirst and the bag

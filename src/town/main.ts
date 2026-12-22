@@ -1,0 +1,197 @@
+import { createElement, Coffee, KeyRound, Flower2, Trees, Moon, Sun, Sparkles } from 'lucide'
+import { defaultLook } from '../content/wardrobe.ts'
+import { World } from '../world/scene.ts'
+import { t, translatePage } from '../i18n/index.ts'
+import { places, type Place } from './street.ts'
+import { createMap } from './map.ts'
+import './town.css'
+
+const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
+translatePage()
+const pins = {} as Record<Place, HTMLButtonElement>
+const icons = { cafe: Coffee, salon: Flower2, shop: KeyRound, park: Trees }
+const card = find('section'),
+  dialog = find<HTMLDialogElement>('dialog')
+const time = find('button#time')
+let current: Place | null = null,
+  night = false,
+  open = false
+for (const key of Object.keys(places) as Place[]) {
+  const pin = document.createElement('button')
+  pin.id = key
+  pin.append(createElement(icons[key]), key === 'salon' ? 'élan' : t(places[key].name))
+  pin.onclick = () => travel(key)
+  pins[key] = pin
+  find('#pins').append(pin)
+}
+
+function action(text: string, run: () => void) {
+  const button = document.createElement('button')
+  button.textContent = t(text)
+  button.onclick = run
+  find('#actions').append(button)
+}
+
+function describe(title: string, copy: string) {
+  find('h1').textContent = title === 'Lily' ? title : t(title)
+  find('p').textContent = t(copy)
+  find('#actions').replaceChildren()
+}
+
+type Mode = 'walk' | 'model' | 'paper'
+let mode: Mode = 'walk'
+const use = find<HTMLButtonElement>('#use')
+const hint = find('#hint')
+const controls = find('footer')
+const walkHint = matchMedia('(pointer: coarse)').matches ? 'Tap the street to walk' : 'WASD or right-click to walk'
+const actionLabels = {
+  salon: 'Enter élan',
+  cafe: 'Talk to Lily',
+  shop: 'View shop',
+  park: 'Rest at the park',
+}
+
+function promptFor(key: Place | null) {
+  use.hidden = !key || mode !== 'walk'
+  if (key) find('#use span').textContent = t(key === 'shop' && open ? 'Pedicure spa' : actionLabels[key])
+}
+function travel(key: Place) {
+  map.walk.arrive(key)
+  changeStyle('walk')
+  use.focus({ preventScroll: true })
+}
+
+let room: World | undefined
+function enterSalon() {
+  map.interior(true)
+  dialog.showModal()
+  // A separate tour using the actual salon scene, with no shift or save attached.
+  if (!room) {
+    room = new World(find<HTMLCanvasElement>('#room'), () => {})
+    room.sync({
+      guests: [],
+      stationCount: 1,
+      technicians: [],
+      greeter: false,
+      cashier: false,
+      cleaner: false,
+      rightClick: true,
+      decor: false,
+      pets: ['cat'],
+      look: defaultLook('female'),
+    })
+  }
+  const hour = night ? 0.98 : 0.1
+  let previous = performance.now()
+  const draw = (now: number) => {
+    if (!dialog.open) return
+    room!.update(Math.min(0.08, (now - previous) / 1000), false, hour, false)
+    previous = now
+    frame = requestAnimationFrame(draw)
+  }
+  let frame = requestAnimationFrame(draw)
+  dialog.onclose = () => {
+    cancelAnimationFrame(frame)
+    room!.update(0, true, hour, false)
+    map.interior(false)
+    use.focus({ preventScroll: true })
+  }
+}
+
+function visit(key: Place | null) {
+  if (key === 'salon') return enterSalon()
+  current = key
+  map.select(key)
+  card.hidden = !key
+  card.classList.toggle('opposite', key === 'shop')
+  controls.hidden = !!key
+  if (!key) {
+    promptFor(map.walk.near)
+    if (!use.hidden) use.focus({ preventScroll: true })
+    return
+  }
+  if (key === 'shop') {
+    describe(
+      open ? 'Pedicure spa' : 'Shop for rent',
+      open
+        ? 'A second élan on the river. This is a preview only.'
+        : 'What if you opened a pedicure spa here? Try the storefront for free. Your save stays as it is.',
+    )
+    action(open ? 'Undo preview' : 'Preview spa', () => {
+      open = !open
+      map.preview(open)
+      pins.shop.replaceChildren(createElement(open ? Sparkles : KeyRound), t(open ? 'Spa' : 'For rent'))
+      visit('shop')
+    })
+  } else if (key === 'cafe') {
+    describe('Lily at the café', '“My sister’s coming home tomorrow. Could you squeeze us both in before opening?”')
+    const answer = (reply: string) => {
+      describe('Lily', reply)
+      action('Try another reply', () => visit('cafe'))
+      find('#back').focus()
+    }
+    action('I’ll open early.', () => answer('“You’d do that for us? I’ll bring the coffee.”'))
+    action('How about noon?', () => answer('“Her train leaves at one. Let me check if she can stay a little longer.”'))
+  } else {
+    describe('Riverside park', 'Lily left a note on the bench. “Look across the water when the lanterns come on.”')
+    action(night ? 'See the morning' : 'Wait for dusk', toggleTime)
+  }
+  find('#back').focus({ preventScroll: true })
+}
+function toggleTime() {
+  night = !night
+  map.lighting(night)
+  time.replaceChildren(createElement(night ? Sun : Moon), t(night ? 'Morning' : 'Dusk'))
+  if (current === 'park') visit('park')
+}
+function changeStyle(next: Mode) {
+  if (current) visit(null)
+  mode = next
+  map.style(next)
+  for (const button of document.querySelectorAll('nav button'))
+    button.setAttribute('aria-pressed', String(button.id === next))
+  find('#pins').hidden = mode === 'walk'
+  hint.textContent = t(mode === 'walk' ? walkHint : 'Choose a place to fast travel')
+  promptFor(map.walk.near)
+}
+const canvas = find<HTMLCanvasElement>('#street')
+let map: ReturnType<typeof createMap>
+if (!canvas.getContext('webgl2', { antialias: true })) {
+  hint.textContent = t('This town preview needs WebGL 2.')
+  find('#pins').hidden = true
+  find('nav').hidden = true
+  time.hidden = true
+} else {
+  await document.fonts.load('600 28px Fraunces').catch(() => {})
+  setup()
+}
+
+function setup() {
+  map = createMap(canvas, pins, visit, travel, promptFor)
+  hint.textContent = t(walkHint)
+  time.append(createElement(Moon), t('Dusk'))
+  time.onclick = toggleTime
+  find('#back').onclick = () => visit(null)
+  for (const name of ['walk', 'model', 'paper'] as const) find('#' + name).onclick = () => changeStyle(name)
+  use.onclick = () => visit(map.walk.near)
+  window.addEventListener('blur', map.walk.stop)
+  document.addEventListener('keyup', (e) => map.walk.key(e.code, false))
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (dialog.open) {
+      if (e.code === 'KeyE' && !e.repeat) dialog.close()
+      return
+    }
+    if (e.code === 'Escape') {
+      if (current) visit(null)
+      else if (mode !== 'walk') changeStyle('walk')
+      else map.walk.stop()
+      return
+    }
+    if (current || e.repeat) return
+    if (e.code === 'KeyM') return changeStyle(mode === 'walk' ? 'model' : 'walk')
+    if (mode !== 'walk') return
+    if (e.code === 'KeyE' && map.walk.near) return visit(map.walk.near)
+    if (map.walk.key(e.code, true)) e.preventDefault()
+  })
+}

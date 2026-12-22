@@ -1,6 +1,6 @@
 # élan stores, town and story · December 21, 2026
 
-Agreed with the owner in the December 21 design discussion. Nothing here is built yet. This replaces the room grid in the [salon expansion plan](salon-expansion.md). Record progress and changes in the [project log](project-log.md).
+Agreed with the owner in the December 21 design discussion. The [town demo](../town.html) is a standalone study of walking and fast travel. The owner asked to try controlling a character outside after seeing the map. This experiment leaves the main game and its indoor camera unchanged. The stores and story below are still planned. This replaces the room grid in the [salon expansion plan](salon-expansion.md). Record progress and changes in the [project log](project-log.md).
 
 ## Why
 
@@ -49,13 +49,17 @@ After a few hours a player has unlocked every pet, plant and piece of furniture,
 ### The town
 
 - An illustrated street map. Click a place to go there: your stores, and story places such as a library, city hall, a fashion store, a rival manicure store, a restaurant or café, and a park.
-- Each story place opens as an illustrated scene with its people and conversations. There is no walkable 3D town.
+- Each story place opens as an illustrated scene with its people and conversations. The original design used the map alone. The walking demo also lets the owner explore the street before choosing the final direction.
 - Set aside for now: hunger, thirst and an inventory.
 
 ### Dropped for now
 
 - Daily missions and a mission system. They were meant to fill Manager mode shifts; the story takes that role.
 - VIP guests in standout outfits and mission-only wardrobe rewards went with them. The VIP suite may still return as a store, and story-only wardrobe rewards could return with the story. Wardrobe pieces can be drawn from reference pictures the owner supplies, made as original versions without brand logos.
+
+## Next step for the demo
+
+Connect **Walk outside** in the [main salon](../game.html) to the [town](../town.html). Keep the whole street in view while walking and return through élan’s door to the same salon. The [project log](project-log.md) records the missing button, proposed shift behaviour and checks. Renting another store and running several teams remain separate work.
 
 ## Build order
 

@@ -85,22 +85,27 @@ export function createMap(
   let last = 0,
     width = 0,
     height = 0,
-    // The camera's centre along the street, and the stretch the static sun shadow currently covers.
+    // The camera's centre along the street and the depth it follows, and the stretch the static sun shadow covers.
     focus = 0,
+    depth = 2.5,
     shadowX = 0,
+    shadowZ = 0,
     shadowHalf = 0
   function placeSun() {
-    sun.position.set((night ? 12 : -12) + shadowX, 19, 10)
-    sun.target.position.set(shadowX, 0, 0)
+    sun.position.set((night ? 12 : -12) + shadowX, 19, 10 + shadowZ)
+    sun.target.position.set(shadowX, 0, shadowZ)
   }
   function frame() {
-    const view = frameTown(camera, width, height, focus, !onFoot)
+    const view = frameTown(camera, width, height, focus, !onFoot, depth)
     focus = view.x
     // The sun's shadow map is drawn once, so redraw it only when the view moves to a new 4-unit step.
+    // Its box is centred on the street when the view shows the whole park (depth 5.05), and follows the view down.
     const x = Math.round(view.x / 4) * 4,
+      z = Math.round((view.z - 5.05) / 4) * 4,
       half = view.span / 2 + 8
-    if (x !== shadowX || half !== shadowHalf) {
+    if (x !== shadowX || z !== shadowZ || half !== shadowHalf) {
       shadowX = x
+      shadowZ = z
       shadowHalf = half
       Object.assign(sun.shadow.camera, { left: -half, right: half, top: Math.max(17, half), bottom: -Math.max(17, half) })
       sun.shadow.camera.updateProjectionMatrix()
@@ -142,6 +147,7 @@ export function createMap(
     frame()
   }
   focus = walk.position.x
+  depth = walk.position.z
   resize()
   window.addEventListener('resize', resize)
   reduced.addEventListener('change', () => {
@@ -159,10 +165,12 @@ export function createMap(
     if (active) walk.step(dt)
     if (onFoot) {
       // Ease the view after the owner; reduced motion and fast travel's long jumps cut straight there.
-      const target = walk.position.x,
-        gap = target - focus
-      if (Math.abs(gap) > 0.01) {
-        focus = reduced.matches || Math.abs(gap) > 12 ? target : focus + gap * Math.min(1, dt * 5)
+      const { x, z } = walk.position,
+        gap = Math.hypot(x - focus, z - depth)
+      if (gap > 0.01) {
+        const ease = reduced.matches || gap > 12 ? 1 : Math.min(1, dt * 5)
+        focus += (x - focus) * ease
+        depth += (z - depth) * ease
         frame()
       }
     }
@@ -261,7 +269,7 @@ export function createMap(
       onFoot = style === 'walk'
       illustrated = style === 'paper'
       // The map views show the whole street; walking returns to the owner.
-      if (onFoot) focus = walk.position.x
+      if (onFoot) ({ x: focus, z: depth } = walk.position)
       frame()
     },
     preview(open: boolean) {

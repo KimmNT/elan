@@ -390,7 +390,12 @@ export function makeStreet(scene: T.Scene) {
     box('#d6b68c', i, -0.41, 8.63, 0.98, 0.85, 0.43)
     if (i % 2 === 0) {
       if (i !== 4) flowers(i, 0.2, 8.99, 1.8)
-      if (Math.abs(i) > 9) tree(i + Math.sign(i) * (1.8 + random()), 12 + random() * 3, 3 + random() * 2, i % 6 === 0)
+      // Beyond the park, trees stand back past z 18.5, below the walking view of the pavement, and flowers
+      // fill the bank: closer, their crowns would cover the pavement.
+      if (Math.abs(i) > 9) {
+        tree(i + Math.sign(i) * (1.8 + random()), 18.5 + random() * 3, 3 + random() * 2, i % 6 === 0)
+        if (i % 4 === 0) flowers(i + 1, 0.2, 12.5 + random() * 2.5, 1.4)
+      }
     }
   }
   box('#e9c89a', 0, 0, 10.57, 96, 0.03, 1.87)
@@ -437,8 +442,8 @@ export function makeStreet(scene: T.Scene) {
   // Lawns beyond the park, below the far ends of the street, which tall screens show on their own.
   for (let x = -40; x <= 40; x += 3.4) {
     if (Math.abs(x) < 12) continue
-    tree(x + random() * 1.6, 18 + random() * 9, 2.6 + random() * 1.8, random() < 0.3)
-    if (random() < 0.5) flowers(x + 1.7, 0.21, 22 + random() * 8, 1.2)
+    tree(x + random() * 1.6, 22 + random() * 7, 2.6 + random() * 1.8, random() < 0.3)
+    if (random() < 0.5) flowers(x + 1.7, 0.21, 24 + random() * 6, 1.2)
   }
   for (let i = 0; i < 100; i++) {
     const x = random() * 24 - 12,

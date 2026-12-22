@@ -15,6 +15,14 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Town walking view closer
+
+- [x] **Owner feedback.** "The map is zoomed out too much... like 4 stores, and when character move left and right, show more stores." At 1442 × 732 the walking view was 41 units wide, about seven buildings.
+- [x] **Changed.** [camera.ts](../src/town/camera.ts) makes the walking view 26 units wide on wide screens (12.2 units tall on very wide ones), about four buildings. A view that short cannot hold the roofs and the park at once, so the camera now also follows the owner's depth: on the pavement it keeps the roofs and City Hall's spire in view; past the bridge it follows into the park with more room below the owner. [map.ts](../src/town/map.ts) eases the depth with the position and moves the sun's shadow box with it. The 3D and Illustrated maps still show the whole street; tall screens keep their old view.
+- [x] **Trees.** The canal-bank trees beyond the park stood at z 12–15 and covered the front of the pavement once zoomed in. [street.ts](../src/town/street.ts) moves them past z 18.5 and puts flowerbeds where they stood.
+- [x] **Checked.** [town-camera.test.mjs](../tests/town-camera.test.mjs) now checks 4–5 fronts in view at four desktop sizes, every front reachable by walking, and the owner, ground ahead, roofs and spire from every walkable point; the old 41-unit view fails it. `npm test` 89 of 89, typecheck, build. Live at 1442 × 732: the centre, the park, the Décor end and the City Hall end; 390 × 844 unchanged.
+- [ ] **Watch.** The tip of City Hall's spire sits behind the Walk / 3D map / Illustrated buttons at the east end.
+
 ## 2026-12-22 · Phase 3a · The whole town painted
 
 - [x] **Built** with the owner's choices: one long street the camera follows (option A), three shops for rent spread apart, more neighbours, and every planned building drawn now. Layout and the rent idea are in [the town plan](stores-town-story.md#the-street-built-december-22).

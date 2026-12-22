@@ -115,4 +115,5 @@ Layout west → east, 6 units apart: Décor −31 · Library −24 · For rent �
 - [x] Tests: paths and camera tests updated for the long street
 - [x] Typecheck, build, `npm test` 88/88, live check (1442 desktop, 390 phone, dusk, Vietnamese)
 - [x] Landing entry (gate passed at 390 and 1280), project log, commit and push
+- [x] Owner feedback: walking view closer, about 4 shops wide; camera follows the owner's depth into the park; bank trees moved back
 - [ ] Phase 3b next: shopping inside the Nail supply (−15%), Fashion and Décor stores; salon runs on in Manager mode while out

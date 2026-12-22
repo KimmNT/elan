@@ -15,6 +15,14 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Phase 2 review fixes (Codex `t5q`)
+
+- [x] **Stuck consultation.** Reproduce on the old build: with a technician, greeter and cashier but Manager mode off, consult a guest who needs missing supplies, choose Buy supplies, turn on Manager mode in Salon Update and press Back. Turning it on hands the guest at the owner's desk to a technician (a probe showed Lily get `staff: true` and an order at once), but Back reopened the consultation from the old guest object and started the owner's manicure for a staff guest, with no way out but a reload. Back in [panels.ts](../src/ui/panels.ts) now looks the guest up again and returns to the floor unless she is still the owner's.
+- [x] **Rule saved without a value.** `setRestockRule('star', { under: undefined })` passed the checks and stored a rule the loader then rejected, losing the salon; an unknown id threw instead of returning false. [salon.ts](../src/game/salon.ts) now checks ownership first, copies only given fields and checks the whole rule. The lock test in [restock.test.mjs](../tests/restock.test.mjs) covers both and a reload.
+- [x] **Follow-ups.** Focus moves to the new Restock tab after "Turn on for good"; each Reorder checkbox names its item; the Restock note, landing entry and [progression](progression.md) say that turning Auto-restock on or changing a rule can order at once; the confirmation now says the story *will* start from here (it isn't playable yet); the landing entry says the report shows the order count and cost.
+- [x] **Checked.** Typecheck, `npm test` 86 of 86, live at 1280 (focus, labels, note).
+- [ ] **Not checked live:** the Buy supplies → Manager mode → Back path through the real UI (state confirmed by probe, fix by reading).
+
 ## 2026-12-22 · Phase 2 · Manager mode lock and Restock tab
 
 - [x] **Built.** The owner approved the design, including four defaults: every bought polish and art starts with its rule on (under 2 sets, 1 bottle or pack); the check runs after each set takes its units and before staff pick a set; and the closing report has one line.

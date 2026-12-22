@@ -100,3 +100,5 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] `npm test` 86 of 86, typecheck, build, live check at 1280 (English) and 960 (Vietnamese)
 - [x] Landing entry and team text, glossary, project log; landing at 390 and 1280, page gate
 - [x] Commit and push
+- [x] Codex review (`t5q`): stuck consultation after Buy supplies → Manager mode → Back; rule with a missing value broke the save; focus after confirm; checkbox names; "orders right away" and story wording; tests 86 of 86
+- [ ] Drive Buy supplies → Manager mode → Back live (probe confirmed the state only)

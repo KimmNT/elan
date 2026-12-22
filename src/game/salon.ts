@@ -201,11 +201,18 @@ export class Salon implements SalonGame {
 
   setRestockRule(id: string, change: Partial<RestockRule>) {
     const s = this.state
-    if (!s.team.manager || !usedUp(id) || !s.supplies.includes(id) || !change
-      || (change.on !== undefined && typeof change.on !== 'boolean')
-      || (change.under !== undefined && !restockSets.includes(change.under))
-      || (change.amount !== undefined && change.amount !== 'single' && change.amount !== 'case')) return false
-    s.restock.rules[id] = { ...ruleFor(id, s.restock), ...change }
+    // Ownership first: usedUp() throws for an unknown id.
+    if (!s.team.manager || !s.supplies.includes(id) || !usedUp(id) || !change || typeof change !== 'object') return false
+    // Copy only the fields given, then check the whole rule, so a missing value can't reach the save.
+    const old = ruleFor(id, s.restock)
+    const rule: RestockRule = {
+      on: change.on ?? old.on,
+      under: change.under ?? old.under,
+      amount: change.amount ?? old.amount,
+    }
+    if (typeof rule.on !== 'boolean' || !restockSets.includes(rule.under)
+      || (rule.amount !== 'single' && rule.amount !== 'case')) return false
+    s.restock.rules[id] = rule
     this.reorder()
     this.save()
     return true

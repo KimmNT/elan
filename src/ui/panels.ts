@@ -98,7 +98,12 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       actions.push(['Assign technician',()=>{if(game.delegateAdvice(g.id,index))back()}])
     }
     if(ready)actions.push([saved(o.design)?'Reuse saved set':'Start painting',start,'primary'])
-    else actions.push(['Buy supplies',()=>shopPanel(game,'Recipes',()=>consult(g,index),practice),'primary'])
+    else actions.push(['Buy supplies',()=>shopPanel(game,'Recipes',()=>{
+      // Turning on Manager mode in the shop can hand this guest to a technician, so only resume a consultation still the owner's.
+      const now=game.state.guests.find(guest=>guest.id===g.id)
+      if(now&&!now.staff&&now.location==='station')consult(now,index)
+      else back()
+    },practice),'primary'])
     const extras=t('{base} base',{base:o.base})+(o.art?' + '+t('{n} art',{n:o.art}):'')+
       (o.seasonal?' + '+t(trendy(o.design)?'{n} trending':'{n} seasonal',{n:o.seasonal}):'')+
       (o.bonus?' · +'+t('{n} room bonus',{n:o.bonus}):'')+' · '+t('Up to {n} tip',{n:o.tip})

@@ -16,7 +16,7 @@ export function restockView(s:State, left:(id:string)=>string) {
     '<label class="restock-limit">'+t('Daily limit')+' <select data-restock-limit>'+
       restockLimits.map(n=>option(n,coins(n),n===r.limit)).join('')+'</select></label>'+
     '<button data-restock-switch aria-pressed="'+r.on+'">'+t(r.on?'On · Turn off':'Off · Turn on')+'</button></section>'+
-    '<p class="rack-note">'+t('Staff reorder what runs low before the next set starts. Delivery adds 20%. Past the daily limit, or without the coins, staff make do with what is in stock.')+'</p>'
+    '<p class="rack-note">'+t('Staff reorder what runs low before the next set starts. Turning Auto-restock on or changing a rule orders anything already under its rule right away. Delivery adds 20%. Past the daily limit, or without the coins, staff make do with what is in stock.')+'</p>'
   if (!items.length) return head+'<p class="rack-note">'+t('Buy a polish or nail art first. Starter items and tools never run out, so they need no rule.')+'</p>'
   return head+'<div class="stock restock-rules">'+items.map(id=>{
     const item=stock(id), name=t(item.name), rule=ruleFor(id,r)
@@ -24,7 +24,7 @@ export function restockView(s:State, left:(id:string)=>string) {
     const unit=t(item.kind==='Polish'?'1 bottle':'1 pack')
     return '<article'+(rule.on?'':' class="off"')+'>'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b>'+left(id)+
       '<span class="restock-rule">'+
-        '<label><input type="checkbox" data-rule-on="'+id+'"'+(rule.on?' checked':'')+'> '+t('Reorder')+'</label>'+
+        '<label><input type="checkbox" data-rule-on="'+id+'"'+(rule.on?' checked':'')+' aria-label="'+t('Reorder {name}',{name})+'"> '+t('Reorder')+'</label>'+
         '<select data-rule-under="'+id+'" aria-label="'+t('When to reorder {name}',{name})+'">'+
           restockSets.map(n=>option(n,t(n===1?'Under {n} set':'Under {n} sets',{n}),n===rule.under)).join('')+'</select>'+
         '<select data-rule-amount="'+id+'" aria-label="'+t('How much {name} to order',{name})+'">'+

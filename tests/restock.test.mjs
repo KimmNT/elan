@@ -66,6 +66,11 @@ test('Manager mode stays on for good, and Restock opens only after it', () => {
   }
   assert.ok(game.setRestockRule('star', { under: 3, amount: 'case' }))
   assert.deepEqual(game.state.restock.rules.star, { on: true, under: 3, amount: 'case' })
+  // A missing value keeps the old one, so the rule always reaches the save whole and the salon still loads.
+  assert.ok(game.setRestockRule('star', { under: undefined, on: false }))
+  assert.deepEqual(game.state.restock.rules.star, { on: false, under: 3, amount: 'case' })
+  assert.equal(game.setRestockRule('bogus', { on: true }), false) // unknown id: refused, not thrown
+  assert.equal(new Salon(store({ version: 11, state: structuredClone(game.state) }), december).state.restock.rules.star.under, 3)
 })
 
 test('turning Auto-restock on reorders what is under its rule, charges delivery and counts it in purchases', () => {

@@ -78,9 +78,11 @@ function text(el:HTMLElement,value:string) {
 
 function open() {
   const world=createWorld(get('world') as HTMLCanvasElement,act)
-  // Coming back in from the street after hours: the owner has already seen tonight's report.
-  const fromTown = new URLSearchParams(location.search).get('from')==='town'
-  if (fromTown) history.replaceState(null,'',location.pathname)
+  // Coming back in from the street after hours: the owner has already seen tonight's report, unless the staff closed
+  // the salon while the owner was out (Manager mode), when the town adds `report` and the report opens now.
+  const params = new URLSearchParams(location.search)
+  const fromTown = params.get('from')==='town' && !params.has('report')
+  if (params.has('from')) history.replaceState(null,'',location.pathname)
   let reported = fromTown && game.state.phase==='closed', changing = false, sweeping = false
   const ready = () => game.state.phase==='closed' && reported && !sweeping && !changing && !world.departing()
   const busy = () => changing || sweeping || (game.state.phase==='closed' && !reported)
@@ -134,7 +136,7 @@ function open() {
     const move=t(rightClick?'Right-click the floor':'Use WASD')
     if(id==='outside'){
       if(!world.target(id)?.near)return notify(t('{move} to walk to the door.',{move}))
-      // The shift only runs on this page, so it waits exactly where it is until the owner comes back in.
+      // Before Manager mode the shift waits exactly where it is; in Manager mode the town page keeps it running.
       game.save()
       return location.assign('./town.html?from=salon')
     }

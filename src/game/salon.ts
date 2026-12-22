@@ -1,6 +1,6 @@
 import { balance, people, polish, recommendations, season, services, shop, trending } from '../content/salon.ts'
 import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies, uses, usedUp, fill, perSet, caseSize, casePrice,
-  deliveryPrice, freshRestock, restockLimits, restockSets, ruleFor, type Recipe } from '../content/recipes.ts'
+  deliveryPrice, freshRestock, restockLimits, restockSets, ruleFor, storePrice, type Recipe } from '../content/recipes.ts'
 import type { Design } from './api.ts'
 import { handle } from '../content/handles.ts'
 import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
@@ -287,14 +287,15 @@ export class Salon implements SalonGame {
     return true
   }
 
-  buySupply(id: string, wholeCase = false) {
+  buySupply(id: string, wholeCase = false, atStore = false) {
     const s = this.state
     const supply = supplies.find(item => item.id === id)
     if (!supply || supply.price <= 0) return false
     // Tools are bought once. Polish and art can be restocked at any time, one bottle or pack or a whole case.
     const runsOut = usedUp(id)
     if (!runsOut && (wholeCase || s.supplies.includes(id))) return false
-    const price = wholeCase ? casePrice(id) : supply.price
+    const listed = wholeCase ? casePrice(id) : supply.price
+    const price = atStore ? storePrice(listed) : listed
     if (price > s.cash) return false
     s.cash -= price
     s.spent += price
@@ -492,12 +493,14 @@ export class Salon implements SalonGame {
     return true
   }
 
-  buyHandle(id: string) {
+  buyHandle(id: string, atStore = false) {
     const s = this.state
     const item = handle(id)
-    if (!item || !item.price || s.handles.includes(id) || s.level < item.level || s.cash < item.price) return false
-    s.cash -= item.price
-    s.spent += item.price
+    if (!item || !item.price) return false
+    const price = atStore ? storePrice(item.price) : item.price
+    if (s.handles.includes(id) || s.level < item.level || s.cash < price) return false
+    s.cash -= price
+    s.spent += price
     s.handles.push(id)
     s.handle = id
     this.save()

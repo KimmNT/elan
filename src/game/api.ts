@@ -154,10 +154,11 @@ export interface SalonGame {
   hire(role: Role): boolean
   promote(index: number): boolean
   setManager(on: boolean): boolean
-  buySupply(id: string, wholeCase?: boolean): boolean // a bottle or pack, or a case of five for the price of four
+  // A bottle or pack, or a case of five for the price of four. At the Nail supply store in town: 15% off, rounded.
+  buySupply(id: string, wholeCase?: boolean, atStore?: boolean): boolean
   setRestock(change: { on?: boolean; limit?: number }): boolean // Manager mode only
   setRestockRule(id: string, change: Partial<RestockRule>): boolean // a bought polish or art only
-  buyHandle(id: string): boolean
+  buyHandle(id: string, atStore?: boolean): boolean
   useHandle(id: string): boolean // owned or free handles only
   equip(item: 'decor' | 'lamp', active: boolean): boolean
   applyFinish(kind: 'wall' | 'floor', id: string, hex?: string): boolean

@@ -1,5 +1,5 @@
 import { asDesign, formula, hasRecipe, recipes, stock, stocked, supplies, stepsFor, type Move,
-  caseSize, casePrice, fill, perSet, runningLow, unitsLeft, usedUp } from '../content/recipes.ts'
+  caseSize, casePrice, fill, perSet, runningLow, storePrice, unitsLeft, usedUp } from '../content/recipes.ts'
 import { decorView, bindDecor, type DecorType } from './decor.ts'
 import { handles } from '../content/handles.ts'
 import { brushPicture } from './brushes.ts'
@@ -19,8 +19,15 @@ import { t, tn } from '../i18n/index.ts'
 type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Restock'|'Recipes'
 type ReturnFn=()=>void
 type PracticeFn=(design:Design,back:ReturnFn)=>void
+/** A store on the town street: it sells part of the computer's catalog and delivers to the salon. */
+export type Store='supply'|'fashion'|'decor'
 const dialog=document.querySelector('dialog')!
 const tabs:Tab[]=['Polish colors','Nail art','Equipment','Brushes','Fashion','Salon Update','Décor','Storage','Restock','Recipes','Bills']
+const stores:Record<Store,{title:string,tabs:Tab[]}>={
+  supply:{title:'Nail supply',tabs:['Polish colors','Nail art','Equipment','Brushes']},
+  fashion:{title:'Fashion',tabs:['Fashion']},
+  decor:{title:'Décor',tabs:['Décor']},
+}
 const sample=recommendations(['Cats'],'Christmas')[2]
 const styles=[sample,...recipes.map(r=>asDesign(r))]
 const samples:Record<string,Move>={
@@ -46,10 +53,13 @@ export function drawSamples(){
   }
 }
 
-export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:PracticeFn,focus?:DecorType) {
+export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:PracticeFn,focus?:DecorType,store?:Store) {
   let type=focus
   const s=game.state
-  let tab=initial, category='All', scroll=0, helpOpen=false
+  let tab=store?stores[store].tabs[0]:initial, category='All', scroll=0, helpOpen=false
+  // Only the Nail supply store is cheaper than the computer: 15% off every bottle, pack, case, tool and handle.
+  const atStore=store==='supply'
+  const cost=(n:number)=>atStore?storePrice(n):n
   const shelf=()=>dialog.querySelector<HTMLElement>('.shelf')!
   function on(selector:string,fn:(button:HTMLButtonElement)=>void){
     dialog.querySelectorAll<HTMLButtonElement>(selector).forEach(b=>b.onclick=()=>fn(b))
@@ -72,11 +82,11 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     return '<p class="rack-note">'+t('Decorate the handle of the brush you paint with. Switch between owned handles here or at the manicure table.')+'</p>'+
       '<div class="stock brushes">'+handles.map(h=>{
         const owned=!h.price||s.handles.includes(h.id)
-        const name=t(h.name)
-        const reason=h.level>s.level?t('Unlocks at level {n}',{n:h.level}):h.price>s.cash?t('Need {n} more coins',{n:h.price-s.cash}):''
+        const name=t(h.name), price=cost(h.price)
+        const reason=h.level>s.level?t('Unlocks at level {n}',{n:h.level}):price>s.cash?t('Need {n} more coins',{n:price-s.cash}):''
         const control=s.handle===h.id?'<span class="equipped">'+t('In use')+'</span>':
           owned?'<button data-handle-use="'+h.id+'">'+t('Use')+'</button>':
-          '<button data-handle-buy="'+h.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:h.price})+'" '+(reason?'disabled':'')+'>'+coins(h.price)+'</button>'+
+          '<button data-handle-buy="'+h.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:price})+'" '+(reason?'disabled':'')+'>'+coins(price)+'</button>'+
           (reason?'<small>'+reason+'</small>':'')
         return '<article><canvas data-brush="'+h.id+'" width="48" height="159" aria-label="'+t('{name} handle',{name})+'"></canvas>'+
           '<div><small>'+t('Brush handle')+'</small><b>'+name+'</b><small>'+t(h.description)+'</small></div>'+control+'</article>'
@@ -93,10 +103,10 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     return '<small class="units'+(status?' low':'')+'">'+t(sets===1?'{n} left ({sets} set)':'{n} left ({sets} sets)',{n,sets})+(status?' · '+status:'')+'</small>'
   }
   function restock(id:string){
-    const item=stock(id), name=t(item.name), whole=casePrice(id)
+    const item=stock(id), name=t(item.name), one=cost(item.price), whole=cost(casePrice(id))
     const unit=t(item.kind==='Polish'?'bottle of {n}':'pack of {n}',{n:fill(id)})
-    return '<span class="restock"><button data-supply="'+id+'" aria-label="'+t('Buy a {unit} of {name} for {n} coins',{unit,name,n:item.price})+'" '+(s.cash<item.price?'disabled':'')+'>'+
-      t('1 {unit}',{unit})+' · '+coins(item.price)+'</button>'+
+    return '<span class="restock"><button data-supply="'+id+'" aria-label="'+t('Buy a {unit} of {name} for {n} coins',{unit,name,n:one})+'" '+(s.cash<one?'disabled':'')+'>'+
+      t('1 {unit}',{unit})+' · '+coins(one)+'</button>'+
       '<button data-supply-case="'+id+'" aria-label="'+t('Buy a case of {count} of {name} for {n} coins',{count:caseSize,name,n:whole})+'" '+(s.cash<whole?'disabled':'')+'>'+
       t('Case of {count}',{count:caseSize})+' · '+coins(whole)+'</button></span>'
   }
@@ -120,14 +130,15 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     const known=(id:string)=>stock(id).price===0||s.supplies.includes(id)
     const list=supplies.filter(item=>tab==='Storage'?known(item.id) && (category==='All'||category===item.kind)
       :item.kind===(tab==='Polish colors'?'Polish':tab==='Nail art'?'Art':'Tools'))
-    return '<div class="rack-head">'+unitHelp()+'<p class="rack-note">'+t('Polish comes in bottles of 50 and art in packs of 25. A specialty set uses 5 of each, one per nail. Starter shades and materials never run out. Tools are bought once.')+'</p></div>'+
+    return '<div class="rack-head">'+unitHelp()+'<p class="rack-note">'+(atStore?t('15% less than the salon computer, cases included. Everything you buy is delivered to élan.')+' ':'')+
+      t('Polish comes in bottles of 50 and art in packs of 25. A specialty set uses 5 of each, one per nail. Starter shades and materials never run out. Tools are bought once.')+'</p></div>'+
       '<div class="stock">'+list.map(item=>{
         const name=t(item.name)
         const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':item.kind==='Tools'?toolPicture(samples[item.id]).outerHTML:'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="'+t('Example effect')+'"></canvas>'
         const control=!item.price?'<span class="equipped">'+t('Starter')+'</span>':
           usedUp(item.id)?restock(item.id):
           s.supplies.includes(item.id)?'<span class="equipped">'+t('Owned')+'</span>':
-          '<button data-supply="'+item.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:item.price})+'" '+(s.cash<item.price?'disabled':'')+'>'+coins(item.price)+'</button>'
+          '<button data-supply="'+item.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:cost(item.price)})+'" '+(s.cash<cost(item.price)?'disabled':'')+'>'+coins(cost(item.price))+'</button>'
         return '<article>'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b>'+(usedUp(item.id)&&known(item.id)?left(item.id):'')+'</div>'+control+'</article>'
       }).join('')+'</div>'
   }
@@ -146,9 +157,13 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
   function render(){
     const filters=tab==='Storage'?['All','Polish','Art','Tools']:tab==='Recipes'?['All','Ready',...new Set(recipes.map(r=>r.group))]:[]
     dialog.className=tab==='Fashion'?'catalog fashion':'catalog'
-    dialog.innerHTML='<div class="shop-top"><div><span class="label">'+t('élan · Level {n}',{n:s.level})+'</span><h1 id="title">'+t('Salon computer')+'</h1></div><div id="wallet">'+coins(s.cash)+'<small>'+t('{n} due',{n:bills(s).total})+'</small></div><button id="shopBack">'+iconLabel('Back')+'</button></div>'+
+    // A store with one department shows no tab row; the store's name says what it sells.
+    const shown=store?stores[store].tabs:tabs.filter(name=>name!=='Restock'||s.team.manager)
+    dialog.innerHTML='<div class="shop-top"><div><span class="label">'+(store?t('Riverside · Delivered to élan'):t('élan · Level {n}',{n:s.level}))+'</span>'+
+      '<h1 id="title">'+t(store?stores[store].title:'Salon computer')+'</h1></div><div id="wallet">'+coins(s.cash)+'<small>'+t('{n} due',{n:bills(s).total})+'</small></div>'+
+      '<button id="shopBack">'+iconLabel(store?'Back to the street':'Back')+'</button></div>'+
       // Restock holds Manager mode's rules, so it appears only once Manager mode is on.
-      '<div class="shop-tabs">'+tabs.filter(name=>name!=='Restock'||s.team.manager).map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
+      '<div class="shop-tabs"'+(shown.length>1?'':' hidden')+'>'+shown.map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
       // Option values stay English: they are compared with the supply kinds and recipe groups.
       (filters.length?'<select id="filter" aria-label="'+t('Filter {tab}',{tab:t(tab)})+'">'+filters.map(v=>'<option value="'+v+'" '+(category===v?'selected':'')+'>'+t(v)+'</option>').join('')+'</select>':'')+'</div>'+
       '<div class="shelf" tabindex="0">'+content()+'</div>'+
@@ -182,14 +197,14 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     const filter=dialog.querySelector<HTMLSelectElement>('#filter')
     if(filter)filter.onchange=()=>{category=filter.value;scroll=0;render()}
     on('[data-buy]',b=>{game.buy(shop.find(i=>i.id===b.dataset.buy)!.id);redraw()})
-    on('[data-supply]',b=>{game.buySupply(b.dataset.supply!);redraw()})
-    on('[data-supply-case]',b=>{game.buySupply(b.dataset.supplyCase!,true);redraw()})
+    on('[data-supply]',b=>{game.buySupply(b.dataset.supply!,false,atStore);redraw()})
+    on('[data-supply-case]',b=>{game.buySupply(b.dataset.supplyCase!,true,atStore);redraw()})
     on('[data-unit-help]',b=>{
       helpOpen=!helpOpen
       b.setAttribute('aria-expanded',String(helpOpen))
       dialog.querySelector<HTMLElement>('#unit-help')!.hidden=!helpOpen
     })
-    on('[data-handle-buy]',b=>{game.buyHandle(b.dataset.handleBuy!);redraw()})
+    on('[data-handle-buy]',b=>{game.buyHandle(b.dataset.handleBuy!,atStore);redraw()})
     on('[data-handle-use]',b=>{game.useHandle(b.dataset.handleUse!);redraw()})
     for(const c of scroller.querySelectorAll<HTMLCanvasElement>('[data-brush]')){
       const picture=brushPicture(c.dataset.brush!,'#e96f91',48)

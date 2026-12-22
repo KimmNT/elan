@@ -142,7 +142,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ## Next step for the demo
 
-Open the stores (Phase 3b): shop inside the Nail supply, Fashion and Décor stores, with deliveries straight to the salon. In Manager mode the salon keeps running while the owner is out, and if 17:00 passes, the closing report waits for the owner's return. **Walk outside** already links the [main salon](../game.html) and the [town](../town.html). Renting another store and running several teams remain separate work.
+The stores are open (Phase 3b, built December 22): the Nail supply, Fashion and Décor stores sell the computer's catalog with deliveries straight to the salon, the Nail supply at 15% off. In Manager mode the salon keeps running while the owner is out, and if 17:00 passes, the closing report waits for the owner's return. Next is Phase 4: hunger, thirst and the bag. Renting another store and running several teams remain separate work.
 
 ## Build order
 

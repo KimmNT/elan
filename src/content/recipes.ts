@@ -46,6 +46,9 @@ export const restockFee = 1.2, restockLimits = [50, 100, 150, 250, 400], restock
 export const defaultRule: RestockRule = { on: true, under: 2, amount: 'single' }
 export const freshRestock = (): Restock => ({ on: false, limit: 150, rules: {}, spent: 0, orders: 0 })
 export const ruleFor = (id:string, restock:Restock) => restock.rules[id] ?? defaultRule
+/** The Nail supply store in town sells the computer's supplies and handles 15% cheaper, rounded: 28 → 24, a case 112 → 95. */
+export const storeDiscount = 0.15
+export const storePrice = (price:number) => Math.round(price * (1 - storeDiscount))
 /** Delivered price, rounded to whole coins: Magnetic jade 28 → 34, a case of it 112 → 134. */
 export const deliveryPrice = (id:string, amount:RestockRule['amount']) =>
   Math.round((amount==='case' ? casePrice(id) : stock(id).price) * restockFee)

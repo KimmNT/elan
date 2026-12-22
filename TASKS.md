@@ -116,4 +116,18 @@ Layout west → east, 6 units apart: Décor −31 · Library −24 · For rent �
 - [x] Typecheck, build, `npm test` 88/88, live check (1442 desktop, 390 phone, dusk, Vietnamese)
 - [x] Landing entry (gate passed at 390 and 1280), project log, commit and push
 - [x] Owner feedback: walking view closer, about 4 shops wide; camera follows the owner's depth into the park; bank trees moved back
-- [ ] Phase 3b next: shopping inside the Nail supply (−15%), Fashion and Décor stores; salon runs on in Manager mode while out
+- [x] Phase 3b next: see below
+
+## Phase 3b · Shop in town (2026-12-22)
+My calls: each store reuses the computer's catalog. Nail supply sells polish, art, tools and brush handles at 15% off (cases too); Fashion sells the wardrobe and Décor sells walls, floors, lamp, display, trees and pets at computer prices. Desks, staff and bills stay on the computer. The town demo without a save keeps "opening soon".
+- [x] Store price: 15% off, rounded, for single bottles, cases, tools and handles (`buySupply`/`buyHandle` with an at-store flag)
+- [x] Catalog styles: instead of splitting studio.css, the store opens as its own page (`store.html`) in a frame over the town, so the town's global styles never touch the catalog
+- [x] Catalog panel takes a store: title, label, tabs (one-department stores hide the tab row) and store prices
+- [x] Town: the salon's save loads when walking out; E at the three stores opens their catalog; purchases go straight to the salon
+- [x] Manager mode: the shift keeps running in town (header shows the time, a pill on narrow screens); before it, the shift stays paused
+- [x] 17:00 while out: staff close, and the closing report opens on return (`?from=town&report`)
+- [x] Vietnamese text, tests (town-store.test.mjs), typecheck, build, `npm test` 94/94
+- [x] Live check: buy in each store, Manager mode clock, closing while out and report on return, 390 phone (header reflowed), Vietnamese
+- [x] Landing entry (gate passed, 390 and 1442), project log, plan doc
+- [x] Commit and push
+- [ ] Phase 4 next: hunger, thirst and the bag

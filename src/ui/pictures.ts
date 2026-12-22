@@ -34,7 +34,7 @@ const symbols:Record<string,typeof Brush>={
   'Nail art':Flower, Equipment:Scissors, Brushes:Paintbrush, Decline:X, 'Buy supplies':ShoppingBag, Trending:TrendingUp,
   'Décor':Armchair, Back:ArrowLeft, 'Save to lookbook':Heart,
   'Offer a specialty':Sparkles, 'Start painting':Paintbrush, 'Reuse saved set':Paintbrush,
-  'Collect payment':Coins, Water:Droplets, Pet:Heart, 'Back to salon':ArrowLeft,
+  'Collect payment':Coins, Water:Droplets, Pet:Heart, 'Back to salon':ArrowLeft, 'Back to the street':ArrowLeft,
   day:Sun, stars:Star, cash:Coins, menu:Menu, task:MousePointerClick, care:Sparkles,
   door:Hand, desk:Paintbrush, computer:Monitor, till:Receipt, pet:PawPrint, pot:Sprout, sweep:Brush,
   sunset:MoonStar, 'Open day':Sun, outside:DoorOpen,

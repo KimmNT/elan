@@ -15,6 +15,17 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Phase 3b · Shop in town
+
+- [x] **Built.** After **Walk outside**, pressing E at the Nail supply, Fashion or Décor store opens that store. The town page loads the salon's save as a `Salon` ([main.ts](../src/town/main.ts)) and opens [store.html](../store.html) in a frame over the street. The frame reuses the computer's catalog ([shop.ts](../src/ui/shop.ts) `shopPanel(…, store)`) on the town's own `Salon`, so purchases save straight to the salon and there is one save writer. The frame keeps the catalog's styles away from the town's.
+  - Nail supply: Polish colors, Nail art, Equipment and Brushes at 15% off, rounded per price (`storePrice` in [recipes.ts](../src/content/recipes.ts); `buySupply(id, case, atStore)` and `buyHandle(id, atStore)` in [salon.ts](../src/game/salon.ts)). Fashion and Décor show their one department at computer prices. Desks, staff, Restock, Recipes and Bills stay on the computer.
+  - [visit.ts](../src/town/visit.ts) `outing()`: before Manager mode the shift waits. In Manager mode the town ticks the shift every frame (stores included), and the header shows "Staff are running élan · 14:20". On screens up to 900 px wide that line becomes a pill under the header.
+  - If the staff close while the owner is out, élan's door returns to `game.html?from=town&report` and [src/main.ts](../src/main.ts) shows the closing report. Without `report`, a report already seen before walking out stays closed, as before.
+  - The demo town (no `?from=salon`) keeps its cards for the three stores, now saying to walk out of the salon to shop.
+- [x] **Checked.** Typecheck, build and `npm test` 94 of 94, with [town-store.test.mjs](../tests/town-store.test.mjs) for store prices, a saved purchase, a paused shift, the Manager-mode shift closing in town and the report on return. Live at 1442 and 390: Nail supply case 95 coins saved, Fashion mirror, Décor lamp at 45, Back and Escape return focus to the street, a Manager-mode save four seconds before closing closed in town, and the closing report opened back in élan. Vietnamese at 390.
+- [ ] **Watch.** The clock in town only runs while the tab has frames: like the salon page, a hidden tab pauses the shift.
+- [ ] **Note.** On the first live run a store frame closed with no code path found. Logging showed a real click on its Back button and a new open, which fits someone using the shared test window. `openStore` now refuses a second frame. If a store closes by itself again, log `close` events in the frame.
+
 ## 2026-12-22 · Story notebook
 
 - [x] Opened the [story notebook](story.md) for the creator’s ideas. The [story plan](stores-town-story.md#the-story), existing town dialogue and optional lantern pitch are recorded separately.
@@ -41,7 +52,7 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 - [x] **Fixed while building.** City Hall's tower was cut off at the top of the screen at the west end (the view turns slightly west, so the west end sits higher). City Hall moved to the east end and its tower was lowered. The walking view is now 20.8 units tall (was 19.6) so roofs at the edges keep room.
 - [x] **Checked.** Typecheck, build and `npm test` 88 of 88, with a reachability test for every building and camera tests along the whole street. Live: walking east and west, the 3D map with all pins and no overlap, the Décor and City Hall cards, dusk, Vietnamese, and 390 × 844 with a drag to each end.
 - [ ] **Note.** A scripted walk in a background tab dropped to about one frame a second. The last commit does the same in the same script, so it is the test setup, not the new street. In front, the town idles at 60 fps. Check a real walk on a slower laptop.
-- [ ] **Next (Phase 3b).** Shopping in the Nail supply (15% off the computer), Fashion and Décor stores, and the salon running on in Manager mode while the owner is out.
+- [x] **Next (Phase 3b).** Shopping in the Nail supply (15% off the computer), Fashion and Décor stores, and the salon running on in Manager mode while the owner is out. Done, see the Phase 3b entry.
 
 ## 2026-12-22 · Phase 2 review fixes (Codex `t5q`)
 

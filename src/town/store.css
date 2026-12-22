@@ -1,0 +1,28 @@
+/* Opens in a frame over the town, so the street stays visible around the catalog. */
+:root,
+body {
+  background: transparent;
+}
+/* Phones walk the town too, unlike the salon: the store's name gets its own line above the balance and Back.
+   `body` outranks the catalog's own rules whatever order the stylesheets load in. */
+@media (max-width: 600px) {
+  body .shop-top {
+    flex-wrap: wrap;
+    gap: 0.45em 0.8em;
+    padding: 1em 1.1em;
+  }
+  body .shop-top > div:first-child {
+    flex: 1 1 100%;
+  }
+  body .shop-top h1 {
+    font-size: 1.7em;
+  }
+  body #wallet {
+    margin-left: 0;
+    text-align: left;
+  }
+  body #shopBack {
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}

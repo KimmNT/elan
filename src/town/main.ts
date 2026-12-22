@@ -8,16 +8,60 @@ import { t, translatePage } from '../i18n/index.ts'
 import { places, type Place } from './street.ts'
 import { createMap } from './map.ts'
 import { browserStore, savedLook } from '../storage/progress.ts'
+import { Salon } from '../game/salon.ts'
+import type { Store } from '../ui/shop.ts'
+import { outing, type StoreVisit } from './visit.ts'
 import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 translatePage()
-// Walking out of the game: the saved owner walks the street and élan's door leads back to the paused shift.
+// Walking out of the game: the saved owner walks the street, shops in the stores and élan's door leads back in.
 const owner = new URLSearchParams(location.search).get('from') === 'salon' ? savedLook(browserStore()) : null
-if (owner) {
-  find('header span').textContent = t('Your salon is paused')
+const game = owner ? new Salon() : null
+const trip = game ? outing(game) : null
+function showStatus() {
+  if (!trip) return
+  const [text, values] = trip.status()
+  const line = t(text, values)
+  const label = find('header span')
+  if (label.textContent !== line) label.textContent = line
+  find('header').classList.toggle('shift', game!.state.team.manager)
   // Same return as élan's door, so a closing report already seen does not open again.
-  find<HTMLAnchorElement>('header a').href = './game.html?from=town'
+  const home = trip.home()
+  if (find<HTMLAnchorElement>('header a').getAttribute('href') !== home) find<HTMLAnchorElement>('header a').href = home
+}
+if (trip) {
+  showStatus()
+  // In Manager mode the staff keep working while the owner is out, at the same pace as inside.
+  let last = performance.now()
+  const run = (now: number) => {
+    trip.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)))
+    last = now
+    showStatus()
+    requestAnimationFrame(run)
+  }
+  requestAnimationFrame(run)
+  addEventListener('pagehide', () => game!.save())
+}
+const stores: Place[] = ['supply', 'fashion', 'decor']
+function openStore(store: Store) {
+  // One store at a time: the frame reads the single visit the town hands over.
+  if (document.querySelector('iframe.store')) return
+  map.walk.stop()
+  const frame = document.createElement('iframe')
+  frame.className = 'store'
+  frame.title = t(places[store].name)
+  const leave = () => {
+    if (!frame.isConnected) return
+    frame.remove()
+    ;(window as Window & { elanStore?: StoreVisit }).elanStore = undefined
+    game!.save()
+    use.focus({ preventScroll: true })
+  }
+  ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave }
+  frame.src = './store.html'
+  frame.onload = () => frame.contentWindow?.focus()
+  document.body.append(frame)
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
@@ -77,9 +121,10 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   cityhall: ['City Hall', 'Permits, leases and town news. Its doors open with élan’s story.'],
   library: ['Library', 'Quiet shelves and old town records. It opens with élan’s story.'],
   restaurant: ['Restaurant', 'Lunch and dinner for busy owners. Meals arrive when your owner gets hungry.'],
-  supply: ['Nail supply', 'Polish, nail art and tools, cheaper than ordering from the salon computer. Shopping here opens soon.'],
-  fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Shopping here opens soon.'],
-  decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Shopping here opens soon.'],
+  // Seen only in the demo town: with a salon walked out of, these three open their store instead.
+  supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
+  fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.'],
+  decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
   rentWest: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
   rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
 }
@@ -132,7 +177,12 @@ function enterSalon() {
 }
 
 function visit(key: Place | null) {
-  if (key === 'salon') return owner ? location.assign('./game.html?from=town') : enterSalon()
+  if (key === 'salon') {
+    if (!trip) return enterSalon()
+    game!.save()
+    return location.assign(trip.home())
+  }
+  if (key && trip && stores.includes(key)) return openStore(key as Store)
   current = key
   map.select(key)
   card.hidden = !key

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Person } from '../world/people.ts'
-import { box, cylinder, oval, plant, wood } from '../world/props.ts'
+import { box, canvasMaterial, cylinder, flowers, manicure, oval, plant, wood } from '../world/props.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { Store } from '../ui/shop.ts'
 
@@ -57,6 +57,28 @@ function shell(scene: T.Scene, store: Store, blocks: Block[]) {
   blocks.push(counterBlock)
 }
 
+/** A lamp hanging over the counter on a cord from above the room. */
+function pendant(scene: T.Scene, x: number, z: number, shade: number) {
+  cylinder(scene, x, 3.05, z, 0.008, 0.008, 0.7, 0x3c3a38)
+  cylinder(scene, x, 2.62, z, 0.06, 0.2, 0.2, shade)
+  oval(scene, x, 2.52, z, 0.06, 0.03, 0.06, 0xfff1cc)
+}
+/** A flat oval rug. */
+function rug(scene: T.Scene, x: number, z: number, w: number, d: number, colour: number, border: number) {
+  cylinder(scene, x, 0.005, z, 1, 1, 0.01, border).scale.set(w, 1, d)
+  cylinder(scene, x, 0.012, z, 1, 1, 0.01, colour).scale.set(w - 0.12, 1, d - 0.12)
+}
+/** A framed picture on the back wall, painted on a canvas. */
+function picture(scene: T.Scene, x: number, y: number, w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
+  box(scene, x, y, -half.z + 0.02, w + 0.12, h + 0.12, 0.04, 0x5a4636, 0.01)
+  box(scene, x, y, -half.z + 0.05, w, h, 0.02, canvasMaterial(256, Math.round((256 * h) / w), paint), 0.003)
+}
+/** A small polish bottle: coloured body and dark cap. */
+function bottle(parent: T.Object3D, x: number, y: number, z: number, colour: number) {
+  cylinder(parent, x, y + 0.09, z, 0.045, 0.055, 0.18, colour)
+  cylinder(parent, x, y + 0.22, z, 0.018, 0.018, 0.08, 0x2d2a28)
+}
+
 // Each store's decorations fit what it sells. Blocks keep the owner from walking through them.
 function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
   // An open rack against the back wall: a back panel, two sides and shelves of bottles facing the room.
@@ -105,6 +127,61 @@ function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
     plant(scene, 3.55, 0, 1.9, 0.9)
     // Corner pots block out to the walls, so no strip too thin to route through is left behind them.
     blocks.push({ x0: 3.25, x1: half.x, z0: 1.6, z1: half.z })
+    rug(scene, -1.6, 0.25, 1.35, 0.95, 0xf3c9cf, 0xd88b98)
+    // A manicure station by the front, set up for trying shades: the salon's own table, lamp and chair.
+    manicure(scene, 0.95, 2.25)
+    blocks.push({ x0: -0.2, x1: 2.1, z0: 1.15, z1: half.z })
+    // A polish wall on the left: four ledges of bottles in every shade.
+    box(scene, -3.94, 1.45, -1.2, 0.06, 1.9, 2.0, 0xe8d6bd, 0.01)
+    for (let r = 0; r < 4; r++) {
+      box(scene, -3.82, 0.72 + r * 0.42, -1.2, 0.22, 0.04, 1.95, wood, 0.01)
+      for (let i = 0; i < 8; i++) bottle(scene, -3.8, 0.74 + r * 0.42, -2.0 + i * 0.23, polish[(i + r * 3) % polish.length])
+    }
+    blocks.push({ x0: -half.x, x1: -3.6, z0: -2.3, z1: -0.1 })
+    // A turning carousel of best sellers by the door.
+    cylinder(scene, -1.9, 0.03, 2.45, 0.34, 0.38, 0.06, 0xd8b9a3)
+    cylinder(scene, -1.9, 0.75, 2.45, 0.04, 0.04, 1.45, 0xc6a368)
+    for (let t = 0; t < 3; t++) {
+      const y = 0.45 + t * 0.42, r = 0.32 - t * 0.06
+      cylinder(scene, -1.9, y, 2.45, r, r, 0.03, 0xf1dfd6)
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + t
+        bottle(scene, -1.9 + Math.cos(a) * (r - 0.07), y + 0.015, 2.45 + Math.sin(a) * (r - 0.07), polish[(i + t) % polish.length])
+      }
+    }
+    oval(scene, -1.9, 1.55, 2.45, 0.1, 0.1, 0.1, 0xe96f91)
+    blocks.push({ x0: -2.3, x1: -1.5, z0: 2.05, z1: half.z })
+    // Jars of charms on a shelf above the drawers.
+    box(scene, -0.4, 1.4, -2.85, 1.4, 0.05, 0.26, wood, 0.01)
+    const glass = new T.MeshStandardMaterial({ color: 0xe4eef0, transparent: true, opacity: 0.45, roughness: 0.2 })
+    for (let i = 0; i < 5; i++) {
+      const x = -0.95 + i * 0.28
+      cylinder(scene, x, 1.53, -2.85, 0.09, 0.09, 0.2, glass)
+      for (let k = 0; k < 3; k++) oval(scene, x - 0.03 + k * 0.03, 1.47 + k * 0.03, -2.85, 0.03, 0.03, 0.03, polish[(i * 2 + k) % polish.length])
+      cylinder(scene, x, 1.65, -2.85, 0.075, 0.075, 0.04, 0xc6a368)
+    }
+    // A painted sign of a polish bottle behind Margot, lamps over the counter and a tiered stand of new shades.
+    picture(scene, 2, 2.15, 1.5, 0.8, c => {
+      c.fillStyle = '#f6e3dc'
+      c.fillRect(0, 0, 256, 137)
+      c.fillStyle = '#e96f91'
+      c.beginPath()
+      c.roundRect(98, 52, 60, 70, 14)
+      c.fill()
+      c.fillStyle = '#2d2a28'
+      c.fillRect(114, 18, 28, 36)
+      for (const [x, colour] of [[40, '#ffab78'], [70, '#ab90dc'], [186, '#69baa4'], [216, '#82bced']] as const) {
+        c.fillStyle = colour
+        c.beginPath()
+        c.arc(x, 88, 13, 0, Math.PI * 2)
+        c.fill()
+      }
+    })
+    for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0xb7787f)
+    for (let t = 0; t < 2; t++) {
+      box(scene, 2.45, 1.1 + t * 0.2, -1.62, 0.5 - t * 0.2, 0.04, 0.3, 0xf1dfd6, 0.01)
+      for (let i = 0; i < 3 - t; i++) bottle(scene, 2.3 + t * 0.07 + i * 0.14, 1.12 + t * 0.2, -1.62, polish[(i + t * 3) % polish.length])
+    }
   } else if (store === 'fashion') {
     // Two clothes rails with hanging garments.
     const rail = (x: number, z: number, colours: number[]) => {
@@ -131,7 +208,60 @@ function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
     // A low shoe shelf.
     box(scene, 0.5, 0.3, 2.6, 1.6, 0.6, 0.45, wood, 0.03)
     for (let i = 0; i < 4; i++) box(scene, -0.05 + i * 0.37, 0.66, 2.6, 0.26, 0.1, 0.12, [0x2f2b28, 0xc83650, 0xe9d8c4, 0xba944f][i], 0.04)
-    blocks.push({ x0: -0.35, x1: 1.35, z0: 2.3, z1: 2.9 })
+    // More pairs on the floor in front of it.
+    for (let i = 0; i < 4; i++)
+      for (const dx of [-0.05, 0.05]) box(scene, 0.0 + i * 0.37 + dx, 0.04, 2.91, 0.08, 0.08, 0.15, [0x759d95, 0x2f2b28, 0xe2b8a8, 0x984454][i], 0.03)
+    blocks.push({ x0: -0.35, x1: 1.35, z0: 2.3, z1: half.z })
+    rug(scene, 0.9, 0.55, 1.4, 0.95, 0xb9a8cf, 0x7d6c95)
+    cylinder(scene, 0.9, 0.018, 0.55, 1, 1, 0.01, 0xd6cbe3).scale.set(0.9, 1, 0.55)
+    // A round display table of folded knits and a hat, at the front.
+    cylinder(scene, 2.1, 0.72, 1.75, 0.6, 0.6, 0.06, wood)
+    cylinder(scene, 2.1, 0.36, 1.75, 0.07, 0.07, 0.7, 0x5d5650)
+    cylinder(scene, 2.1, 0.03, 1.75, 0.3, 0.32, 0.05, 0x5d5650)
+    for (const [dx, dz, colours] of [[-0.25, -0.15, [0xe9d8c4, 0x829779, 0xc78b85]], [0.2, -0.2, [0x69869c, 0xf2e3d0]], [0.05, 0.25, [0x927890, 0xba944f, 0xe2b8a8]]] as const)
+      colours.forEach((c, k) => box(scene, 2.1 + dx, 0.79 + k * 0.07, 1.75 + dz, 0.34, 0.07, 0.26, c, 0.03))
+    cylinder(scene, 2.3, 0.78, 2.05, 0.2, 0.2, 0.02, 0xc6a368)
+    cylinder(scene, 2.3, 0.86, 2.05, 0.11, 0.12, 0.14, 0xc6a368)
+    cylinder(scene, 2.3, 0.82, 2.05, 0.122, 0.122, 0.04, 0x2f3a45)
+    blocks.push({ x0: 1.45, x1: 2.75, z0: 1.1, z1: 2.4 })
+    // A fitting room curtain on the left wall, and a pouf by the mirror.
+    const curtain = cylinder(scene, -3.82, 2.3, -2.05, 0.02, 0.02, 1.1, 0xc6a368)
+    curtain.rotation.x = Math.PI / 2
+    for (let i = 0; i < 5; i++) box(scene, -3.82, 1.25, -2.5 + i * 0.22, 0.06, 2.05, 0.2, i % 2 ? 0x8a7aa0 : 0x9a8bb0, 0.03)
+    cylinder(scene, -3.0, 0.22, -0.9, 0.3, 0.3, 0.44, 0xc78b85)
+    oval(scene, -3.0, 0.44, -0.9, 0.3, 0.06, 0.3, 0xd49a95)
+    blocks.push({ x0: -half.x, x1: -2.65, z0: -2.7, z1: -0.55 })
+    // Behind Celeste: shelves of handbags and folded sweaters, lamps over the counter, and sketches on the wall.
+    for (const y of [1.25, 1.85]) box(scene, 2, y, -2.85, 2.6, 0.05, 0.28, wood, 0.01)
+    for (const [x, c] of [[0.95, 0xc83650], [1.55, 0xba944f], [2.45, 0x2f2b28], [3.05, 0xe9d8c4]] as const) {
+      box(scene, x, 1.42, -2.85, 0.34, 0.28, 0.14, c, 0.05)
+      const strap = cylinder(scene, x, 1.6, -2.85, 0.1, 0.1, 0.02, c)
+      strap.rotation.x = Math.PI / 2
+    }
+    for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++)
+      box(scene, 0.95 + i * 0.52, 1.92 + k * 0.07, -2.85, 0.38, 0.07, 0.24, [0xe9d8c4, 0x829779, 0x69869c, 0xb5787d, 0xf2e3d0][(i + k) % 5], 0.03)
+    for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0xc6a368)
+    const sketch = (dress: string) => (c: CanvasRenderingContext2D) => {
+      c.fillStyle = '#f5efe6'
+      c.fillRect(0, 0, 256, 341)
+      c.fillStyle = '#e8ddd1'
+      c.beginPath()
+      c.arc(128, 70, 22, 0, Math.PI * 2)
+      c.fill()
+      c.fillStyle = dress
+      c.beginPath()
+      c.moveTo(104, 100)
+      c.lineTo(152, 100)
+      c.lineTo(190, 290)
+      c.lineTo(66, 290)
+      c.closePath()
+      c.fill()
+    }
+    picture(scene, -0.95, 2.1, 0.42, 0.56, sketch('#b5787d'))
+    picture(scene, -0.35, 2.1, 0.42, 0.56, sketch('#69869c'))
+    picture(scene, 0.25, 2.1, 0.42, 0.56, sketch('#ba944f'))
+    plant(scene, 3.6, 0, -2.65, 0.85)
+    flowers(scene, 1.15, 1.07, -1.55)
   } else {
     // Lamps, a rug stack, plants, framed prints and an armchair.
     const lamp = (x: number, z: number, shade: number) => {

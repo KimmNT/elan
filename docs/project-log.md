@@ -15,6 +15,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Fuller Nail supply and Fashion rooms
+
+- [x] **Built.** The owner found the two rooms sparse. Nail supply: polish wall on the left wall, carousel by the door, charm jars, the salon's manicure table, a painted bottle sign, pendant lamps, a stand of new shades on the counter, a rug. Fashion: round table of knits and a hat, fitting-room curtain, pouf, bag and sweater shelves behind the counter, sketches, pendant lamps, flowers, a plant, floor shoes, a rug ([interior.ts](../src/town/interior.ts)). Front furniture blocks out to the walls.
+- [x] **Checked.** Typecheck, build, `npm test`; the room routing probe (318 key walks per room, then a click on the shopkeeper and the door) found no stuck spot; screenshots of both rooms at 1442.
+
 ## 2026-12-22 · Store interiors and shopkeepers
 
 Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md). Codex (`t5q`) reviewed the design and plan before any code.

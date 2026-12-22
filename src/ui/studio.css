@@ -17,6 +17,13 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .shelf{min-height:0;overflow:auto;padding:.65em 1.7em 1.4em;scrollbar-color:#bfb39b transparent}
 #moreItems{color:#62563f;text-align:center;font-weight:700;font-size:.85em;padding:.55em;border-top:1px solid #e4dbce}
 .rack-note{color:#655a4a;font-size:.95em;margin:.4em 0 1em}
+.rack-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.2em .6em}
+.rack-head .rack-note{flex:1;min-width:14em}
+.shelf .unit-help{display:grid;place-items:center;flex:none;width:2.1em;height:2.1em;margin-top:.15em;padding:0;border-radius:50%;background:#f4ecde;color:#506048}
+.shelf .unit-help:hover,.shelf .unit-help[aria-expanded="true"]{background:#506048;color:#fcfbf2}
+.shelf .unit-help svg{width:1.3em;height:1.3em}
+.unit-card{flex-basis:100%;order:3;margin:0 0 1em;padding:.7em .9em;border-left:3px solid #506048;border-radius:.4em;background:#f4ecde;color:#373e31;font-size:.92em}
+.unit-card p{margin:.2em 0}
 .products,.stock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.2em}
 .product,.stock article,.book article{border-bottom:1px solid #ded5c5;padding:.88em 0}
 .shelf button{font-size:.9em;padding:.5em .8em}

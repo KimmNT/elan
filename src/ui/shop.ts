@@ -9,6 +9,7 @@ import { bills } from '../game/studio.ts'
 import { shop } from '../game/salon.ts'
 import { recommendations } from '../content/salon.ts'
 import type { Design, SalonGame } from '../game/api.ts'
+import { createElement, CircleHelp } from 'lucide'
 import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
@@ -47,7 +48,7 @@ export function drawSamples(){
 export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:PracticeFn,focus?:DecorType) {
   let type=focus
   const s=game.state
-  let tab=initial, category='All', scroll=0
+  let tab=initial, category='All', scroll=0, helpOpen=false
   const shelf=()=>dialog.querySelector<HTMLElement>('.shelf')!
   function on(selector:string,fn:(button:HTMLButtonElement)=>void){
     dialog.querySelectorAll<HTMLButtonElement>(selector).forEach(b=>b.onclick=()=>fn(b))
@@ -97,11 +98,27 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       '<button data-supply-case="'+id+'" aria-label="'+t('Buy a case of {count} of {name} for {n} coins',{count:caseSize,name,n:whole})+'" '+(s.cash<whole?'disabled':'')+'>'+
       t('Case of {count}',{count:caseSize})+' · '+coins(whole)+'</button></span>'
   }
+  /** A question button that explains bottles, packs and cases on the tabs that sell them. */
+  function unitHelp(){
+    const polish=tab==='Polish colors'
+    if(!polish&&tab!=='Nail art')return ''
+    const lines=polish
+      ? [t('Bottle: 50 units of one polish. A specialty set uses 5, one per nail, so a bottle paints 10 sets.'),
+         t('Case: 5 bottles, 250 units or 50 sets, for the price of 4 bottles.')]
+      : [t('Pack: 25 units of one nail art. A specialty set uses 5, one per nail, so a pack decorates 5 sets.'),
+         t('Case: 5 packs, 125 units or 25 sets, for the price of 4 packs.')]
+    lines.push(t('Each set uses its units when the order is confirmed. Storage shows what’s left. Starter items never run out.'))
+    const label=t(polish?'What are bottles and cases?':'What are packs and cases?')
+    const icon=createElement(CircleHelp); icon.setAttribute('aria-hidden','true')
+    return '<button type="button" class="unit-help" data-unit-help aria-expanded="'+helpOpen+'" aria-controls="unit-help" aria-label="'+label+'" title="'+label+'">'+icon.outerHTML+'</button>'+
+      '<div class="unit-card" id="unit-help"'+(helpOpen?'':' hidden')+'>'+
+      lines.map(line=>'<p>'+line.replace(/^([^:.]+:)/,'<b>$1</b>')+'</p>').join('')+'</div>'
+  }
   function storage(){
     const known=(id:string)=>stock(id).price===0||s.supplies.includes(id)
     const list=supplies.filter(item=>tab==='Storage'?known(item.id) && (category==='All'||category===item.kind)
       :item.kind===(tab==='Polish colors'?'Polish':tab==='Nail art'?'Art':'Tools'))
-    return '<p class="rack-note">'+t('Polish comes in bottles of 50 and art in packs of 25. A specialty set uses 5 of each, one per nail. Starter shades and materials never run out. Tools are bought once.')+'</p>'+
+    return '<div class="rack-head">'+unitHelp()+'<p class="rack-note">'+t('Polish comes in bottles of 50 and art in packs of 25. A specialty set uses 5 of each, one per nail. Starter shades and materials never run out. Tools are bought once.')+'</p></div>'+
       '<div class="stock">'+list.map(item=>{
         const name=t(item.name)
         const icon=item.color?'<i class="bottle" style="--shade:'+item.color+'"></i>':item.kind==='Tools'?toolPicture(samples[item.id]).outerHTML:'<canvas width="96" height="168" data-art="'+item.id+'" aria-label="'+t('Example effect')+'"></canvas>'
@@ -163,6 +180,11 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     on('[data-buy]',b=>{game.buy(shop.find(i=>i.id===b.dataset.buy)!.id);redraw()})
     on('[data-supply]',b=>{game.buySupply(b.dataset.supply!);redraw()})
     on('[data-supply-case]',b=>{game.buySupply(b.dataset.supplyCase!,true);redraw()})
+    on('[data-unit-help]',b=>{
+      helpOpen=!helpOpen
+      b.setAttribute('aria-expanded',String(helpOpen))
+      dialog.querySelector<HTMLElement>('#unit-help')!.hidden=!helpOpen
+    })
     on('[data-handle-buy]',b=>{game.buyHandle(b.dataset.handleBuy!);redraw()})
     on('[data-handle-use]',b=>{game.useHandle(b.dataset.handleUse!);redraw()})
     for(const c of scroller.querySelectorAll<HTMLCanvasElement>('[data-brush]')){

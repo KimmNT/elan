@@ -7,7 +7,8 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Status | Issue or limitation | Next check |
 | --- | --- | --- |
 | Verify next | The [main salon](../game.html) door now leads to the [town](../town.html) and back to the paused shift. | Check right-click mode, unpaid bills and a set in progress across the trip, and reload after returning. See the 2026-12-22 entry. |
-| Verify next | Polish and art now run out (save version 10). | Run `npm test`, then check the Vietnamese Storage tab and a technician's swap in the real UI. See the 2026-12-22 Phase 1 entry. |
+| Failing tests | `npm test`: 13 of 80 fail on technician timings since the slower-technicians change. | Update the timing tests once the owner confirms the times. See the 2026-12-22 shop help entry. |
+| Verify next | Polish and art now run out (save version 10). | Check the Vietnamese Storage tab and a technician's swap in the real UI. See the 2026-12-22 Phase 1 entry. |
 | Watch | The production game entry is about 103 kB plus a shared 729 kB scene chunk before gzip. The landing page shares an 18 kB module for recipes, pricing and nail art. | Measure game startup on a slower machine before adding more models. Keep the landing page independent of Three.js. |
 | Tooling | `npm audit` flags the locked Vite 8.0.16 development dependency. | Use loopback for local development. Track a Vite update separately and repeat the audit and build. |
 | Balance | The current rates are playtest values. Wages and rent use the configuration at reopening. Very low demand can force repeated credit. | Compare take-home earnings with human testers at one and four desks. Monitor low ratings, early purchases and late promotions. |
@@ -15,6 +16,13 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Planned | The salon now expands to four desks. Gel shares the polish brush. Guided details include magnetic cat-eye polish. | A pedicure lounge, unrestricted freehand art, more furniture collections and technician specialties remain planned. See [progression](progression.md). |
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
+
+## 2026-12-22 · Bottle and case help in the shop
+
+- [x] **Built.** At the owner's request, Polish colors and Nail art start with a round **?** button left of the shop note (`unitHelp()` in [shop.ts](../src/ui/shop.ts)). It opens a card that defines a bottle (50 units, 10 sets) or a pack (25 units, 5 sets) and a case (5 for the price of 4), and says units are used when an order is confirmed. The card stays open across purchases until clicked again. The button has an English and Vietnamese label and `aria-expanded`. Equipment and Storage have no button.
+- [x] **Checked** at 1280 × 720 in English and Vietnamese with a disposable save: open, buy a bottle with the card open, switch to Nail art (pack wording), Equipment and Storage (no button), keyboard focus with a visible outline. Typecheck passed.
+- [x] **Test run.** The owner asked for `npm test` after `cfd0882`: 67 of 80 pass. All 13 failures are technician timings: the slower-technicians change (classic 8 → 13 s, gel 12 → 17 s, seniors 5 → 10 and 8 → 13) shipped without test updates. With only the old timings restored in a scratch copy, every other test passes. Storage, Walk outside and town tests pass.
+- [ ] **Next.** Update those 13 tests in [salon](../tests/salon.test.mjs), [team](../tests/team.test.mjs) and [studio](../tests/studio.test.mjs) once the owner confirms the new timings are final.
 
 ## 2026-12-22 · Phase 1 · Storage holds quantities
 

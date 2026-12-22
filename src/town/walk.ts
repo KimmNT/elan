@@ -122,6 +122,7 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
   return {
     step,
     stop,
+    dress: actors.dress,
     arrive,
     walkTo,
     approach(place: Place) {

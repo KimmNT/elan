@@ -12,6 +12,9 @@ import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
 import { outing, type StoreVisit } from './visit.ts'
 import { playHere } from '../ui/elsewhere.ts'
+import { createInterior, type Interior, type Spot } from './interior.ts'
+import { createTalk } from './talk.ts'
+import { shopkeepers } from '../content/shopkeepers.ts'
 import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
@@ -32,7 +35,14 @@ if (game)
     away = true
     tracked?.close()
     closeStore()
+    talk.hide()
+    map?.room?.stop()
   })
+/** Rewrite the town's own URL from `params`, so a reload keeps what it says (a report due, the store the owner is in). */
+function writeParams() {
+  const query = params.toString()
+  history.replaceState(null, '', location.pathname + (query ? '?' + query : ''))
+}
 function refresh() {
   if (!game || away || !stale()) return
   // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
@@ -52,11 +62,23 @@ function showStatus() {
   // Keep a report that came due out here in the URL, so a reload of the town still opens it back in élan.
   if (trip.reportDue && !params.has('report')) {
     params.set('report', '')
-    history.replaceState(null, '', location.pathname + location.search + '&report')
+    writeParams()
   }
   // Same return as élan's door, so a closing report already seen does not open again.
   const home = trip.home()
   if (find<HTMLAnchorElement>('header a').getAttribute('href') !== home) find<HTMLAnchorElement>('header a').href = home
+}
+// Clothes and hair bought and worn in the Fashion store change the saved look; the street and every store room
+// then redraw the owner in it.
+let shownLook = JSON.stringify(game?.state.look ?? null)
+function dress() {
+  const look = game?.state.look
+  if (!look || !map) return
+  const key = JSON.stringify(look)
+  if (key === shownLook) return
+  shownLook = key
+  map.walk.dress(look)
+  for (const room of Object.values(rooms)) room?.dress(look)
 }
 /** Save the shift the staff ran out here (Manager mode only). A newer save from another page refuses the write. */
 function keep() {
@@ -68,7 +90,9 @@ if (trip) {
   let last = performance.now()
   const run = (now: number) => {
     refresh()
-    if (!away) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), !!document.querySelector('iframe.store'))
+    dress()
+    // Talking to a shopkeeper or browsing their catalog pauses the shift; walking about the store does not.
+    if (!away) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || !!document.querySelector('iframe.store'))
     last = now
     showStatus()
     requestAnimationFrame(run)
@@ -81,7 +105,7 @@ if (trip) {
   })
 }
 const stores: Place[] = ['supply', 'fashion', 'decor']
-let closeStore = () => {}
+let closeStore = () => false
 let shopping: Store | null = null
 function openStore(store: Store) {
   // One store at a time: the frame reads the single visit the town hands over.
@@ -89,22 +113,87 @@ function openStore(store: Store) {
   refresh()
   shopping = store
   map.walk.stop()
+  map.room?.stop()
   const frame = document.createElement('iframe')
   frame.className = 'store'
   frame.title = t(places[store].name)
-  // Purchases save themselves; leaving only closes the frame.
-  const leave = () => {
-    if (!frame.isConnected) return
+  // Purchases save themselves, so closing the catalog only removes the frame. The town closes it silently when
+  // the save changes or another tab takes over; the owner's own Back or Escape returns to the shopkeeper.
+  const teardown = () => {
+    if (!frame.isConnected) return false
     shopping = null
     frame.remove()
     ;(window as Window & { elanStore?: StoreVisit }).elanStore = undefined
-    use.focus({ preventScroll: true })
+    return true
   }
-  closeStore = leave
+  const leave = () => {
+    if (!teardown() || away) return
+    if (inStore) talk.resume()
+    else use.focus({ preventScroll: true })
+  }
+  closeStore = teardown
   ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave }
   frame.src = './store.html'
   frame.onload = () => frame.contentWindow?.focus()
   document.body.append(frame)
+}
+// Inside a store: its room replaces the street, the owner walks up to the shopkeeper and talks before shopping.
+let inStore: Store | null = null
+const rooms: Partial<Record<Store, Interior>> = {}
+const talk = createTalk(
+  () => {
+    talk.hide()
+    if (inStore) openStore(inStore)
+    roomPrompt(null)
+  },
+  () => {
+    if (!inStore) return
+    roomPrompt(map.room?.near ?? null)
+    use.focus({ preventScroll: true })
+  },
+)
+function enterStore(store: Store) {
+  if (away || inStore) return
+  refresh()
+  inStore = store
+  map.walk.stop()
+  const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
+  map.enterRoom(room, roomAct, () => talk.open || !!shopping)
+  // The map views, place pins and fast travel are for the street; a store visit is on foot.
+  find('nav').hidden = true
+  find('#pins').hidden = true
+  hint.textContent = t(walkHint)
+  params.set('at', store)
+  writeParams()
+  roomPrompt(room.near)
+}
+function leaveStore() {
+  if (!inStore) return
+  const store = inStore
+  talk.hide()
+  closeStore()
+  inStore = null
+  map.leaveRoom()
+  map.walk.arrive(store)
+  find('nav').hidden = false
+  params.delete('at')
+  writeParams()
+  changeStyle('walk')
+  use.focus({ preventScroll: true })
+}
+function roomAct(spot: Spot) {
+  if (!inStore || away || talk.open || shopping) return
+  if (spot === 'door') return leaveStore()
+  map.room?.stop()
+  talk.start(inStore, game!.state.trend)
+  roomPrompt(null)
+}
+function roomPrompt(spot: Spot | null) {
+  if (!inStore) return
+  use.hidden = !spot || talk.open || !!shopping
+  if (spot)
+    find('#use span').textContent =
+      spot === 'keeper' ? t('Talk to {name}', { name: shopkeepers[inStore].name }) : t('Back to the street')
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
@@ -173,6 +262,7 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
 }
 
 function promptFor(key: Place | null) {
+  if (inStore) return
   use.hidden = !key || mode !== 'walk'
   if (key) find('#use span').textContent = t(key === 'shop' && open ? 'Pedicure spa' : actionLabels[key])
 }
@@ -226,7 +316,7 @@ function visit(key: Place | null) {
     keep()
     return location.assign(trip!.home())
   }
-  if (key && trip && stores.includes(key)) return openStore(key as Store)
+  if (key && trip && stores.includes(key)) return enterStore(key as Store)
   current = key
   map.select(key)
   card.hidden = !key
@@ -301,16 +391,49 @@ if (!canvas.getContext('webgl2', { antialias: true })) {
 
 function setup() {
   map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
+  // A reload while in a store starts on the pavement outside it.
+  const at = params.get('at') as Store | null
+  if (at && trip && stores.includes(at)) map.walk.arrive(at)
+  if (params.has('at')) {
+    params.delete('at')
+    writeParams()
+  }
   hint.textContent = t(walkHint)
   time.append(createElement(Moon), t('Dusk'))
   time.onclick = toggleTime
   find('#back').onclick = () => visit(null)
   for (const name of ['walk', 'model', 'paper'] as const) find('#' + name).onclick = () => changeStyle(name)
-  use.onclick = () => visit(map.walk.near)
-  window.addEventListener('blur', map.walk.stop)
-  document.addEventListener('keyup', (e) => map.walk.key(e.code, false))
+  use.onclick = () => {
+    if (inStore) {
+      const spot = map.room?.near
+      if (spot) roomAct(spot)
+    } else visit(map.walk.near)
+  }
+  window.addEventListener('blur', () => {
+    map.walk.stop()
+    map.room?.stop()
+  })
+  document.addEventListener('keyup', (e) => {
+    map.walk.key(e.code, false)
+    map.room?.key(e.code, false)
+  })
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    // In a store the keys walk the room; while talking or shopping they belong to the talk box or the catalog.
+    if (inStore) {
+      if (shopping || away) return
+      // Escape ends a conversation even when focus has moved off the talk box (to Dusk, say).
+      if (talk.open) {
+        if (e.code === 'Escape') talk.close()
+        return
+      }
+      if (e.code === 'Escape') return map.room?.stop()
+      if (e.repeat) return
+      const spot = map.room?.near
+      if (e.code === 'KeyE' && spot) return roomAct(spot)
+      if (map.room?.key(e.code, true)) e.preventDefault()
+      return
+    }
     if (dialog.open) {
       if (e.code === 'KeyE' && !e.repeat) dialog.close()
       return

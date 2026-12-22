@@ -4,6 +4,7 @@ import { createWalk } from './walk.ts'
 import { floorHeight } from './paths.ts'
 import { makeStreet, places, type Place } from './street.ts'
 import type { Look } from '../content/wardrobe.ts'
+import type { Interior, Spot } from './interior.ts'
 
 // Draw the same landmarks as a printed map. Trace breaks in depth, then lay
 // bands of pigment and fine paper grain over the lighter, higher view.
@@ -74,7 +75,9 @@ export function createMap(
   scene.background = horizon
   scene.fog = new T.Fog('#ffdcb7', 41, 57)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  let selected: Place | null = null,
+  let room: Interior | null = null,
+    held = () => false,
+    selected: Place | null = null,
     onFoot = true,
     inside = false,
     illustrated = false,
@@ -132,6 +135,7 @@ export function createMap(
     sun.intensity = night ? 1.34 : 2.02
     placeSun()
     lanterns.forEach((light) => (light.intensity = night ? 9 : 0))
+    room?.lighting(night)
     scene.fog!.color.set(night ? '#554672' : '#ffe4c2')
     horizon.copy(scene.fog!.color)
     renderer.shadowMap.needsUpdate = dirty = true
@@ -144,6 +148,7 @@ export function createMap(
     renderer.setSize(width, height, false)
     print.target.setSize(canvas.width, canvas.height)
     print.pixel.set(1.15 / canvas.width, 1.15 / canvas.height)
+    room?.resize(width, height)
     frame()
   }
   focus = walk.position.x
@@ -157,6 +162,15 @@ export function createMap(
   function draw(now: number) {
     requestAnimationFrame(draw)
     if (inside) return
+    // Inside a store the room replaces the street; it is small, so it redraws (and re-shadows) every frame.
+    if (room) {
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      room.step(dt, held())
+      renderer.shadowMap.needsUpdate = true
+      renderer.render(room.scene, room.camera)
+      return
+    }
     const active = onFoot && !selected
     if (!dirty && now - last < 1000 / 40) return
     if (!active && !dirty && reduced.matches) return
@@ -214,7 +228,15 @@ export function createMap(
   canvas.oncontextmenu = (e) => e.preventDefault()
   // In the map views a sideways drag pans along the street, so narrow screens can reach every building.
   let drag: { x: number; focus: number; moved: boolean } | null = null
+  // Inside a store every pointer goes to the room first, so a tap never reaches a street building behind it.
+  const ndc = (e: MouseEvent): [number, number] => [(e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2]
+  let act: (spot: Spot) => void = () => {}
   canvas.onpointerdown = (e) => {
+    if (room) {
+      if (e.button === 2 && !held()) room.click(...ndc(e))
+      drag = null
+      return
+    }
     if (e.button === 2 && onFoot && !selected) pointOnStreet(e)
     // A touch drag may end without a click, so every new press starts fresh.
     drag = e.button === 0 && !onFoot ? { x: e.clientX, focus, moved: false } : null
@@ -223,6 +245,11 @@ export function createMap(
     if (drag && !drag.moved) drag = null
   }
   canvas.onclick = (e) => {
+    if (room) {
+      const spot = held() ? null : room.click(...ndc(e))
+      if (spot) act(spot)
+      return
+    }
     const dragged = drag?.moved
     drag = null
     if (dragged) return
@@ -236,6 +263,10 @@ export function createMap(
     } else pointOnStreet(e)
   }
   canvas.onpointermove = (e) => {
+    if (room) {
+      canvas.style.cursor = !held() && room.hover(...ndc(e)) ? 'pointer' : ''
+      return
+    }
     if (drag && e.buttons & 1) {
       const dx = e.clientX - drag.x
       if (Math.abs(dx) > 6) drag.moved = true
@@ -253,6 +284,29 @@ export function createMap(
     /** The x the view is centred on. */
     get focus() {
       return focus
+    },
+    /**
+     * Show a store's room in place of the street. `act` runs for a click on the shopkeeper or the doorway once the
+     * owner stands there; `still` is true while talking or shopping, when the owner stays put and clicks do nothing.
+     */
+    enterRoom(next: Interior, onAct: (spot: Spot) => void, still: () => boolean) {
+      walk.stop()
+      room = next
+      act = onAct
+      held = still
+      room.resize(width, height)
+      room.lighting(night)
+      room.enter()
+    },
+    leaveRoom() {
+      room?.stop()
+      room = null
+      held = () => false
+      canvas.style.cursor = ''
+      renderer.shadowMap.needsUpdate = dirty = true
+    },
+    get room() {
+      return room
     },
     interior(value: boolean) {
       walk.stop()

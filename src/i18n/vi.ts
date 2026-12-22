@@ -41,6 +41,42 @@ export const vi: Record<string, string> = {
   'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.': 'Quần áo, giày và phụ kiện trong danh mục tủ đồ. Hãy ra phố từ tiệm của bạn trong élan để mua sắm ở đây.',
   'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.': 'Nội thất, cây cảnh, thú cưng và vật liệu hoàn thiện cho tiệm. Hãy ra phố từ tiệm của bạn trong élan để mua sắm ở đây.',
   'Riverside · Delivered to élan': 'Phố ven sông · Giao thẳng tới élan',
+  // Store interiors: the shopkeepers and what they say.
+  'Talk to {name}': 'Nói chuyện với {name}',
+  'Back to {name}': 'Quay lại với {name}',
+  'Show me what you have': 'Cho tôi xem hàng nhé',
+  'What’s new?': 'Có gì mới không?',
+  'Ask about the town': 'Hỏi chuyện phố',
+  Goodbye: 'Tạm biệt',
+  'Anything else I can help with?': 'Tôi còn giúp gì được cho bạn không?',
+  'Everyone is asking for {style} this week.': 'Tuần này ai cũng hỏi kiểu {style}.',
+  'Welcome in! Fresh shades came in this morning.': 'Mời vào! Sáng nay vừa về mấy màu mới.',
+  'The jelly tints sold out twice this month. I kept a few back for you.':
+    'Sơn thạch tháng này hết hàng hai lần rồi. Tôi có để dành cho bạn vài lọ.',
+  'A new charm supplier sent pearls. Guests love a little shine.':
+    'Nhà cung cấp charm mới vừa gửi ngọc trai. Khách rất thích chút lấp lánh.',
+  'Lily at the café never misses a manicure. Ask her about her sister.':
+    'Lily ở quán cà phê chưa bỏ buổi làm móng nào. Hỏi cô ấy về em gái xem.',
+  'The shop beside yours has been dark for weeks. Nobody knows where the owner went.':
+    'Cửa hàng cạnh tiệm bạn tắt đèn mấy tuần nay rồi. Không ai biết chủ đi đâu.',
+  'City Hall is talking about new lanterns along the river.': 'Toà thị chính đang bàn chuyện treo đèn lồng mới dọc bờ sông.',
+  'Oh, you have an eye. Have a look around.': 'Ồ, bạn có mắt thẩm mỹ đấy. Cứ xem thoải mái nhé.',
+  'Linen is back. Light colours, loose cuts, nothing that wrinkles at work.':
+    'Vải lanh quay lại rồi. Màu nhạt, dáng rộng, đi làm không lo nhăn.',
+  'I hung the new shoes by the mirror. Try a pair on.': 'Tôi treo giày mới cạnh gương đấy. Thử một đôi xem.',
+  'Gold earrings are selling faster than I can order them.': 'Bông tai vàng bán nhanh hơn tôi kịp nhập.',
+  'Everyone on this street dresses for the riverside at dusk.': 'Ai ở phố này cũng ăn diện để ra bờ sông lúc chiều tà.',
+  'The library keeps photographs of every shop that stood here. Mine was a bakery.':
+    'Thư viện còn giữ ảnh mọi cửa hàng từng có ở đây. Chỗ tôi ngày xưa là tiệm bánh.',
+  'A salon owner should look the part. Your guests notice.': 'Chủ tiệm làm đẹp thì phải ra dáng. Khách để ý cả đấy.',
+  'Mind the vases. Everything here is one of a kind.': 'Cẩn thận mấy cái bình nhé. Món nào ở đây cũng độc nhất.',
+  'A brass lamp came in from an old hotel. It hums a little.': 'Vừa về một cây đèn đồng từ khách sạn cũ. Nó hơi kêu ù ù.',
+  'The ferns this week are the healthiest I have had all year.': 'Dương xỉ tuần này tươi nhất từ đầu năm tới giờ.',
+  'People are buying rugs for the colour, not the floor.': 'Người ta mua thảm vì màu, chứ không phải để trải sàn.',
+  'I have kept this store for thirty years. The street has changed, the river has not.':
+    'Tôi giữ cửa hàng này ba mươi năm rồi. Phố đổi khác, dòng sông thì không.',
+  'The empty shop at the east end? Do not ask me about that one.': 'Cửa hàng bỏ trống ở cuối phố phía đông à? Đừng hỏi tôi chuyện đó.',
+  'Good furniture outlives its owners. Remember that.': 'Đồ gỗ tốt sống lâu hơn chủ của nó. Nhớ lấy điều đó.',
   '15% less than the salon computer, cases included. Everything you buy is delivered to élan.': 'Rẻ hơn 15% so với máy tính của tiệm, kể cả mua theo thùng. Mọi món bạn mua đều được giao thẳng tới élan.',
   'Staff are running élan · {time}': 'Nhân viên đang trông élan · {time}',
   'élan has closed · Your day report is waiting': 'élan đã đóng cửa · Báo cáo cuối ngày đang chờ bạn',

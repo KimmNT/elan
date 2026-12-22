@@ -510,3 +510,48 @@ iframe.store {
   z-index: 5;
   color-scheme: normal;
 }
+/* Talking to a shopkeeper: a box along the bottom of the store, the room still in view above it. */
+section.talk {
+  inset: auto 50% 16px auto;
+  transform: translateX(50%);
+  width: min(720px, 92vw);
+  max-height: 46%;
+  padding: 20px 26px 22px;
+}
+section.talk h2 {
+  margin: 0;
+  font:
+    600 24px Fraunces,
+    serif;
+  letter-spacing: -0.03em;
+}
+section.talk p {
+  margin: 6px 0 14px;
+  font-size: 17px;
+}
+section.talk .replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+section.talk .replies button:first-child {
+  background: var(--ink);
+  color: var(--milk);
+}
+section.talk .replies button:first-child:hover {
+  background: #426957;
+}
+main:has(section.talk:not([hidden])) footer {
+  display: none;
+}
+@media (max-width: 600px) {
+  section.talk {
+    inset: auto 3% 10px 3%;
+    transform: none;
+    width: auto;
+    padding: 16px 18px 18px;
+  }
+  section.talk .replies button {
+    flex: 1 1 calc(50% - 6px);
+  }
+}

@@ -134,5 +134,19 @@ My calls: each store reuses the computer's catalog. Nail supply sells polish, ar
 - [x] Codex re-review 1: two more save-loss paths (salon tab saving its old copy when hidden; store purchase between frames). Fixed with `sharedStore` guarding every write, salon reload on an old copy, store reopened on the fresh save; test for two pages on one save, `npm test` 98/98, live two-tab check
 - [x] Codex re-review 2: two pages running one shift interrupt each other; Start over elsewhere leaves the town on an ownerless save. Fixed with one playing page at a time (`playHere`, "élan is open in another tab" / Play here); live two-tab check at 1442 and 390, `npm test` 98/98
 - [x] Codex re-review 3: a day change mid-fade still ran on the page that lost the salon. Writes closed on loss, fade and report guarded; test, `npm test` 99/99, live Open day check
-- [x] Codex re-review 4: no blocking findings; committed and pushed (`77d9a91`)
+- [x] Codex re-review 4: no blocking findings; committed and pushed (`b8b283d`)
+
+## Store interiors (design: docs/superpowers/specs/2026-12-22-store-interiors-design.md)
+
+- [x] Design approved; Codex reviewed design and plan (3 findings built in)
+- [x] Shopkeepers and lines (src/content/shopkeepers.ts), Vietnamese, tests
+- [x] Rooms with store-fitting decorations (src/town/interior.ts)
+- [x] Scene switch, room-first clicks, room walking (src/town/map.ts)
+- [x] Talk box (src/town/talk.ts, town.css)
+- [x] Town wiring: enter/leave, silent vs player catalog close, keys blocked while talking/shopping, `at` reload landing
+- [x] Catalog: "Back to {name}", Back always leaves in a store (fixes Décor category Back)
+- [x] Typecheck, build, `npm test` 102/102; live checks at 1442 and 390, Vietnamese, Dusk
+- [x] Landing entry, project log
+- [x] Gate; Codex code review (4 rounds: door route, Escape off the talk box, new look not shown, corner starts and pot strip) fixed, no remaining blockers
+- [x] Commit and push
 - [ ] Phase 4 next: hunger, thirst and the bag

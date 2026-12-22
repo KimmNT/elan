@@ -87,7 +87,7 @@ function groundPosition(mesh: T.Mesh, point: Point, lift: number) {
 }
 
 export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')) {
-  const owner = new Person(scene, 2, 'player', look)
+  let owner = new Person(scene, 2, 'player', look)
   const lily = new Person(scene, 0, 'guest')
   // Neighbours who stroll back and forth along their own stretch of pavement, and pause for the owner.
   // Lanes that share a stretch keep at least 0.45 apart, so neighbours pass rather than walk through each other.
@@ -166,6 +166,16 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
   })
 
   return {
+    /** Rebuild the owner in a new look (clothes or hair changed in a store), keeping the arrow over their head. */
+    dress(next: Look) {
+      const old = owner
+      owner = new Person(scene, 2, 'player', next)
+      animated(owner.root)
+      owner.root.add(pointer)
+      owner.root.position.copy(old.root.position)
+      owner.root.rotation.copy(old.root.rotation)
+      old.dispose()
+    },
     update(p: Point, yaw: number, walking: boolean, dt: number, teleport: boolean) {
       owner.root.position.set(p.x, floorHeight(p), p.z)
       owner.root.rotation.y = yaw

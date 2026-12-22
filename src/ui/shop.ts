@@ -15,6 +15,7 @@ import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
 import { t, tn } from '../i18n/index.ts'
+import { shopkeepers } from '../content/shopkeepers.ts'
 
 type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Restock'|'Recipes'
 type ReturnFn=()=>void
@@ -161,7 +162,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     const shown=store?stores[store].tabs:tabs.filter(name=>name!=='Restock'||s.team.manager)
     dialog.innerHTML='<div class="shop-top"><div><span class="label">'+(store?t('Riverside · Delivered to élan'):t('élan · Level {n}',{n:s.level}))+'</span>'+
       '<h1 id="title">'+t(store?stores[store].title:'Salon computer')+'</h1></div><div id="wallet">'+coins(s.cash)+'<small>'+t('{n} due',{n:bills(s).total})+'</small></div>'+
-      '<button id="shopBack">'+iconLabel(store?'Back to the street':'Back')+'</button></div>'+
+      '<button id="shopBack">'+(store?iconLabel('Back to {name}',{name:shopkeepers[store].name}):iconLabel('Back'))+'</button></div>'+
       // Restock holds Manager mode's rules, so it appears only once Manager mode is on.
       '<div class="shop-tabs"'+(shown.length>1?'':' hidden')+'>'+shown.map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
       // Option values stay English: they are compared with the supply kinds and recipe groups.
@@ -182,7 +183,9 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     on('#shopBack',()=>{
       dispose?.()
       dialog.oncancel=null
-      if(tab==='Décor'&&type&&!focus){type=undefined;scroll=0;render()}
+      // On the salon computer Back first steps out of a décor category; in a store it always leaves the catalog,
+      // where "‹ All décor" steps back instead.
+      if(tab==='Décor'&&type&&!focus&&!store){type=undefined;scroll=0;render()}
       else back()
     })
     if(tab==='Décor')bindDecor(scroller,game,type,t=>{type=t;scroll=0;render()},redraw)

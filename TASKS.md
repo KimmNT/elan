@@ -74,8 +74,9 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] After-hours return skips the report already seen; standalone town demo unchanged
 - [x] English and Vietnamese text, landing update entry, project log entry
 - [x] Typecheck, build, live round trip (shift and after hours), landing at 390 and 1280
-- [ ] Right-click mode, unpaid bill and set in progress across the trip, reload after returning
-- [ ] Commit and push (waiting for the owner, uncommitted slower-technician work shares files)
+- [x] Right-click mode, unpaid bill and set in progress across the trip, reload after returning, Vietnamese (2026-12-22)
+- [x] Fixed: the town header's élan link reopened a closing report already seen; it now returns like the door
+- [x] Commit and push (pushed in cfd0882)
 
 ## Phase 1 · Storage quantities (2026-12-22)
 - [x] Content: doubled polish/art prices, bottle 50 / pack 25 units, 5 per set, case of 5 for 4, use and stock helpers

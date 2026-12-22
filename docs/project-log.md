@@ -6,7 +6,6 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 | Status | Issue or limitation | Next check |
 | --- | --- | --- |
-| Verify next | The [main salon](../game.html) door now leads to the [town](../town.html) and back to the paused shift. | Check right-click mode, unpaid bills and a set in progress across the trip, and reload after returning. See the 2026-12-22 entry. |
 | Verify next | Polish and art now run out (save version 10). | Check the Vietnamese Storage tab and a technician's swap in the real UI. See the 2026-12-22 Phase 1 entry. |
 | Watch | The production game entry is about 103 kB plus a shared 729 kB scene chunk before gzip. The landing page shares an 18 kB module for recipes, pricing and nail art. | Measure game startup on a slower machine before adding more models. Keep the landing page independent of Three.js. |
 | Tooling | `npm audit` flags the locked Vite 8.0.16 development dependency. | Use loopback for local development. Track a Vite update separately and repeat the audit and build. |
@@ -15,6 +14,16 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Planned | The salon now expands to four desks. Gel shares the polish brush. Guided details include magnetic cat-eye polish. | A pedicure lounge, unrestricted freehand art, more furniture collections and technician specialties remain planned. See [progression](progression.md). |
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
+
+## 2026-12-22 · Walk outside checks and the header link fix
+
+- [x] **Checked** at 1280 × 720 with a disposable save (technician hired, right-click movement on):
+  - Right-click walking reaches the door and the label switches to "E · Walk outside"; from across the room, clicking it shows "Right-click the floor to walk to the door."
+  - Leaving with an unpaid bill at the till, and again with a technician's set 7.6 s from done: the saved clock stayed at 71.33 s through 10 s in town. Back inside, both bills were still at the till and the set finished from where it stopped.
+  - A reload right after returning kept all three unpaid bills; the last two waits only moved the clock as far as 17:00 closing.
+  - Vietnamese: "E · Ra phố", the walk-to-the-door hint, "Tiệm đang tạm dừng" and the town controls.
+- [x] **Fixed.** Repro: after closing, dismiss the report with Stay in salon, walk out, then return with the élan link in the town header instead of élan's door. The closing report opened again, because the link went to `game.html` without `?from=town`. The link in [town/main.ts](../src/town/main.ts) now matches the door. Rechecked: the same steps open the closed salon with no report. Typecheck passed.
+- [ ] **Note.** Reloading `game.html` after hours still shows the closing report again. That predates Walk outside and is left as it is.
 
 ## 2026-12-22 · Bottle and case help in the shop
 
@@ -40,7 +49,7 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 - [x] **Built.** A **Walk outside** label sits above élan's door in [game.html](../game.html) during the shift and after hours, next to the guest greeting. Click it or press E within reach of the door (`outside` anchor in [scene.ts](../src/world/scene.ts)). The game saves and opens `town.html?from=salon`. The shift is paused because the simulation only runs on the salon page. The [town](../src/town/main.ts) reads the saved owner's look with `savedLook()` in [progress.ts](../src/storage/progress.ts), so the street shows the player's own owner, and the header reads "Your salon is paused". Entering élan returns to `game.html?from=town`. After hours that return skips the closing report already seen. Without `?from=salon`, or without a finished owner, the town stays the standalone demo with its sample tour. English and Vietnamese text added.
 - [x] **Checked** at 1280 × 720 in an isolated Chrome profile with a disposable save (male owner, Lily seated on day 1). The label showed above the door with Welcome Lily beside it. E opened the town with the male owner outside élan. The saved clock stayed at 6.15 s while outside. E at élan returned to the same shift with Lily at her desk and 30 coins. With the save set to closed after hours, Stay in salon → E → E came back to After hours with Decorate and Day report and no repeated report. Plain `town.html` still opens the sample tour. Typecheck and production build passed (existing chunk warning). The town's only console error is a 404 for `/favicon.ico`, which `town.html` does not declare. `npm test` was not run.
-- [ ] **Still to check.** Right-click movement mode, leaving with an unpaid bill at the till and with a set in progress, reloading after returning (no lost or duplicate payment), and the Vietnamese layout of the label. The landing entry was checked at 390 × 844 and 1280 × 720 with no horizontal overflow.
+- [x] **Still to check** (done, see "Walk outside checks and the header link fix" above). Right-click movement mode, leaving with an unpaid bill at the till and with a set in progress, reloading after returning (no lost or duplicate payment), and the Vietnamese layout of the label. The landing entry was checked at 390 × 844 and 1280 × 720 with no horizontal overflow.
 
 ## 2026-12-21 · Next step · Walk outside from the main salon
 

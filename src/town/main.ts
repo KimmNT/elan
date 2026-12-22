@@ -13,7 +13,8 @@ translatePage()
 const owner = new URLSearchParams(location.search).get('from') === 'salon' ? savedLook(browserStore()) : null
 if (owner) {
   find('header span').textContent = t('Your salon is paused')
-  find<HTMLAnchorElement>('header a').href = './game.html'
+  // Same return as élan's door, so a closing report already seen does not open again.
+  find<HTMLAnchorElement>('header a').href = './game.html?from=town'
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = { cafe: Coffee, salon: Flower2, shop: KeyRound, park: Trees }

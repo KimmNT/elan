@@ -15,6 +15,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Fuller Décor room
+
+- [x] **Built.** Same treatment for Décor: a console with vases and candlesticks under a round mirror (left wall), shelves of ceramics and books and a clock behind Arthur, pendant lamps, a rug, coffee table and cushions at the armchair, a side table with flowers, a basket of throws, a pampas vase at the front (first placed by the door, where it hid the owner on entry; moved) ([interior.ts](../src/town/interior.ts)).
+- [x] **Checked.** Typecheck, build, `npm test`; routing probe 318 walks per room, no stuck spot; screenshot at 1442.
+
 ## 2026-12-22 · Fuller Nail supply and Fashion rooms
 
 - [x] **Built.** The owner found the two rooms sparse. Nail supply: polish wall on the left wall, carousel by the door, charm jars, the salon's manicure table, a painted bottle sign, pendant lamps, a stand of new shades on the counter, a rug. Fashion: round table of knits and a hat, fitting-room curtain, pouf, bag and sweater shelves behind the counter, sketches, pendant lamps, flowers, a plant, floor shoes, a rug ([interior.ts](../src/town/interior.ts)). Front furniture blocks out to the walls.

@@ -287,7 +287,80 @@ function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
     box(scene, 0.4, 0.3, 2.4, 1, 0.45, 0.9, 0x759d95, 0.1)
     box(scene, 0.4, 0.8, 2.78, 1, 0.75, 0.2, 0x759d95, 0.1)
     for (const dx of [-0.45, 0.45]) box(scene, 0.4 + dx, 0.6, 2.4, 0.16, 0.3, 0.9, 0x6a8d85, 0.06)
-    blocks.push({ x0: -0.15, x1: 0.95, z0: 1.9, z1: 2.9 })
+    // Cushions on the armchair.
+    box(scene, 0.2, 0.72, 2.6, 0.34, 0.3, 0.12, 0xe2c99c, 0.06).rotation.z = 0.2
+    box(scene, 0.6, 0.72, 2.6, 0.32, 0.28, 0.12, 0xb46941, 0.06).rotation.z = -0.15
+    blocks.push({ x0: -0.15, x1: 0.95, z0: 1.9, z1: half.z })
+    // A rug and a low coffee table in front of the armchair, with books, a bowl and a candle.
+    rug(scene, 0.6, 1.6, 1.4, 0.9, 0xe2c99c, 0xb46941)
+    box(scene, 0.4, 0.36, 1.4, 1.0, 0.06, 0.52, wood, 0.03)
+    for (const [dx, dz] of [[-0.42, -0.2], [0.42, -0.2], [-0.42, 0.2], [0.42, 0.2]]) box(scene, 0.4 + dx, 0.17, 1.4 + dz, 0.05, 0.34, 0.05, 0x5a4636)
+    for (let k = 0; k < 3; k++) box(scene, 0.15, 0.42 + k * 0.05, 1.42, 0.32 - k * 0.03, 0.05, 0.24, [0x759d95, 0xc78b85, 0xe9dcc4][k], 0.01)
+    cylinder(scene, 0.62, 0.45, 1.38, 0.16, 0.09, 0.1, 0x6d8a9c)
+    for (const [dx, c] of [[-0.04, 0xe2c99c], [0.05, 0xb46941]] as const) oval(scene, 0.62 + dx, 0.5, 1.38, 0.05, 0.05, 0.05, c)
+    cylinder(scene, 0.8, 0.45, 1.55, 0.05, 0.05, 0.12, 0xf2ead8)
+    blocks.push({ x0: -0.15, x1: 0.95, z0: 1.1, z1: 1.7 })
+    // A side table with flowers beside the chair.
+    cylinder(scene, 1.4, 0.55, 2.5, 0.25, 0.25, 0.04, wood)
+    cylinder(scene, 1.4, 0.27, 2.5, 0.04, 0.04, 0.54, 0x5a4636)
+    flowers(scene, 1.4, 0.57, 2.5)
+    blocks.push({ x0: 1.1, x1: 1.7, z0: 2.2, z1: half.z })
+    // A console on the left wall with vases and candlesticks, under a round mirror.
+    box(scene, -3.75, 0.75, -1.2, 0.45, 0.06, 1.4, wood, 0.02)
+    box(scene, -3.75, 0.37, -1.2, 0.4, 0.7, 1.3, 0x8d6a4c, 0.03)
+    for (const dz of [-0.33, 0.33]) oval(scene, -3.53, 0.37, -1.2 + dz, 0.02, 0.02, 0.02, 0xc6a368)
+    cylinder(scene, -3.75, 0.95, -1.65, 0.1, 0.07, 0.34, 0xc78b85)
+    oval(scene, -3.75, 0.9, -1.25, 0.14, 0.14, 0.14, 0x759d95)
+    for (const dz of [-0.75, -0.62]) cylinder(scene, -3.75, 0.88, dz, 0.025, 0.04, 0.2 + (dz + 0.75), 0xc6a368)
+    cylinder(scene, -3.94, 1.75, -1.2, 0.42, 0.42, 0.04, 0xc6a368).rotation.z = Math.PI / 2
+    cylinder(scene, -3.91, 1.75, -1.2, 0.36, 0.36, 0.02, 0xcfe0e6).rotation.z = Math.PI / 2
+    blocks.push({ x0: -half.x, x1: -3.5, z0: -1.95, z1: -0.45 })
+    // A basket of rolled throws beside the rug stack.
+    cylinder(scene, -1.0, 0.22, -2.6, 0.24, 0.2, 0.44, 0xc9a56e)
+    for (const [dx, c] of [[-0.08, 0xb46941], [0.07, 0x759d95], [0, 0xe2c99c]] as const) {
+      const roll = cylinder(scene, -1.0 + dx, 0.5, -2.6, 0.07, 0.07, 0.35, c)
+      roll.rotation.z = dx * 2
+    }
+    blocks.push({ x0: -1.3, x1: -0.7, z0: -2.9, z1: -2.3 })
+    // A tall floor vase of pampas grass at the front, between the side table and the corner plant.
+    const vase = { x: 2.35, z: 2.6 }
+    cylinder(scene, vase.x, 0.35, vase.z, 0.16, 0.12, 0.7, 0xe9dcc4)
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9, lean = 0.18 + (i % 3) * 0.08
+      const stem = cylinder(scene, vase.x + Math.cos(a) * lean * 0.6, 1.15, vase.z + Math.sin(a) * lean * 0.6, 0.008, 0.008, 0.9, 0xb99b6b)
+      stem.rotation.set(Math.sin(a) * lean, 0, -Math.cos(a) * lean)
+      oval(scene, vase.x + Math.cos(a) * lean * 1.4, 1.6, vase.z + Math.sin(a) * lean * 1.4, 0.06, 0.16, 0.06, 0xead9b8)
+    }
+    // Reaches the corner plant's block, so no thin strip is left between them.
+    blocks.push({ x0: 2.1, x1: 3.2, z0: 2.3, z1: half.z })
+    // Behind Arthur: shelves of ceramics and books, a clock, and lamps over the counter.
+    for (const y of [1.3, 1.9]) box(scene, 2, y, -2.85, 2.6, 0.05, 0.28, wood, 0.01)
+    for (const [x, c, h] of [[0.9, 0xc78b85, 0.3], [1.3, 0x6d8a9c, 0.22], [2.7, 0xe9dcc4, 0.34], [3.1, 0x759d95, 0.24]] as const)
+      cylinder(scene, x, 1.33 + h / 2, -2.85, 0.08, 0.1, h, c)
+    for (let i = 0; i < 6; i++) box(scene, 1.7 + i * 0.09, 1.45, -2.85, 0.07, 0.26 + (i % 3) * 0.03, 0.2, [0xb46941, 0x6d8a9c, 0xe2c99c, 0x984454, 0x759d95, 0x5a4636][i], 0.01)
+    for (const [x, c] of [[1.0, 0xe2c99c], [1.6, 0xb46941], [2.4, 0x6d8a9c], [3.0, 0xc78b85]] as const) oval(scene, x, 2.02, -2.85, 0.11, 0.09, 0.11, c)
+    picture(scene, 2, 2.55, 0.5, 0.5, c => {
+      c.fillStyle = '#f2ead8'
+      c.beginPath()
+      c.arc(128, 128, 120, 0, Math.PI * 2)
+      c.fill()
+      c.strokeStyle = '#5a4636'
+      c.lineWidth = 10
+      c.lineCap = 'round'
+      c.beginPath()
+      c.moveTo(128, 128)
+      c.lineTo(128, 52)
+      c.moveTo(128, 128)
+      c.lineTo(180, 150)
+      c.stroke()
+      for (let h = 0; h < 12; h++) {
+        const a = (h / 12) * Math.PI * 2
+        c.fillRect(124 + Math.cos(a) * 100, 124 + Math.sin(a) * 100, 8, 8)
+      }
+    })
+    for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0x7b8a5e)
+    cylinder(scene, 1.0, 1.2, -1.55, 0.07, 0.09, 0.28, 0xe9dcc4)
+    oval(scene, 1.0, 1.4, -1.55, 0.12, 0.06, 0.12, 0x759d95)
   }
 }
 

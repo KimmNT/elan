@@ -36,7 +36,7 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Tests written (tests/requests.test.mjs, version 8 asserts)
 - [x] Live check: decline, dream request, buying supplies, brush switch, handle art
 - [x] Landing page update entry
-- [ ] Run `npm test` (needs the user's go-ahead)
+- [x] Run `npm test`: 80 of 80 pass after the timing-test update (2026-12-22)
 - [ ] Live check: trend premium, technician skipping a dream request, declined count in the closing report (declined count seen 2026-12-18)
 
 ## 2026-12-18 playtest feedback
@@ -60,7 +60,7 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 
 ## Slower technicians (+5 s per job)
 - [x] Service times, shop text, Vietnamese, progression doc, landing and log entries
-- [ ] Update test expectations after an approved `npm test` run, then commit and push
+- [x] Update test expectations after an approved `npm test` run, then commit and push
 
 ## Salon expansion
 - [x] Plan agreed and written to docs/salon-expansion.md
@@ -84,7 +84,7 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Save version 10: migrate owned consumables to one full bottle or pack, validate stock
 - [x] UI: shop buy bottle / case, Storage counts with sets, Running low and Out of stock, closing report substitutes, Vietnamese
 - [x] Tests written: new `tests/storage.test.mjs`, version asserts 9 → 10, supplies test rewritten; values checked with probes
-- [ ] Run `npm test` (needs the owner's go-ahead)
+- [x] Run `npm test`: 80 of 80 pass (2026-12-22)
 - [x] Docs: progression, nail recipes, glossary, landing entry and computer screenshot, project log; typecheck, build, live check, landing gate
 - [ ] Not checked live: Vietnamese Storage tab, a technician's swap through the real UI (checked by script only)
 - [x] Codex review (`t5q`, 2026-12-22): fixed two stale tests, swap billing (request kept, mismatch bill), no refill of damaged version 10 saves, Running low at two sets; added tests for each

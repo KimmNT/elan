@@ -93,7 +93,7 @@ test('rent tiers, gel usage, both wages and a second station change the exact se
     assert.ok(game.buy('desk'))
     assert.equal(bills(s).wages,senior?16:10)
     assert.ok(game.greet(1))
-    game.tick(12)
+    game.tick(17) // long enough for a junior's gel set
     assert.equal(bills(s).water,2)
     assert.ok(game.checkout(1))
     game.closeEarly()

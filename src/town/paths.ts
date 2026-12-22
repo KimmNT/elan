@@ -1,5 +1,19 @@
 export type Point = { x: number; z: number }
 
+/** The pavement runs from x = −33 to 33; the promenade, bridge and park only between −9 and 9. */
+export const streetEnd = 33
+/** Street trees in the gaps between storefronts, drawn by street.ts. */
+export const streetTrees = [-27.5, -21, -15, -9, -3.16, 3.18, 9, 15, 20.8, 27.2]
+/** People who stand still on the pavement, drawn by walkers.ts. */
+export const standing = [
+  { x: -29.6, z: 1.4, person: 8, yaw: -0.2 }, // outside the décor store
+  { x: -25.3, z: 1.4, person: 3, yaw: -0.3 }, // on the library steps
+  { x: -10.6, z: 2.15, person: 7, yaw: 2.6 }, // waiting at a restaurant table
+  { x: 13.4, z: 1.35, person: 1, yaw: -0.5 }, // looking at the polish racks
+  { x: 19.4, z: 1.4, person: 5, yaw: 0.6 }, // by the mannequins
+  { x: 25.6, z: 1.45, person: 6, yaw: 0.4 }, // reading a notice outside City Hall
+]
+
 // Ground footprints in street.ts, padded for the walker. The two banks
 // leave a corridor between the railings, including the flower bed opening.
 const boxes = [
@@ -8,6 +22,7 @@ const boxes = [
   [4.74, 10, 4.18, 9.47],
   [-1.18, 1.18, 0, 1.42], // salon step
   [-8.84, -3.69, 0, 2.38], // café tables and chairs
+  [-14.48, -9.52, 0, 2.3], // restaurant tables and chairs
   [4.75, 7.4, 0, 2.29], // bicycle
   [-5.45, -2.55, 9, 10.26], // benches
   [7.55, 10, 9, 10.26],
@@ -15,13 +30,17 @@ const boxes = [
 const circles = [
   // center X, center Z, radius
   [-2.18, 1.01, 0.66], [2.18, 1.01, 0.66],
-  [-3.16, 0.9, 0.77], [3.18, 0.9, 0.77],
+  ...streetTrees.map(x => [x, 0.9, 0.77]),
+  ...standing.map(p => [p.x, p.z, 0.32]),
   [-7.93, 9.37, 0.51], [-5.1, 17.1, 0.55], [6.37, 17.2, 0.51],
   [-4.1, 14.51, 2.65], [6.9, 14.51, 2.65], // fountains and flower borders
 ]
 
 export function walkable({ x, z }: Point): boolean {
-  return Math.abs(x) <= 9 && z >= 1.2 && z <= 17.8 &&
+  // The long pavement in front of the shops, then the promenade, bridge and park in the middle.
+  const pavement = Math.abs(x) <= streetEnd && z >= 1.2 && z <= 4.18
+  const middle = Math.abs(x) <= 9 && z >= 1.2 && z <= 17.8
+  return (pavement || middle) &&
     !boxes.some(([left, right, near, far]) => x >= left && x <= right && z >= near && z <= far) &&
     !circles.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 <= r ** 2)
 }
@@ -69,9 +88,10 @@ function clear(a: Point, b: Point): boolean {
 }
 
 // Quarter-unit grid with a blocked column between rows.
-const stride = 74
+const reach = streetEnd * 4
+const stride = reach * 2 + 2
 const ground = new Map<number, Point>()
-for (let z = 5; z <= 71; z++) for (let x = -36; x <= 36; x++) {
+for (let z = 5; z <= 71; z++) for (let x = -reach; x <= reach; x++) {
   const p = { x: x / 4, z: z / 4 }
   if (walkable(p)) ground.set(z * stride + x, p)
 }

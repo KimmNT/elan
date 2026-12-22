@@ -1,4 +1,7 @@
-import { createElement, Coffee, KeyRound, Flower2, Trees, Moon, Sun, Sparkles } from 'lucide'
+import {
+  createElement, BookOpen, Brush, Coffee, KeyRound, Flower2, Landmark, Shirt, Sofa, Trees, Moon, Sun, Sparkles,
+  UtensilsCrossed,
+} from 'lucide'
 import { defaultLook } from '../content/wardrobe.ts'
 import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
@@ -17,7 +20,10 @@ if (owner) {
   find<HTMLAnchorElement>('header a').href = './game.html?from=town'
 }
 const pins = {} as Record<Place, HTMLButtonElement>
-const icons = { cafe: Coffee, salon: Flower2, shop: KeyRound, park: Trees }
+const icons = {
+  cityhall: Landmark, library: BookOpen, rentWest: KeyRound, restaurant: UtensilsCrossed, cafe: Coffee,
+  salon: Flower2, shop: KeyRound, supply: Brush, fashion: Shirt, decor: Sofa, rentEast: KeyRound, park: Trees,
+}
 const card = find('section'),
   dialog = find<HTMLDialogElement>('dialog')
 const time = find('button#time')
@@ -52,11 +58,30 @@ const use = find<HTMLButtonElement>('#use')
 const hint = find('#hint')
 const controls = find('footer')
 const walkHint = matchMedia('(pointer: coarse)').matches ? 'Tap the street to walk' : 'WASD or right-click to walk'
-const actionLabels = {
+const actionLabels: Record<Place, string> = {
+  cityhall: 'Visit City Hall',
+  library: 'Visit the library',
+  rentWest: 'View shop',
+  restaurant: 'Look at the menu',
   salon: 'Enter élan',
   cafe: 'Talk to Lily',
   shop: 'View shop',
+  supply: 'Visit the nail supply store',
+  fashion: 'Visit the fashion store',
+  decor: 'Visit the décor store',
+  rentEast: 'View shop',
   park: 'Rest at the park',
+}
+// Buildings whose inside arrives later: what each is for, shown on its card for now.
+const comingSoon: Partial<Record<Place, [string, string]>> = {
+  cityhall: ['City Hall', 'Permits, leases and town news. Its doors open with élan’s story.'],
+  library: ['Library', 'Quiet shelves and old town records. It opens with élan’s story.'],
+  restaurant: ['Restaurant', 'Lunch and dinner for busy owners. Meals arrive when your owner gets hungry.'],
+  supply: ['Nail supply', 'Polish, nail art and tools, cheaper than ordering from the salon computer. Shopping here opens soon.'],
+  fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Shopping here opens soon.'],
+  decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Shopping here opens soon.'],
+  rentWest: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
+  rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
 }
 
 function promptFor(key: Place | null) {
@@ -111,14 +136,18 @@ function visit(key: Place | null) {
   current = key
   map.select(key)
   card.hidden = !key
-  card.classList.toggle('opposite', key === 'shop')
+  // Keep the card off the building: places right of the view's centre get it on the left.
+  card.classList.toggle('opposite', !!key && key !== 'park' && places[key].x > map.focus)
   controls.hidden = !!key
   if (!key) {
     promptFor(map.walk.near)
     if (!use.hidden) use.focus({ preventScroll: true })
     return
   }
-  if (key === 'shop') {
+  const soon = comingSoon[key]
+  if (soon) {
+    describe(soon[0], soon[1])
+  } else if (key === 'shop') {
     describe(
       open ? 'Pedicure spa' : 'Shop for rent',
       open
@@ -159,7 +188,9 @@ function changeStyle(next: Mode) {
   for (const button of document.querySelectorAll('nav button'))
     button.setAttribute('aria-pressed', String(button.id === next))
   find('#pins').hidden = mode === 'walk'
-  hint.textContent = t(mode === 'walk' ? walkHint : 'Choose a place to fast travel')
+  // Tall screens see only part of the street on the map, which pans with a sideways drag.
+  const mapHint = innerWidth < innerHeight ? 'Drag along the street, then choose a place' : 'Choose a place to fast travel'
+  hint.textContent = t(mode === 'walk' ? walkHint : mapHint)
   promptFor(map.walk.near)
 }
 const canvas = find<HTMLCanvasElement>('#street')

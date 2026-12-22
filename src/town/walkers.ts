@@ -2,7 +2,7 @@ import * as T from 'three'
 import { defaultLook, type Look } from '../content/wardrobe.ts'
 import { Person } from '../world/people.ts'
 import { finish, group, oval } from '../world/props.ts'
-import { floorHeight, move, route, walkable } from './paths.ts'
+import { floorHeight, move, route, standing, walkable } from './paths.ts'
 
 type Point = { x: number; z: number }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -89,9 +89,21 @@ function groundPosition(mesh: T.Mesh, point: Point, lift: number) {
 export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')) {
   const owner = new Person(scene, 2, 'player', look)
   const lily = new Person(scene, 0, 'guest')
-  const passerby = new Person(scene, 4, 'guest')
+  // Neighbours who stroll back and forth along their own stretch of pavement, and pause for the owner.
+  // Lanes that share a stretch keep at least 0.45 apart, so neighbours pass rather than walk through each other.
+  const strollers = [
+    { person: 4, from: -7.8, to: 7.8, z: 3.85, phase: -1.4 },
+    { person: 2, from: -32, to: -10, z: 2.85, phase: 0.3 },
+    { person: 8, from: -20, to: 4, z: 3.35, phase: 2.1 },
+    { person: 3, from: 8, to: 32, z: 3.4, phase: 1 },
+    { person: 7, from: 14, to: 31, z: 3.85, phase: 4 },
+    { person: 5, from: -31, to: -16, z: 3.85, phase: 5.2 },
+    { person: 6, from: 2, to: 20, z: 2.85, phase: 3.3 },
+  ].map(lane => ({ ...lane, body: new Person(scene, lane.person, 'guest'), pace: 2.5 / (lane.to - lane.from) }))
+  // Neighbours who stand still outside the shops.
+  const standers = standing.map(spot => ({ ...spot, body: new Person(scene, spot.person, 'guest') }))
   const cat = makeCat(scene)
-  for (const person of [owner, lily, passerby]) animated(person.root)
+  for (const person of [owner, lily, ...strollers.map(s => s.body), ...standers.map(s => s.body)]) animated(person.root)
   const texture = contactTexture()
   function contact(width: number, depth: number) {
     const shadow = new T.Mesh(new T.PlaneGeometry(width, depth), new T.MeshBasicMaterial({
@@ -101,7 +113,13 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
     return shadow
   }
   const ownerShadow = contact(.96, .86), catShadow = contact(.58, .68)
-  const lilyShadow = contact(.90, .82), passerbyShadow = contact(.90, .82)
+  const lilyShadow = contact(.90, .82)
+  const strollShadows = strollers.map(() => contact(.90, .82))
+  for (const spot of standers) {
+    spot.body.root.position.set(spot.x, floorHeight(spot), spot.z)
+    spot.body.root.rotation.y = spot.yaw
+    groundPosition(contact(.90, .82), spot, .015)
+  }
   const marker = new T.Mesh(new T.RingGeometry(.32, .355, 48), new T.MeshBasicMaterial({
     color: 0xf2bc58, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide,
   }))
@@ -141,10 +159,11 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
     cat.root.rotation.y = yaw
   }
 
-  let stroll = -1.4
-  const strollStart = { x: -7.8, z: 3.75 }, strollEnd = { x: 7.8, z: 3.75 }
-  const hasStroller = clearSegment(strollStart, strollEnd)
-  passerby.root.visible = passerbyShadow.visible = hasStroller
+  // A lane that crosses blocked ground is left out rather than walking through a prop.
+  strollers.forEach((lane, i) => {
+    const clear = clearSegment({ x: lane.from, z: lane.z }, { x: lane.to, z: lane.z })
+    lane.body.root.visible = strollShadows[i].visible = clear
+  })
 
   return {
     update(p: Point, yaw: number, walking: boolean, dt: number, teleport: boolean) {
@@ -197,17 +216,20 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
       groundPosition(catShadow, visiblePoint, .012)
       cat.pose(dt, moving)
 
-      if (hasStroller) {
-        const nextProgress = (Math.sin(stroll + dt * .16) + 1) / 2
-        const next = { x: T.MathUtils.lerp(strollStart.x, strollEnd.x, nextProgress), z: strollStart.z }
-        const stepping = distance(next, p) > .65 || distance(next, p) > distance(passerby.root.position, p)
-        if (stepping) stroll += dt * .16
-        const progress = (Math.sin(stroll) + 1) / 2
-        const point = { x: T.MathUtils.lerp(strollStart.x, strollEnd.x, progress), z: strollStart.z }
-        passerby.root.position.set(point.x, floorHeight(point), point.z)
-        passerby.root.rotation.y = Math.cos(stroll) > 0 ? Math.PI / 2 : -Math.PI / 2
-        passerby.pose(dt, stepping && Math.abs(Math.cos(stroll)) > .12, false)
-        groundPosition(passerbyShadow, point, .015)
+      for (const spot of standers) spot.body.pose(dt, false, false)
+      for (const [i, lane] of strollers.entries()) {
+        if (!lane.body.root.visible) continue
+        const along = (phase: number) => ({ x: T.MathUtils.lerp(lane.from, lane.to, (Math.sin(phase) + 1) / 2), z: lane.z })
+        const next = along(lane.phase + dt * lane.pace)
+        // Wait rather than walk into the owner; carry on once the owner steps aside.
+        const here = { x: lane.body.root.position.x, z: lane.body.root.position.z }
+        const stepping = distance(next, p) > .65 || distance(next, p) > distance(here, p)
+        if (stepping) lane.phase += dt * lane.pace
+        const point = along(lane.phase)
+        lane.body.root.position.set(point.x, floorHeight(point), point.z)
+        lane.body.root.rotation.y = Math.cos(lane.phase) > 0 ? Math.PI / 2 : -Math.PI / 2
+        lane.body.pose(dt, stepping && Math.abs(Math.cos(lane.phase)) > .12, false)
+        groundPosition(strollShadows[i], point, .015)
       }
     },
   }

@@ -59,9 +59,25 @@ After a few hours a player has unlocked every pet, plant and piece of furniture,
 - **Fashion store**: clothes and accessories from the Fashion catalog.
 - **Manicure supply store**: polish, tools, charms and nail accessories. This is a supplier, not a rival salon.
 - **Décor store**: furniture, plants, pets and room finishes.
-- The salon computer keeps selling everything it sells today. The stores sell the same things so players have a place to go. Proposal, not yet confirmed: each store also has a few items the computer does not sell.
+- The salon computer keeps selling everything it sells today. The stores sell the same things so players have a place to go. No store sells items the computer does not (decided December 22).
+- The Nail supply store charges 15% less than the computer for the same polish, art and cases. Fashion and Décor charge computer prices.
 - Anything bought in the fashion, manicure supply or décor store is delivered straight to the salon and wardrobe, as a computer purchase is. It does not go in the bag.
-- Today's demo has the café, the park and a shop for rent. The others are still to be built.
+
+### The street (built December 22)
+
+One long street that the camera follows. Buildings stand 6 units apart, west to east:
+
+Décor · Library · *For rent* · Restaurant · Café · **élan** · *For rent* · Nail supply · Fashion · City Hall · *For rent*
+
+- City Hall stands at the east end because the view looks slightly west, so a tower at the west end was cut off at the top of the screen.
+- The three shops for rent are spread out, as the owner asked: one next to élan, one between the library and the restaurant, and one at the far east end.
+- Every building has its own look, sign, pin, walk stop and card. Only the café, the park and the shop next door have scenes so far. The others say they open soon.
+- Seven neighbours stroll the pavement and one stands outside each new building.
+- The map views zoom out to the whole street on wide screens. On tall screens they keep the walking width and pan with a sideways drag.
+
+### Renting a shop (idea, December 22)
+
+An old owner has to move out and lets their shop. The player goes to ask for it. The rent depends on the owner's personal stats: a friendly owner gets a low price, a harsh one a high price. This belongs with the story and the stats (Phases 5 and 6).
 
 ### Storage holds quantities (agreed December 22)
 
@@ -124,7 +140,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ## Next step for the demo
 
-Connect **Walk outside** in the [main salon](../game.html) to the [town](../town.html). Keep the whole street in view while walking and return through élan’s door to the same salon. The [project log](project-log.md) records the missing button, proposed shift behaviour and checks. Renting another store and running several teams remain separate work.
+Open the stores (Phase 3b): shop inside the Nail supply, Fashion and Décor stores, with deliveries straight to the salon. In Manager mode the salon keeps running while the owner is out, and if 17:00 passes, the closing report waits for the owner's return. **Walk outside** already links the [main salon](../game.html) and the [town](../town.html). Renting another store and running several teams remain separate work.
 
 ## Build order
 

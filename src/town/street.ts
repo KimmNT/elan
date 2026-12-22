@@ -1,9 +1,21 @@
 import * as T from 'three'
+import { streetTrees } from './paths.ts'
 
+// The street runs west to east, one building every 6 units. The three shops for rent sit apart
+// (−18, 6 and 30): in the story an old owner moves out and élan asks to take the lease.
+// City Hall's tower stands at the east end: the view turns slightly west, so the west end sits highest on screen.
 export const places = {
+  decor: { x: -31, y: 6.1, z: -1.8, name: 'Décor' },
+  library: { x: -24, y: 6.6, z: -1.8, name: 'Library' },
+  rentWest: { x: -18, y: 5.75, z: -2, name: 'For rent' },
+  restaurant: { x: -12, y: 6.2, z: -1.8, name: 'Restaurant' },
   cafe: { x: -6, y: 6.3, z: -1.8, name: 'Café' },
   salon: { x: 0, y: 6.95, z: -1.4, name: 'élan' },
   shop: { x: 6, y: 5.85, z: -2, name: 'For rent' },
+  supply: { x: 12, y: 6, z: -1.8, name: 'Nail supply' },
+  fashion: { x: 18, y: 6.5, z: -1.8, name: 'Fashion' },
+  cityhall: { x: 24, y: 7.6, z: -1.8, name: 'City Hall' },
+  rentEast: { x: 30, y: 5.75, z: -2, name: 'For rent' },
   park: { x: -4, y: 0.75, z: 9.05, name: 'Park' },
 }
 export type Place = keyof typeof places
@@ -236,12 +248,105 @@ export function makeStreet(scene: T.Scene) {
   spa.visible = false
   scene.add(empty, spa)
 
+  // The rest of the street, in the café's style: a house, a striped awning and a painted sign.
+  function storefront(x: number, h: number, wall: string, trim: string, colors: string[], stripe: string, label: string) {
+    house(x, -0.6, h, wall, trim, colors)
+    awning(x, 2.6, -0.55, 4.69, stripe)
+    scene.add(sign(label, x, 3.31, -0.06, 2.3, 0.64, trim, cream))
+  }
+  // An empty shop: shutters down and a sign in the door, waiting for its old owner to let it go.
+  function forRent(x: number, wall: string, trim: string, shutter: string[]) {
+    house(x, -0.6, 4.4, wall, trim, tile)
+    for (let i = 0; i < 13; i++) box(shutter[i % 2], x, 0.39 + 0.16 * i, -0.12, 4.51, 0.167, 0.13)
+    scene.add(sign('For rent', x, 1.56, -0.03, 1.9, 0.62, cream, trim))
+  }
+  function chairs(x: number, z: number, color: string) {
+    for (const dir of [-1, 1]) {
+      const xx = x + dir * 0.74
+      pole(color, xx, 0.51, z + 0.09, 0.54, 0.15, 0.54)
+      pole(wood, xx, 0.25, z + 0.09, 0.16, 0.5, 0.16)
+      box(color, xx + dir * 0.22, 0.76, z + 0.09, 0.1, 0.5, 0.44)
+    }
+  }
+
+  // City Hall, between Fashion and the east shop for rent: the widest front, with columns, steps and a clock tower.
+  {
+    const x = 24, z = -0.6, h = 5.6, w = 6, stone = '#efe3c8', blue = '#4e6680'
+    box(stone, x, h / 2, z - 2.2, w, h, 4.4)
+    box(cream, x, h - 0.08, z - 2.2, w + 0.3, 0.3, 4.7)
+    for (const row of [1.5, 3.2]) for (const dx of [-2.3, -1.15, 1.15, 2.3]) windowPane(x + dx, row, z, 0.74, 1.26, blue)
+    box(blue, x, 1.25, z + 0.08, 1.3, 2.5, 0.27)
+    windowPane(x, 1.49, z + 0.23, 0.9, 1.4, blue)
+    windowPane(x, 3.2, z, 0.9, 1.26, blue)
+    for (let i = 0; i < 3; i++) box('#e3d3b4', x, 0.08 + i * 0.16, z + 0.95 - i * 0.25, w - 0.4 - i * 0.5, 0.16, 0.6)
+    for (const dx of [-2.7, -1.72, -0.6, 0.6, 1.72, 2.7]) pole(cream, x + dx, 2.2, z + 0.55, 0.3, 4.1, 0.3)
+    box(stone, x, 4.45, z + 0.55, w + 0.2, 0.62, 0.75)
+    scene.add(sign('City Hall', x, 4.45, z + 0.94, 2.5, 0.56, blue, cream))
+    roof(x, h, z - 2.2, w + 0.6, 5.3, 1, ['#55708c', '#61809e', '#4a6380'])
+    // A short tower, so its spire stays on screen at the street's east end.
+    box(stone, x, h + 1.05, z - 1.7, 1.7, 2.1, 1.7)
+    pole(cream, x, h + 1.3, z - 0.83, 1.05, 0.1, 1.05, Math.PI / 2)
+    box(blue, x, h + 1.42, z - 0.76, 0.06, 0.32, 0.03)
+    box(blue, x + 0.1, h + 1.3, z - 0.76, 0.24, 0.06, 0.03)
+    part(cone, blue, x, h + 2.5, z - 1.7, 2.2, 0.8, 2.2)
+    for (const dir of [-1, 1]) flowers(x + dir * 2.4, 0.2, z + 1.4, 1.4)
+  }
+
+  // Library: slate roof, a column either side of the door and two stone steps.
+  house(-24, -0.6, 5.2, '#dccdb4', '#5a6b80', ['#5d6d80', '#6f7f93', '#526175'])
+  for (let i = 0; i < 2; i++) box('#cdbb9d', -24, 0.08 + i * 0.16, 0.35 - i * 0.25, 2.6 - i * 0.5, 0.16, 0.55)
+  for (const dir of [-1, 1]) pole(cream, -24 + dir * 0.95, 1.4, -0.1, 0.26, 2.8, 0.26)
+  scene.add(sign('Library', -24, 3.31, -0.06, 2.3, 0.6, '#5a6b80', cream))
+
+  forRent(-18, '#ead2b6', '#7d5b45', ['#a1806c', '#bf9c84'])
+
+  // Restaurant: red awning and two dinner tables with candles out front.
+  storefront(-12, 4.8, '#f4b89a', '#7b3328', ['#a8473a', '#bd5a48', '#963d31'], '#b8443a', 'Restaurant')
+  for (const x of [-13.4, -10.6]) {
+    pole(wood, x, 0.46, 1.5, 0.1, 0.92, 0.1)
+    pole(cream, x, 0.92, 1.5, 1.1, 0.12, 1.1)
+    pole('#c8463a', x, 0.99, 1.5, 0.46, 0.03, 0.46)
+    ball('light', x, 1.09, 1.5, 0.1, 0.16, 0.1)
+    chairs(x, 1.41, '#7b3328')
+  }
+
+  // Nail supply: pink front and polish racks either side of the door.
+  storefront(12, 4.6, '#f6cfdc', '#8e4a68', ['#b8668b', '#cc7ea0', '#a85a7e'], '#d9789b', 'Nail supply')
+  for (const dir of [-1, 1]) {
+    const x = 12 + dir * 1.55
+    box(wood, x, 0.45, 0.15, 1.1, 0.9, 0.34)
+    for (let i = 0; i < 5; i++) {
+      const xx = x + (i - 2) * 0.2
+      pole(pick(['#d83f5f', '#f19fb3', '#9c6bc4', '#e8b04a', '#4e9a8c']), xx, 1, 0.15, 0.12, 0.2, 0.12)
+      pole('#3b2a26', xx, 1.15, 0.15, 0.06, 0.1, 0.06)
+    }
+  }
+
+  // Fashion: navy and cream, with two dressed mannequins on the pavement.
+  storefront(18, 5.1, '#d3e6df', '#2f4a5e', ['#3e5f75', '#4f7088', '#36566b'], '#2f4a5e', 'Fashion')
+  for (const [x, dress] of [[16.15, '#d9536f'], [19.85, '#e3b341']] as const) {
+    pole(wood, x, 0.03, 0.4, 0.4, 0.06, 0.4)
+    pole(wood, x, 0.36, 0.4, 0.06, 0.66, 0.06)
+    ball(dress, x, 0.95, 0.4, 0.44, 0.74, 0.32)
+    ball('#ead7c4', x, 1.44, 0.4, 0.18, 0.21, 0.18)
+  }
+
+  // Décor, at the west end: olive front, gold awning, planters and a lamp by the door.
+  storefront(-31, 4.7, '#e9e0bd', '#5f6e39', ['#738546', '#8a9c58', '#677a3e'], '#c9a043', 'Décor')
+  for (const x of [-32.9, -29.1]) planter(x, 0.39)
+  pole(tea, -29.95, 0.75, 0.15, 0.06, 1.5, 0.06)
+  part(cone, '#f0c27a', -29.95, 1.55, 0.15, 0.6, 0.36, 0.6)
+
+  forRent(30, '#cfdbe6', '#56687c', ['#8a98aa', '#a7b4c4'])
+  flush(scene)
+
   groupScenery = true
   // Neighbouring blocks and gardens frame the street, even on tall screens.
   box('#83a36a', 0, -0.68, -15, 96, 1.2, 40)
-  for (let i = -6; i <= 6; i++) {
+  for (let i = -8; i <= 8; i++) {
     for (let j = 0; j < 3; j++) {
-      if (j === 0 && Math.abs(i) < 2) continue
+      // The street's own buildings fill the front row out to x = ±34.
+      if (j === 0 && Math.abs(i) <= 6) continue
       const x = i * 6 + (j % 2) * 2,
         z = -3 - 8 * j,
         h = 2.2 + random() * 3
@@ -254,7 +359,7 @@ export function makeStreet(scene: T.Scene) {
     tree(i * 6 + 3, -7, 4 + random() * 2)
   }
   box('#d2a581', 0, -0.35, 1.72, 96, 0.63, 5.9)
-  for (let i = -24; i <= 24; i++) {
+  for (let i = -40; i <= 40; i++) {
     for (let j = 0; j < 5; j++)
       box(
         pick(['#e8c39c', '#f0cda8', '#edc49c', '#e5bf98']),
@@ -270,10 +375,10 @@ export function makeStreet(scene: T.Scene) {
   }
   // Canal and a low footbridge to the flower garden.
   box('#45a9a1', 0, -0.77, 6, 96, 0.15, 6)
-  for (let i = 0; i < 270; i++)
+  for (let i = 0; i < 500; i++)
     box(
       pick(['#82cec2', '#5ab9b2', '#a9dec6']),
-      random() * 43 - 22,
+      random() * 80 - 40,
       -0.683,
       4.8 + random() * 3.9,
       0.12 + random() * 0.76,
@@ -281,7 +386,7 @@ export function makeStreet(scene: T.Scene) {
       0.045,
     )
   box('#91b469', 0, -0.62, 38.5, 96, 1.23, 60)
-  for (let i = -24; i <= 24; i++) {
+  for (let i = -40; i <= 40; i++) {
     box('#d6b68c', i, -0.41, 8.63, 0.98, 0.85, 0.43)
     if (i % 2 === 0) {
       if (i !== 4) flowers(i, 0.2, 8.99, 1.8)
@@ -329,6 +434,12 @@ export function makeStreet(scene: T.Scene) {
       for (const side of [-10, 12]) tree(x + side + random() * 2, z + 3, h, i % 20 === 0)
     }
   }
+  // Lawns beyond the park, below the far ends of the street, which tall screens show on their own.
+  for (let x = -40; x <= 40; x += 3.4) {
+    if (Math.abs(x) < 12) continue
+    tree(x + random() * 1.6, 18 + random() * 9, 2.6 + random() * 1.8, random() < 0.3)
+    if (random() < 0.5) flowers(x + 1.7, 0.21, 22 + random() * 8, 1.2)
+  }
   for (let i = 0; i < 100; i++) {
     const x = random() * 24 - 12,
       z = 11.7 + random() * 23
@@ -344,8 +455,9 @@ export function makeStreet(scene: T.Scene) {
     ball('#fce2a1', x, 1.86, 14.51, 0.56, 0.56, 0.56)
     for (let j = 0; j < 12; j++) flowers(x + 2.56 * Math.cos(j * 0.53), 0.23, 14.51 + 2.54 * Math.sin(j * 0.53), 0.84)
   }
-  for (const x of [-14, -10, -3.16, 3.18, 9.6, 13]) {
-    tree(x, 0.45, Math.abs(x) < 4 ? 2.87 : 3.88, x === 3.18 || x === -10)
+  // One tree in each gap between storefronts.
+  for (const x of streetTrees) {
+    tree(x, 0.45, 2.87, x === 3.18 || x === -9 || x === 21)
     flowers(x, 0.2, 1, 1.18)
   }
   for (let i = 0; i < 200; i++) {
@@ -387,7 +499,7 @@ export function makeStreet(scene: T.Scene) {
     depthWrite: false,
   })
   scene.add(glow)
-  const posts = [-15, -9, -3, 3, 5, 11, 17, 23]
+  const posts = [-33, -27, -21, -15, -9, -3, 3, 5, 11, 17, 23, 29, 35]
   const bank = 8.53
   for (const x of posts) {
     pole(tea, x, 1, bank, 0.12, 2, 0.12)
@@ -423,7 +535,7 @@ export function makeStreet(scene: T.Scene) {
   flowers(6.79, 1.21, 1.71, 0.42)
   flush(scene)
   const reflections = new T.Group()
-  for (let i = -12; i <= 12; i++) {
+  for (let i = -26; i <= 26; i++) {
     const x = i * 1.5
     if (x === 3 || x === 4.5) continue
     for (let j = 0; j < 7; j++) {

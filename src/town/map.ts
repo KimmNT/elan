@@ -63,6 +63,7 @@ export function createMap(
   sun.shadow.normalBias = 0.028
   sun.shadow.bias = -0.00025
   sun.shadow.radius = 3
+  scene.add(sun.target)
   const lanterns = [-7, 0, 6].map((x) => {
     const light = new T.PointLight('#ff9c42', 0, 6, 1.45)
     light.position.set(x, 2, 2.12)
@@ -77,20 +78,54 @@ export function createMap(
     onFoot = true,
     inside = false,
     illustrated = false,
+    night = false,
     dirty = true
   const keys = Object.keys(places) as Place[]
   const point = new T.Vector3()
   let last = 0,
     width = 0,
-    height = 0
-  function lighting(night: boolean) {
+    height = 0,
+    // The camera's centre along the street, and the stretch the static sun shadow currently covers.
+    focus = 0,
+    shadowX = 0,
+    shadowHalf = 0
+  function placeSun() {
+    sun.position.set((night ? 12 : -12) + shadowX, 19, 10)
+    sun.target.position.set(shadowX, 0, 0)
+  }
+  function frame() {
+    const view = frameTown(camera, width, height, focus, !onFoot)
+    focus = view.x
+    // The sun's shadow map is drawn once, so redraw it only when the view moves to a new 4-unit step.
+    const x = Math.round(view.x / 4) * 4,
+      half = view.span / 2 + 8
+    if (x !== shadowX || half !== shadowHalf) {
+      shadowX = x
+      shadowHalf = half
+      Object.assign(sun.shadow.camera, { left: -half, right: half, top: Math.max(17, half), bottom: -Math.max(17, half) })
+      sun.shadow.camera.updateProjectionMatrix()
+      placeSun()
+      renderer.shadowMap.needsUpdate = true
+    }
+    for (const key of keys) {
+      const { x, y, z } = places[key]
+      point.set(x, y, z).project(camera)
+      const pin = pins[key]
+      pin.style.visibility = Math.abs(point.x) <= 0.97 ? '' : 'hidden'
+      pin.style.left = ((point.x + 1) * width) / 2 + 'px'
+      pin.style.top = Math.max(width > 760 && height > 520 ? 140 : 99, ((1 - point.y) * height) / 2) + 'px'
+    }
+    dirty = true
+  }
+  function lighting(value: boolean) {
+    night = value
     street.lighting(night)
     sky.color.set(night ? '#9896ff' : '#fffaef')
     sky.groundColor.set(night ? '#a95d78' : '#ffd5b9')
     sky.intensity = night ? 0.84 : 1.69
     sun.color.set(night ? '#a0a5ff' : '#fff0da')
     sun.intensity = night ? 1.34 : 2.02
-    sun.position.set(night ? 12 : -12, 19, 10)
+    placeSun()
     lanterns.forEach((light) => (light.intensity = night ? 9 : 0))
     scene.fog!.color.set(night ? '#554672' : '#ffe4c2')
     horizon.copy(scene.fog!.color)
@@ -104,16 +139,9 @@ export function createMap(
     renderer.setSize(width, height, false)
     print.target.setSize(canvas.width, canvas.height)
     print.pixel.set(1.15 / canvas.width, 1.15 / canvas.height)
-    frameTown(camera, width, height)
-    for (const key of keys) {
-      const { x, y, z } = places[key]
-      point.set(x, y, z).project(camera)
-      const pin = pins[key]
-      pin.style.left = ((point.x + 1) * width) / 2 + 'px'
-      pin.style.top = Math.max(width > 760 && height > 520 ? 140 : 99, ((1 - point.y) * height) / 2) + 'px'
-    }
-    dirty = true
+    frame()
   }
+  focus = walk.position.x
   resize()
   window.addEventListener('resize', resize)
   reduced.addEventListener('change', () => {
@@ -129,6 +157,15 @@ export function createMap(
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
     if (active) walk.step(dt)
+    if (onFoot) {
+      // Ease the view after the owner; reduced motion and fast travel's long jumps cut straight there.
+      const target = walk.position.x,
+        gap = target - focus
+      if (Math.abs(gap) > 0.01) {
+        focus = reduced.matches || Math.abs(gap) > 12 ? target : focus + gap * Math.min(1, dt * 5)
+        frame()
+      }
+    }
     dirty = false
     const t = reduced.matches ? 0 : now * 0.00042
     street.boat.position.set(-1.78 + Math.sin(t * 0.57) * 2.52, -0.53 + 0.034 * Math.sin(t * 3), 6.2)
@@ -141,13 +178,14 @@ export function createMap(
     }
   }
   requestAnimationFrame(draw)
-  // Four simple hit volumes keep pointer moves independent of scenery detail.
+  // One simple hit volume per place keeps pointer moves independent of scenery detail.
   const ray = new T.Raycaster()
   const bounds = keys.map((key) => {
     const { x, y } = places[key]
+    const half = key === 'cityhall' ? 3.1 : 2.86
     return key === 'park'
       ? new T.Box3(new T.Vector3(-10, 0, 8.4), new T.Vector3(11, 1, 22))
-      : new T.Box3(new T.Vector3(x - 2.86, 0, -4.9), new T.Vector3(x + 2.86, y - 0.6, key === 'salon' ? 0.68 : -0.14))
+      : new T.Box3(new T.Vector3(x - half, 0, -4.9), new T.Vector3(x + half, y - 0.6, key === 'salon' ? 0.68 : -0.14))
   })
   function hit(e: MouseEvent) {
     if (selected) return null
@@ -166,10 +204,20 @@ export function createMap(
     walk.walkTo({ x: p.x, z: p.z })
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
+  // In the map views a sideways drag pans along the street, so narrow screens can reach every building.
+  let drag: { x: number; focus: number; moved: boolean } | null = null
   canvas.onpointerdown = (e) => {
     if (e.button === 2 && onFoot && !selected) pointOnStreet(e)
+    // A touch drag may end without a click, so every new press starts fresh.
+    drag = e.button === 0 && !onFoot ? { x: e.clientX, focus, moved: false } : null
+  }
+  canvas.onpointerup = canvas.onpointercancel = () => {
+    if (drag && !drag.moved) drag = null
   }
   canvas.onclick = (e) => {
+    const dragged = drag?.moved
+    drag = null
+    if (dragged) return
     if (selected) return visit(null)
     const key = hit(e)
     if (!onFoot) {
@@ -180,11 +228,24 @@ export function createMap(
     } else pointOnStreet(e)
   }
   canvas.onpointermove = (e) => {
+    if (drag && e.buttons & 1) {
+      const dx = e.clientX - drag.x
+      if (Math.abs(dx) > 6) drag.moved = true
+      if (drag.moved) {
+        focus = drag.focus - (dx * (camera.right - camera.left)) / width
+        frame()
+        return
+      }
+    }
     canvas.style.cursor = selected || hit(e) ? 'pointer' : ''
   }
   return {
     lighting,
     walk,
+    /** The x the view is centred on. */
+    get focus() {
+      return focus
+    },
     interior(value: boolean) {
       walk.stop()
       inside = value
@@ -199,7 +260,9 @@ export function createMap(
       walk.stop()
       onFoot = style === 'walk'
       illustrated = style === 'paper'
-      dirty = true
+      // The map views show the whole street; walking returns to the owner.
+      if (onFoot) focus = walk.position.x
+      frame()
     },
     preview(open: boolean) {
       street.previewSpa(open)

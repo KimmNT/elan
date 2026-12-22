@@ -15,6 +15,18 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-22 · Phase 3a · The whole town painted
+
+- [x] **Built** with the owner's choices: one long street the camera follows (option A), three shops for rent spread apart, more neighbours, and every planned building drawn now. Layout and the rent idea are in [the town plan](stores-town-story.md#the-street-built-december-22).
+  - [street.ts](../src/town/street.ts): Décor, Library, Restaurant, Nail supply, Fashion and City Hall, each with its own sign and front props, two more shops for rent, a wider background row, pavement, canal and lawns.
+  - [paths.ts](../src/town/paths.ts) widens the walkable pavement to x ±33 and blocks the new props, street trees and standing figures. [walkers.ts](../src/town/walkers.ts) adds seven strollers on clear lanes and a figure outside each building.
+  - [camera.ts](../src/town/camera.ts) `frameTown` follows a focus x. [map.ts](../src/town/map.ts) eases the focus after the owner, zooms the map views out to the whole street on wide screens, moves the sun's shadow box in 4-unit steps and hides pins that leave the view. On tall screens a sideways drag pans the map, and the hint says so.
+  - Pins are more compact so all twelve fit side by side at 1442 wide. A card opens on the side away from its building.
+- [x] **Fixed while building.** City Hall's tower was cut off at the top of the screen at the west end (the view turns slightly west, so the west end sits higher). City Hall moved to the east end and its tower was lowered. The walking view is now 20.8 units tall (was 19.6) so roofs at the edges keep room.
+- [x] **Checked.** Typecheck, build and `npm test` 88 of 88, with a reachability test for every building and camera tests along the whole street. Live: walking east and west, the 3D map with all pins and no overlap, the Décor and City Hall cards, dusk, Vietnamese, and 390 × 844 with a drag to each end.
+- [ ] **Note.** A scripted walk in a background tab dropped to about one frame a second. The last commit does the same in the same script, so it is the test setup, not the new street. In front, the town idles at 60 fps. Check a real walk on a slower laptop.
+- [ ] **Next (Phase 3b).** Shopping in the Nail supply (15% off the computer), Fashion and Décor stores, and the salon running on in Manager mode while the owner is out.
+
 ## 2026-12-22 · Phase 2 review fixes (Codex `t5q`)
 
 - [x] **Stuck consultation.** Reproduce on the old build: with a technician, greeter and cashier but Manager mode off, consult a guest who needs missing supplies, choose Buy supplies, turn on Manager mode in Salon Update and press Back. Turning it on hands the guest at the owner's desk to a technician (a probe showed Lily get `staff: true` and an order at once), but Back reopened the consultation from the old guest object and started the owner's manicure for a staff guest, with no way out but a reload. Back in [panels.ts](../src/ui/panels.ts) now looks the guest up again and returns to the floor unless she is still the owner's.

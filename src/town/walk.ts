@@ -6,9 +6,17 @@ import type { Look } from '../content/wardrobe.ts'
 
 // Arrive on the pavement, clear of the café chairs and parked bicycle.
 const stops: Record<Place, Point> = {
-  salon: { x: 0, z: 1.63 },
+  decor: { x: -31, z: 2.2 },
+  library: { x: -24, z: 2.1 },
+  rentWest: { x: -18, z: 2.3 },
+  restaurant: { x: -12, z: 2.75 },
   cafe: { x: -6.15, z: 2.58 },
+  salon: { x: 0, z: 1.63 },
   shop: { x: 6, z: 2.55 },
+  supply: { x: 12, z: 2.2 },
+  fashion: { x: 18, z: 2.2 },
+  cityhall: { x: 24, z: 2.1 },
+  rentEast: { x: 30, z: 2.3 },
   park: { x: -4, z: 10.85 },
 }
 const movement = {
@@ -121,6 +129,9 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
     },
     get near() {
       return nearby
+    },
+    get position() {
+      return position
     },
     key(code: string, down: boolean) {
       if (!Object.hasOwn(movement, code)) return false

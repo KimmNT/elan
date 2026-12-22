@@ -102,3 +102,17 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Commit and push
 - [x] Codex review (`t5q`): stuck consultation after Buy supplies → Manager mode → Back; rule with a missing value broke the save; focus after confirm; checkbox names; "orders right away" and story wording; tests 86 of 86
 - [ ] Drive Buy supplies → Manager mode → Back live (probe confirmed the state only)
+
+## Phase 3a · Paint the whole town (2026-12-22)
+Owner decisions: one long street that scrolls (option A); 3 shops for rent, spread apart; more NPCs; Manicure supply store 15% cheaper than the computer, no store-only items; Phase 2b deferred until the owner's story.
+Layout west → east, 6 units apart: Décor −31 · Library −24 · For rent −18 · Restaurant −12 · Café −6 · élan 0 · For rent 6 · Nail supply 12 · Fashion 18 · City Hall 24 · For rent 30. (City Hall moved east because its tower was cut off at the high west end.)
+- [x] Street: new buildings with their own look, signs and front props; background row, lawns and scenery widened
+- [x] Walking area and routes widened to the whole street; new props blocked
+- [x] Camera follows the owner when walking; map views zoom out to the whole street; shadows follow
+- [x] Places, pins, walk stops and cards for every building ("opening soon" where the inside comes later)
+- [x] More NPCs: seven strollers along the street and a figure outside each store
+- [x] Tall screens: the map pans with a sideways drag; hint says so
+- [x] Tests: paths and camera tests updated for the long street
+- [x] Typecheck, build, `npm test` 88/88, live check (1442 desktop, 390 phone, dusk, Vietnamese)
+- [x] Landing entry (gate passed at 390 and 1280), project log, commit and push
+- [ ] Phase 3b next: shopping inside the Nail supply (−15%), Fashion and Décor stores; salon runs on in Manager mode while out

@@ -152,10 +152,16 @@ form a {
   background: var(--ink);
   color: var(--milk);
 }
+/* Eleven buildings sit 6 units apart on the map, so labels stay compact to fit side by side. */
 #pins button {
   transform: translate(-50%, -100%);
   white-space: nowrap;
   transition: margin 0.17s;
+}
+#pins button:not(#salon) {
+  padding: 8px 12px;
+  gap: 6px;
+  font-size: 15px;
 }
 #pins button:after {
   content: '';
@@ -353,8 +359,10 @@ form a {
     font-size: 19px;
     padding: 5px 12px;
   }
-  #pins button {
+  #pins button:not(#salon) {
     font-size: 13px;
+    padding: 7px 10px;
+    gap: 4px;
   }
   svg {
     width: 16px;

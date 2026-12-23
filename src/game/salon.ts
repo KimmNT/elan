@@ -695,6 +695,21 @@ export class Salon implements SalonGame {
     return false
   }
 
+  /**
+   * The owner walks out of the salon. Day one's first guest waits at the door without limit only while the owner is
+   * there to welcome her; once the owner leaves she gets an ordinary guest's patience, so the clock runs on and she
+   * leaves if nobody greets her. Her patience is set once, so coming back and walking out again does not renew it.
+   */
+  stepOut() {
+    let changed = false
+    for (const guest of this.state.guests) if (guest.location === 'entrance' && guest.patience < 0) {
+      guest.patience = balance.patience
+      changed = true
+    }
+    if (changed) this.save()
+    return changed
+  }
+
   closeEarly() {
     if (this.state.phase !== 'open' || this.painting()) return false
     this.stopArrivals()

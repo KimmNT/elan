@@ -71,7 +71,8 @@ function showStatus() {
   const line = t(text, values)
   const label = find('header span')
   if (label.textContent !== line) label.textContent = line
-  find('header').classList.toggle('shift', game!.state.team.manager)
+  // The shift runs on while the owner is out, so its line always shows (as a pill below the header on narrow screens).
+  find('header').classList.add('shift')
   // Keep a report that came due out here in the URL, so a reload of the town still opens it back in élan.
   if (trip.reportDue && !params.has('report')) {
     params.set('report', '')
@@ -100,9 +101,9 @@ function needs() {
   map.walk.needs(pace, sad)
   for (const room of Object.values(rooms)) room?.needs(pace, sad)
 }
-/** Save the shift the staff ran out here (Manager mode only). A newer save from another page refuses the write. */
+/** Save the shift that ran on while the owner was out. A newer save from another page refuses the write. */
 function keep() {
-  if (game?.state.team.manager && !away) game.save()
+  if (game && !away) game.save()
 }
 if (trip) {
   showStatus()

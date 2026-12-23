@@ -116,15 +116,62 @@ test('a handle the owner cannot afford at the store price is refused', () => {
   assert.equal(exact.state.cash, 0)
 })
 
-test('before Manager mode the shift waits while the owner is in town', () => {
+test('before Manager mode the salon runs on while the owner is in town, and guests nobody serves leave', () => {
   const game = open()
+  // Day one's clock waits for Lily's welcome, as inside; greet her and walk out with her seated at the desk.
+  assert.ok(game.greet(game.state.guests[0].id))
   const trip = outing(game)
   const elapsed = game.state.elapsed
   trip.tick(0.2)
-  trip.tick(0.2)
-  assert.equal(game.state.elapsed, elapsed)
-  assert.deepEqual(trip.status(), ['Your salon is paused'])
+  assert.ok(game.state.elapsed > elapsed)
+  assert.equal(trip.status()[0], 'élan is open without you · {time}')
+  // Well before 17:00 (when closing counts everyone still at the door), a guest left waiting has given up.
+  for (let i = 0; i < 20000 && game.state.elapsed < 100; i++) trip.tick(0.2)
+  assert.equal(game.state.phase, 'open')
+  assert.ok(game.state.missed > 0, 'a guest who waited with nobody to serve them left')
+  for (let i = 0; i < 20000 && game.state.elapsed < game.state.duration; i++) trip.tick(0.2)
+  // Lily still waits at the owner's desk, so élan stops seating but cannot close until the owner is back.
+  assert.equal(game.state.phase, 'closing')
+  assert.deepEqual(trip.status(), ['élan has stopped seating · A guest at your desk is waiting for you'])
   assert.equal(trip.home(), './game.html?from=town')
+})
+
+test('walking out before welcoming Lily on day one: she waits like any guest, the clock runs, she leaves', () => {
+  const game = open()
+  const [lily] = game.state.guests
+  assert.equal(lily.patience, -1)
+  // Inside, the first day waits for her welcome.
+  game.tick(5)
+  assert.equal(game.state.elapsed, 0)
+  assert.ok(game.stepOut())
+  assert.ok(lily.patience > 0)
+  const trip = outing(game)
+  trip.tick(0.2)
+  assert.ok(game.state.elapsed > 0)
+  trip.tick(10)
+  // Walking out again (back in, out again) does not renew her patience.
+  const left = lily.patience
+  assert.equal(game.stepOut(), false)
+  assert.equal(lily.patience, left)
+  for (let i = 0; i < 2000 && game.state.guests.includes(lily); i++) trip.tick(0.2)
+  assert.ok(!game.state.guests.includes(lily), 'Lily gave up waiting')
+  assert.equal(game.state.missed, 1)
+  assert.equal(game.state.phase, 'open')
+})
+
+test('a guest left waiting to pay with no cashier holds closing, with their bill kept, until the owner is back', () => {
+  const game = open()
+  const [lily] = game.state.guests
+  assert.ok(game.greet(lily.id))
+  assert.ok(game.start(lily.id))
+  const bill = game.finish(lily.id, 90)
+  assert.equal(lily.location, 'till')
+  const trip = outing(game)
+  for (let i = 0; i < 20000 && game.state.elapsed < game.state.duration; i++) trip.tick(0.2)
+  assert.equal(game.state.phase, 'closing')
+  assert.deepEqual(trip.status(), ['élan has stopped seating · A guest is waiting at the register for you'])
+  assert.deepEqual(game.checkout(lily.id), bill)
+  assert.equal(game.state.phase, 'closed')
 })
 
 test('in Manager mode the staff keep the salon open in town and close it at 17:00', () => {

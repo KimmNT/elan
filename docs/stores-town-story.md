@@ -119,8 +119,32 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ### Time while the owner is out
 
-- Before Manager mode the salon pauses while the owner is in town, as **Walk outside** does today. The owner is the only worker, so a trip costs nothing.
-- After Manager mode the salon keeps running while the owner is in town. Staff carry on and guests keep arriving.
+**Current build**
+
+- **Changed December 23 (owner's request):** the salon keeps running while the owner is in town, before Manager mode too. Staff carry on and guests keep arriving; guests nobody can serve wait and leave when their patience runs out. A store's catalog or menu still pauses the shift, as the salon computer does.
+- Day one's clock still waits for Lily's welcome while the owner is in the salon; if the owner walks out first, she waits like any guest and leaves when her patience runs out.
+- A guest seated at the owner's own desk, or waiting to pay with no cashier, waits for the owner: élan stops seating at 17:00 but closes only once the owner is back and finishes. Their bill is kept.
+
+### Home and the daily clock
+
+**Agreed December 23, planned**
+
+- The owner wakes at **07:00** every day. The salon opens at **09:00** wherever the owner is, including before Manager mode.
+- If the owner is away and no staff are available to serve guests, guests still arrive, wait, lose patience and leave when their patience runs out. The clock keeps running while the owner is away.
+- After stores close at **17:00**, the player has seven in-game hours to explore town before mandatory bedtime at **00:00 (midnight)**. The clock moves more slowly outside working hours.
+- The apartment is on the existing street. The player walks home, enters the apartment and goes to bed. Closing the salon leaves the player where they are.
+- The apartment has a bed for rest, a sofa and a wardrobe. Players can change outfits only at home. The Décor store will sell home furnishings and decorations that players can reposition in the apartment.
+
+**Ideas to try**
+
+- A gym mini-game earns Strength through a completed workout. Rest helps the owner recover. Decide how recovery affects Strength before setting rewards.
+- Give a warning before midnight. If the player is still out at 00:00, stop the clock and show the owner walking home automatically, preserving the full evening for exploration.
+
+**Decisions still needed**
+
+- Choose the clock speed outside working hours and what happens if a conversation or activity is still underway at midnight.
+- Decide how to handle unpaid bills that currently block **Open day**.
+- Decide when to show the day report if the owner stays out until bedtime, and whether hunger and thirst change outside working hours.
 
 ### Hunger, thirst and the stats bar
 

@@ -168,7 +168,9 @@ function open() {
     const move=t(rightClick?'Right-click the floor':'Use WASD')
     if(id==='outside'){
       if(!world.target(id)?.near)return notify(t('{move} to walk to the door.',{move}))
-      // Before Manager mode the shift waits exactly where it is; in Manager mode the town page keeps it running.
+      // The town page keeps the shift running while the owner is out, with or without staff; a guest left waiting
+      // at the door (day one's first) stops waiting without limit.
+      game.stepOut()
       game.save()
       return location.assign('./town.html?from=salon')
     }

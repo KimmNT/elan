@@ -5,8 +5,8 @@ import type { Store } from '../ui/shop.ts'
 export type StoreVisit = { game: SalonGame; store: Store; leave: () => void }
 
 /**
- * The owner's trip into town. Before Manager mode the shift waits where it was left. In Manager mode the staff keep
- * the salon running, so walking between stores costs shift time, and at 17:00 they close without the owner.
+ * The owner's trip into town. The salon keeps running while the owner is out, so walking between stores costs shift
+ * time: staff carry on, guests nobody serves wait and leave, and at 17:00 it closes without the owner.
  * `pending` says a report came due earlier on this trip (the town keeps it in its URL), so a reload still opens it.
  */
 export function outing(game: SalonGame, pending = false) {
@@ -23,14 +23,22 @@ export function outing(game: SalonGame, pending = false) {
   return {
     /** Advance the shift; `inside` is true while a store is open, which pauses it, as the computer does in the salon. */
     tick(seconds: number, inside = false) {
-      if (game.state.team.manager && !inside) game.tick(seconds)
+      // The salon runs while the owner is out, with or without staff: guests nobody serves wait and then leave.
+      if (!inside) game.tick(seconds)
     },
     /** The header line: English text and values for t(). */
     status(): [string, Record<string, string>?] {
       const s = game.state
-      if (!s.team.manager) return ['Your salon is paused']
       if (s.phase === 'closed') return [seen ? 'élan is closed for the night' : 'élan has closed · Your day report is waiting']
       if (waiting()) return ['Your salon is paused · A set at your desk is waiting for you']
+      // After 17:00 (or Close early) élan finishes up. A guest the owner seated at their own desk, or one waiting to
+      // pay with no cashier, keeps it from closing until the owner is back; their bill stays as it is.
+      if (s.phase === 'closing') {
+        if (s.guests.some(g => g.location === 'station' && !g.staff)) return ['élan has stopped seating · A guest at your desk is waiting for you']
+        if (!s.team.cashier && s.guests.some(g => g.location === 'till')) return ['élan has stopped seating · A guest is waiting at the register for you']
+        return ['élan is finishing up · {time}', { time: clock() }]
+      }
+      if (!s.team.manager) return ['élan is open without you · {time}', { time: clock() }]
       return ['Staff are running élan · {time}', { time: clock() }]
     },
     /**

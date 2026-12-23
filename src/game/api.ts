@@ -174,6 +174,7 @@ export interface SalonGame {
   useItem(slot: number): boolean // eat or drink: raises hunger and thirst, capped at 100
   dropItem(slot: number): boolean
   closeEarly(): boolean // stop arrivals and finish welcomed guests
+  stepOut(): boolean // the owner walks out: day one's first guest gets ordinary patience (once); saves if changed
   nextDay(): boolean // only when closed
   save(): boolean // explicit flush, e.g. pagehide
   reset(): void

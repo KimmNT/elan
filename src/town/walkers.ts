@@ -64,7 +64,8 @@ function makeCat(scene: T.Scene) {
   }
 }
 
-function contactTexture() {
+/** A soft round shadow for a figure's feet; the static sun map leaves moving figures out. Shared with store rooms. */
+export function contactTexture() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64
   const ctx = canvas.getContext('2d')!

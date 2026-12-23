@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Person } from '../world/people.ts'
 import { box, canvasMaterial, cylinder, flowers, manicure, oval, plant, wood } from '../world/props.ts'
 import type { Look } from '../content/wardrobe.ts'
+import { contactTexture } from './walkers.ts'
 import type { Store } from '../ui/shop.ts'
 
 /** Where the owner can stand inside a store: by the shopkeeper's counter, or at the door back to the street. */
@@ -385,10 +386,26 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
   shell(scene, store, blocks)
   decorate(scene, store, blocks)
 
-  let owner = new Person(scene, 2, 'player', look)
+  // The room's shadow map is drawn once (on entering, and when the light changes), as on the street, so the two
+  // figures cast none into it and stand on soft contact shadows instead.
+  const still = (person: Person) => {
+    person.root.traverse(node => { node.castShadow = false })
+    return person
+  }
+  const texture = contactTexture()
+  const contact = (x: number, z: number) => {
+    const disc = new T.Mesh(new T.PlaneGeometry(0.96, 0.86), new T.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }))
+    disc.rotation.x = -Math.PI / 2
+    disc.position.set(x, 0.015, z)
+    scene.add(disc)
+    return disc
+  }
+  let owner = still(new Person(scene, 2, 'player', look))
+  const ownerShadow = contact(door.x, door.z)
   // Townsfolk looks (hair, skin, clothes) set the three shopkeepers apart; the salon's staff all share one uniform.
-  const keeper = new Person(scene, theme[store].person, 'guest')
+  const keeper = still(new Person(scene, theme[store].person, 'guest'))
   keeper.root.position.set(keeperAt.x, 0, keeperAt.z)
+  contact(keeperAt.x, keeperAt.z)
 
   const keys = new Set<string>()
   let position: Point = { ...door },
@@ -517,6 +534,7 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
       locate()
     }
     owner.root.position.set(position.x, 0, position.z)
+    ownerShadow.position.set(position.x, 0.015, position.z)
     owner.root.rotation.y = yaw
     owner.pose(dt, moving, false)
     // The shopkeeper looks towards the owner once they come close.
@@ -542,7 +560,7 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
     /** Rebuild the owner in a new look (clothes or hair bought and worn here). */
     dress(next: Look) {
       owner.dispose()
-      owner = new Person(scene, 2, 'player', next)
+      owner = still(new Person(scene, 2, 'player', next))
     },
     /** Stand the owner just inside the door, facing in. */
     enter() {

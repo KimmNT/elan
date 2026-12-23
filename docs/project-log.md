@@ -15,6 +15,13 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-23 · Store rooms ran slower than the street
+
+- **Issue.** The owner noticed an obvious frame-rate difference between walking in a store and on the street.
+- **Cause.** Each frame in a store redrew the room's shadow map ([map.ts](../src/town/map.ts) set `shadowMap.needsUpdate` every frame) and drew every frame the screen allowed. With the fuller rooms that was 674 draw calls per frame (about 337 meshes drawn twice), against the street's 438 at most 40 times a second with a static shadow map.
+- [x] **Fix.** The room's shadow map is static like the street's: drawn on entering and when Dusk or Morning is toggled. The owner and shopkeeper cast no map shadow and stand on the street's soft contact shadow (`contactTexture`, shared from [walkers.ts](../src/town/walkers.ts)). Décor: 674 → 340 draw calls per frame; furniture shadows unchanged; Dusk redraws them.
+- [ ] **Not confirmed.** Real frame rates: the test browser runs in the background and gives about 1 frame a second on every build, so only draw calls were compared. Check on the owner's machine. The street still draws at most 40 frames a second while a store draws every screen refresh.
+
 ## 2026-12-22 · Fuller Décor room
 
 - [x] **Built.** Same treatment for Décor: a console with vases and candlesticks under a round mirror (left wall), shelves of ceramics and books and a clock behind Arthur, pendant lamps, a rug, coffee table and cushions at the armchair, a side table with flowers, a basket of throws, a pampas vase at the front (first placed by the door, where it hid the owner on entry; moved) ([interior.ts](../src/town/interior.ts)).

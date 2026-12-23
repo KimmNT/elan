@@ -162,12 +162,12 @@ export function createMap(
   function draw(now: number) {
     requestAnimationFrame(draw)
     if (inside) return
-    // Inside a store the room replaces the street; it is small, so it redraws (and re-shadows) every frame.
+    // Inside a store the room replaces the street and redraws every frame. Its shadow map is static, like the
+    // street's: drawn on entering and when the light changes, while the figures stand on contact shadows.
     if (room) {
       const dt = Math.min(0.1, (now - last) / 1000)
       last = now
       room.step(dt, held())
-      renderer.shadowMap.needsUpdate = true
       renderer.render(room.scene, room.camera)
       return
     }
@@ -297,6 +297,7 @@ export function createMap(
       room.resize(width, height)
       room.lighting(night)
       room.enter()
+      renderer.shadowMap.needsUpdate = true
     },
     leaveRoom() {
       room?.stop()

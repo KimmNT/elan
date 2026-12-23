@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
+import { people, recommendations } from '../src/content/salon.ts'
+import { recipes } from '../src/content/recipes.ts'
 
 // 16 December 2026 falls in the Opening Day week, whose trending sets are Minimalist, Lip Gloss and Classic French.
 const december = () => Date.UTC(2026, 11, 16)
@@ -172,4 +174,21 @@ test('a save using a handle it never bought is rejected rather than trusted', ()
   const loaded = open(localStore(JSON.stringify({ version: 8, state }))).state
   assert.equal(loaded.handle, 'monogram')
   assert.equal(loaded.cash, 30)
+})
+
+test('every profile asks for real styles and gets three distinct recommendations', () => {
+  assert.equal(people.length, 23)
+  assert.equal(people.filter(p => p.man).length, 8)
+  assert.deepEqual(people.slice(0, 15).map(p => p.man), Array(15).fill(false))
+  for (const p of people) {
+    assert.equal(p.styles.length, 4)
+    for (const id of p.styles) assert.ok(recipes.some(r => r.id === id), p.name + ' ' + id)
+    for (const event of ['Christmas', 'Halloween', 'Rainy season']) {
+      const picks = recommendations(p.favorites, event)
+      assert.equal(new Set(picks.map(d => d.id)).size, 3)
+      assert.equal(picks[0].id, p.favorite.id, p.name + ' gets their own signature set first')
+    }
+  }
+  assert.equal(new Set(people.map(p => p.name)).size, 23)
+  assert.equal(new Set(people.map(p => p.favorite.id)).size, 23)
 })

@@ -207,7 +207,8 @@ export class World implements SalonWorld {
         previous.exiting = false
         continue
       }
-      const model = new Person(this.scene, ((guest.person % 9)+9)%9, 'guest')
+      // Looks repeat every nine profiles; men (src/content/salon.ts `man`) wear the men's version of theirs.
+      const model = new Person(this.scene, ((guest.person % 9)+9)%9, 'guest', undefined, undefined, guest.man)
       contact(model.root,0,0,.82,.59,.7)
       const origin = first ? destination : entrance
       model.root.position.set(origin.x, 0, origin.z)
@@ -222,11 +223,11 @@ export class World implements SalonWorld {
   private syncEmployees(state: WorldState) {
     const technicians=state.technicians
     const active=new Set<string>()
-    const show = (key:string, person:number, color:number, x:number, z:number, yaw:number, serving=false) => {
+    const show = (key:string, person:number, color:number, x:number, z:number, yaw:number, serving=false, man=false) => {
       active.add(key)
       let employee=this.employees.get(key)
       if (!employee) {
-        const model=new Person(this.scene, person, 'staff', undefined, color)
+        const model=new Person(this.scene, person, 'staff', undefined, color, man)
         contact(model.root,0,0,.82,.59,.7)
         model.root.position.set(x,0,z)
         model.root.rotation.y=yaw
@@ -249,10 +250,11 @@ export class World implements SalonWorld {
       const working=desk!==undefined && desk>=0 && desk<this.stationCount
       const x=working ? deskX[desk!] : this.stationCount>=3 ? [1,6.54,9.26,-1.85][index] : -1.85+index*1.05
       const z=working ? deskZ+.72 : this.stationCount>=3 ? 1.05 : 1.9
-      show('tech'+index+'-'+senior, (index+5)%9, senior?0x896d9a:0xba8b86,x,z,working?Math.PI:0,working)
+      // Every second technician hired is a man.
+      show('tech'+index+'-'+senior, (index+5)%9, senior?0x896d9a:0xba8b86,x,z,working?Math.PI:0,working,index%2===1)
     })
     if (state.greeter) show('greeter',1,0xc4a36e,-3.35,2.3,-.9)
-    if (state.cashier) show('cashier',3,0x718da0,3.38,-2.43,0)
+    if (state.cashier) show('cashier',3,0x718da0,3.38,-2.43,0,false,true)
     if (state.cleaner) {
       show('cleaner',6,0x7b9d91,-1.9,2.82,0)
       const cleaner=this.employees.get('cleaner')!

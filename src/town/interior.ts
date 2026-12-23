@@ -26,12 +26,13 @@ const reach = 0.85
 const speed = 2.7
 const margin = 0.32
 
-// `person` picks the host's townsfolk look (src/world/people.ts); Lily is look 0.
-const theme: Record<Room, { wall: number; floor: number; trim: number; person: number }> = {
+// `person` picks the host's townsfolk look (src/world/people.ts); Lily is look 0. Arthur (Décor) and Henry
+// (restaurant) are men.
+const theme: Record<Room, { wall: number; floor: number; trim: number; person: number; man?: boolean }> = {
   supply: { wall: 0xf1dfd6, floor: 0xc9a47e, trim: 0xb7787f, person: 1 },
   fashion: { wall: 0xe9e3ef, floor: 0xb89573, trim: 0x8a7aa0, person: 3 },
-  decor: { wall: 0xe7e3cf, floor: 0xa98560, trim: 0x7b8a5e, person: 6 },
-  restaurant: { wall: 0xf0e2cc, floor: 0x9f7552, trim: 0x9c4d3c, person: 8 },
+  decor: { wall: 0xe7e3cf, floor: 0xa98560, trim: 0x7b8a5e, person: 6, man: true },
+  restaurant: { wall: 0xf0e2cc, floor: 0x9f7552, trim: 0x9c4d3c, person: 8, man: true },
   cafe: { wall: 0xe4ece2, floor: 0xc49a6c, trim: 0x5f8a73, person: 7 },
 }
 // Lily's café table, her chair on its west side (she faces east, across the room), and where the owner stands to talk.
@@ -550,7 +551,7 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
     sad = false
   const ownerShadow = contact(door.x, door.z)
   // Townsfolk looks (hair, skin, clothes) set the three shopkeepers apart; the salon's staff all share one uniform.
-  const keeper = still(new Person(scene, theme[store].person, 'guest'))
+  const keeper = still(new Person(scene, theme[store].person, 'guest', undefined, undefined, theme[store].man))
   keeper.root.position.set(keeperAt.x, 0, keeperAt.z)
   contact(keeperAt.x, keeperAt.z)
   // Lily sits at her café table, unless she is at the salon as a guest right now (`guest` hides her).

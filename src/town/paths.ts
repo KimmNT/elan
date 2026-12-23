@@ -5,9 +5,9 @@ export const streetEnd = 33
 /** Street trees in the gaps between storefronts, drawn by street.ts. */
 export const streetTrees = [-27.5, -21, -15, -9, -3.16, 3.18, 9, 15, 20.8, 27.2]
 /** People who stand still on the pavement, drawn by walkers.ts. */
-export const standing = [
+export const standing: { x: number; z: number; person: number; yaw: number; man?: boolean }[] = [
   { x: -29.6, z: 1.4, person: 8, yaw: -0.2 }, // outside the décor store
-  { x: -25.3, z: 1.4, person: 3, yaw: -0.3 }, // on the library steps
+  { x: -25.3, z: 1.4, person: 3, yaw: -0.3, man: true }, // on the library steps
   { x: -10.6, z: 2.15, person: 7, yaw: 2.6 }, // waiting at a restaurant table
   { x: 13.4, z: 1.35, person: 1, yaw: -0.5 }, // looking at the polish racks
   { x: 19.4, z: 1.4, person: 5, yaw: 0.6 }, // by the mannequins

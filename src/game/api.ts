@@ -100,6 +100,8 @@ export interface State {
   expected: number
   arrivalGroup: number // fixed at opening so buying a desk never moves today's arrivals
   arrived: number
+  roster?: number[] // the day's guest order as profile indexes, read by `arrived`; see src/game/roster.ts
+  rosterFrom?: number // guests who came in the old fixed order before the day had a roster; 0 for days that began with one
   missed: number
   declined: number // guests whose request the owner turned down today
   guests: Guest[]

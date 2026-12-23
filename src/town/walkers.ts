@@ -95,15 +95,15 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
   // Lanes that share a stretch keep at least 0.45 apart, so neighbours pass rather than walk through each other.
   const strollers = [
     { person: 4, from: -7.8, to: 7.8, z: 3.85, phase: -1.4 },
-    { person: 2, from: -32, to: -10, z: 2.85, phase: 0.3 },
-    { person: 8, from: -20, to: 4, z: 3.35, phase: 2.1 },
+    { person: 2, from: -32, to: -10, z: 2.85, phase: 0.3, man: true },
+    { person: 8, from: -20, to: 4, z: 3.35, phase: 2.1, man: true },
     { person: 3, from: 8, to: 32, z: 3.4, phase: 1 },
     { person: 7, from: 14, to: 31, z: 3.85, phase: 4 },
-    { person: 5, from: -31, to: -16, z: 3.85, phase: 5.2 },
+    { person: 5, from: -31, to: -16, z: 3.85, phase: 5.2, man: true },
     { person: 6, from: 2, to: 20, z: 2.85, phase: 3.3 },
-  ].map(lane => ({ ...lane, body: new Person(scene, lane.person, 'guest'), pace: 2.5 / (lane.to - lane.from) }))
+  ].map(lane => ({ ...lane, body: new Person(scene, lane.person, 'guest', undefined, undefined, lane.man), pace: 2.5 / (lane.to - lane.from) }))
   // Neighbours who stand still outside the shops.
-  const standers = standing.map(spot => ({ ...spot, body: new Person(scene, spot.person, 'guest') }))
+  const standers = standing.map(spot => ({ ...spot, body: new Person(scene, spot.person, 'guest', undefined, undefined, spot.man) }))
   const cat = makeCat(scene)
   for (const person of [owner, ...strollers.map(s => s.body), ...standers.map(s => s.body)]) animated(person.root)
   const texture = contactTexture()

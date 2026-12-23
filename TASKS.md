@@ -1,3 +1,15 @@
+# Men in élan
+
+[Design](docs/superpowers/specs/2026-12-23-men-in-elan-design.md) · [plan](docs/superpowers/plans/2026-12-23-men-in-elan.md)
+
+- [x] Eight male guest profiles, same menu, Vietnamese strings
+- [x] Daily roster with legacy and damaged-roster repair; 15-guest cap
+- [x] Men's bodies for guests and their portraits
+- [x] Men among technicians, the cashier, Arthur, Henry and neighbours
+- [x] Landing entry, project log
+- [x] Codex review (3 rounds), final review, commit and push
+- [ ] Owner to rule: Lily "never misses a manicure" shopkeeper line; "Clean Girl" offered to men; hire panel picture always a woman
+
 # Smooth owner model
 
 Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. Guests and staff stay as they are.

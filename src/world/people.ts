@@ -29,7 +29,9 @@ export class Person {
   private phase = 0
   private sit = 0
 
-  constructor(parent: T.Object3D, person: number, role: 'player' | 'guest' | 'staff', look?: Look, uniform?: number) {
+  /** `man` gives a guest or staff member broader shoulders, short hair, trousers and no bows (the owner uses `look`). */
+  constructor(parent: T.Object3D, person: number, role: 'player' | 'guest' | 'staff', look?: Look, uniform?: number,
+    man = false) {
     this.gesture = role === 'player' ? 0 : (person + 1) % 3
     if (look) {
       // The owner is built from smooth surfaces with the same rig, so pose() animates both alike.
@@ -51,13 +53,17 @@ export class Person {
     const skin = complexion[index]
     const hair = hairColors[index]
     const iris = 0x3a2525
-    const shirt = role === 'player' ? 0x514a46 : clothes[index]
     const pants = trousers[index]
+    // Men on looks 2, 5 and 8 wear an open jacket: torso and sleeves in the jacket colour, the shirt showing down the front.
+    const jacket = man && role === 'guest' && index % 3 === 2
+    const shirt = role === 'player' ? 0x514a46 : jacket ? trousers[(index + 4) % 9] : clothes[index]
     this.root = group(parent, 0, 0, 0)
     this.body = group(this.root, 0, 0, 0)
     const body = this.body
-    oval(body, 0, .66, 0, .177, .155, .117, pants)
-    oval(body, 0, .87, 0, .193, .25, .124, shirt)
+    // Men: shoulders 1.13 and hips 0.96 as wide, as on the owner's male body (owner-model.ts).
+    const shoulders = man ? 1.13 : 1
+    oval(body, 0, .66, 0, .177 * (man ? .96 : 1), .155, .117, pants)
+    oval(body, 0, .87, 0, .193 * shoulders, .25, .124, shirt)
     oval(body, 0, 1.073, .007, .067, .10, .067, skin)
     const head = this.head = group(body, 0, 1.263, .016)
     head.scale.setScalar(1.19)
@@ -69,17 +75,24 @@ export class Person {
       for(const s of [-1,1]) oval(bow,s*.045,0,0,.044,.035,.033,ribbon).rotation.z=s*.37
       oval(bow,0,0,.013,.021,.022,.032,0xfce3b7)
     }
-    oval(head,0,.042,-.034,.2,.219,.183,hair)
+    // Men's hair ends above the nape.
+    if (man) oval(head,0,.105,-.035,.184,.16,.168,hair)
+    else oval(head,0,.042,-.034,.2,.219,.183,hair)
     oval(head,0,-.002,.038,.172,.168,.152,skin)
     for (const side of [-1,1]) {
       oval(head,.166*side,-.023,.04,.031,.047,.029,skin)
-      oval(head,.177*side,-.059,.06,.016,.018,.015,0xfed598)
-      if (style===0 || style===3 || style===7) {
-        oval(head,side*.119,-.11,-.083,.086,.192,.09,hair).rotation.z=side*.12
-      } else if (style===2 || style===5) {
-        oval(head,side*.158,-.042,.001,.058,.121,.112,hair)
-      } else if(style===6 || style===8) {
-        oval(head,side*.144,.173,-.093,.079,.08,.094,hair)
+      if (man) {
+        // Short sideburns instead of earrings and side locks.
+        oval(head,side*.158,.03,.035,.026,.07,.05,hair)
+      } else {
+        oval(head,.177*side,-.059,.06,.016,.018,.015,0xfed598)
+        if (style===0 || style===3 || style===7) {
+          oval(head,side*.119,-.11,-.083,.086,.192,.09,hair).rotation.z=side*.12
+        } else if (style===2 || style===5) {
+          oval(head,side*.158,-.042,.001,.058,.121,.112,hair)
+        } else if(style===6 || style===8) {
+          oval(head,side*.144,.173,-.093,.079,.08,.094,hair)
+        }
       }
       const eye=oval(head,side*.067,.002,.177,.019,.028,.012,iris)
       this.eyes.push(eye)
@@ -94,25 +107,28 @@ export class Person {
       oval(body,side*.057,1.037,.088,.063,.044,.021,0xffe5c1).rotation.z=side*.46
     }
     if(style===3 || style===8)box(head,0,.01,.196,.026,.008,.008,0x724930)
-    if(style===1 || style===4) {
-      oval(head,.006,.221,-.098,.113,.095,.109,hair)
-      hairTie(.015,.226,.086)
-    }
-    if(style===0 || style===7) {
-      oval(head,0,-.1,-.14,.163,.212,.095,hair)
-      hairTie(-.126,.131,.162)
-    }
-    if(style===2 || style===6) {
-      for(let i=-2;i<=2;i++) oval(head,i*.059,.121-.007*i*i,.127-.012*i*i,.057,.074,.057,hair)
-      box(head,.143,.109,.143,.019,.071,.018,ribbon).rotation.z=.55
-    } else {
-      oval(head,-.066,.119,.106,.14,.067,.083,hair).rotation.z=.39
-      oval(head,.115,.087,.092,.067,.101,.074,hair).rotation.z=.44
+    if (man) this.shortHair(head, index, hair)
+    else {
+      if(style===1 || style===4) {
+        oval(head,.006,.221,-.098,.113,.095,.109,hair)
+        hairTie(.015,.226,.086)
+      }
+      if(style===0 || style===7) {
+        oval(head,0,-.1,-.14,.163,.212,.095,hair)
+        hairTie(-.126,.131,.162)
+      }
+      if(style===2 || style===6) {
+        for(let i=-2;i<=2;i++) oval(head,i*.059,.121-.007*i*i,.127-.012*i*i,.057,.074,.057,hair)
+        box(head,.143,.109,.143,.019,.071,.018,ribbon).rotation.z=.55
+      } else {
+        oval(head,-.066,.119,.106,.14,.067,.083,hair).rotation.z=.39
+        oval(head,.115,.087,.092,.067,.101,.074,hair).rotation.z=.44
+      }
     }
     oval(head,0,-.027,.189,.014,.015,.011,skin)
     for(const side of [-1,1])oval(head,side*.013,-.067,.179,.018,.006,.006,0x944d46).rotation.z=side*.28
     if(role==='guest') {
-      const skirt = index===0 || index===2 || index===7
+      const skirt = !man && (index===0 || index===2 || index===7)
       if(skirt) {
         this.hem=group(body,0,.705,0)
         const hem=cylinder(this.hem,0,-.127,0,.181,.245,.254,trousers[index])
@@ -121,7 +137,14 @@ export class Person {
       } else {
         box(body,0,.633,0,.342,.155,.215,trousers[index],.06)
       }
-      if(index===1 || index===5 || index===8) {
+      if(man && index%3===1) {
+        // A knit with a rolled collar.
+        oval(body,0,1.03,.01,.092,.04,.085,shirt)
+      } else if(jacket) {
+        // The shirt between the open fronts, and the lapels.
+        box(body,0,.9,.098,.1,.33,.04,clothes[index],.02)
+        for(const side of [-1,1]) box(body,side*.062,.99,.11,.035,.15,.02,shirt,.01).rotation.z=side*.3
+      } else if(!man && (index===1 || index===5 || index===8)) {
         oval(body,0,1.024,.066,.132,.047,.087,ribbon)
         oval(body,.09,.954,.123,.038,.097,.021,ribbon).rotation.z=.36
       }
@@ -158,7 +181,7 @@ export class Person {
       const leg = new T.Bone()
       leg.position.set(side * .088, .65, 0)
       this.root.add(leg)
-      const legColor = role==='guest' && [0,2,7].includes(index) ? 0x645255 : pants
+      const legColor = role==='guest' && !man && [0,2,7].includes(index) ? 0x645255 : pants
       const knee = new T.Bone()
       knee.position.y = -.29
       leg.add(knee)
@@ -170,7 +193,7 @@ export class Person {
       oval(knee, 0, -.238, .009, .07, .065, .069, 0xffe4b9)
       oval(knee, 0, -.298, .042, .089, .063, .138, shoe)
       this.legs.push(leg)
-      const arm = group(body, side * .191, .981, .006)
+      const arm = group(body, side * .191 * shoulders, .981, .006)
       arm.rotation.z = .14 * side
       oval(arm, 0, -.08, 0, .066, .117, .063, shirt)
       const elbow = group(arm, 0, -.171, 0)
@@ -182,6 +205,32 @@ export class Person {
       }
       this.forearms.push(elbow)
       this.arms.push(arm)
+    }
+  }
+
+  /** Five short cuts by look (crop, side part, curls, buzz, tied back), with a beard or stubble on looks 1, 4 and 7. */
+  private shortHair(head: T.Group, index: number, hair: number) {
+    const cut = index % 5
+    if (cut === 0) oval(head,0,.142,.06,.16,.07,.13,hair)
+    if (cut === 1) {
+      oval(head,-.03,.15,.07,.17,.072,.135,hair).rotation.z=.12
+      oval(head,.09,.12,.13,.07,.04,.05,hair).rotation.z=.5
+    }
+    if (cut === 2) {
+      // Short curls: a full crown with small curls along the hairline.
+      oval(head,0,.135,.04,.172,.085,.15,hair)
+      for (let i = -3; i <= 3; i++) oval(head,i*.045,.14-.004*i*i,.15-.01*i*i,.035,.035,.035,hair)
+    }
+    if (cut === 3) oval(head,0,.1,.03,.177,.12,.165,hair)
+    if (cut === 4) {
+      oval(head,0,.15,.05,.165,.07,.14,hair)
+      oval(head,0,.1,-.19,.05,.05,.05,hair)
+    }
+    if (index === 1 || index === 4 || index === 7) {
+      const full = index === 4
+      if (full) oval(head,0,-.12,.11,.14,.085,.09,hair)
+      else oval(head,0,-.1,.065,.15,.06,.105,hair)
+      if (full) oval(head,0,-.05,.18,.045,.012,.012,hair)
     }
   }
 

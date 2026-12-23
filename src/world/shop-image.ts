@@ -6,7 +6,7 @@ import { companion, flowers, manicure, manicureTools, plant, taskLamp } from './
 
 const subjects: Record<string, (model: T.Group) => void> = {
   ...Object.fromEntries(people.map((p,i) => [p.name, (model: T.Group) => {
-    const person = new Person(model, i, 'guest')
+    const person = new Person(model, i, 'guest', undefined, undefined, p.man)
     person.root.rotation.y = .30
   }])),
   ...Object.fromEntries(petIds.map(id => [id, (model: T.Group) => companion(model,id,0,0)(true)])),

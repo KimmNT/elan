@@ -657,6 +657,13 @@ export const vi: Record<string, string> = {
   'Pistachio': 'Xanh hạt dẻ cười', 'Soft sage': 'Xanh xô thơm nhạt', 'Ruby red': 'Đỏ hồng ngọc', 'Buttercream': 'Kem bơ',
   'Soft apricot': 'Mơ nhạt', 'Pearl grey': 'Xám ngọc trai', 'Lemon cream': 'Kem chanh', 'Hot pink': 'Hồng neon',
   'Plum': 'Mận', 'Slate blue': 'Xanh đá phiến',
+  'Football': 'Bóng đá', 'Vinyl records': 'Đĩa than', 'Skateboards': 'Ván trượt', 'Comics': 'Truyện tranh',
+  'Cooking': 'Nấu ăn', 'Old films': 'Phim xưa', 'Hiking': 'Leo núi', 'Chess': 'Cờ vua', 'Neon signs': 'Biển đèn neon',
+  'Painting': 'Vẽ tranh', 'Surfing': 'Lướt sóng',
+  'Espresso Shot': 'Một tách espresso', 'Graphite Line': 'Nét chì than', 'Moss Trail': 'Lối rêu xanh',
+  'Ivory Page': 'Trang giấy ngà', 'Midnight Set': 'Bộ nửa đêm', 'Tide Pool': 'Vũng thủy triều',
+  'Graphite': 'Xám chì than', 'Oxblood': 'Đỏ huyết dụ', 'Moss': 'Xanh rêu', 'Midnight blue': 'Xanh nửa đêm',
+  'Terracotta': 'Đất nung', 'Teal': 'Xanh mòng két',
 
   // Accents
   'Plain': 'Trơn', 'Glitter': 'Kim tuyến', 'Daisies': 'Hoa cúc', 'Paw prints': 'Dấu chân mèo', 'Raindrops': 'Giọt mưa',

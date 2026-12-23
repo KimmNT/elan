@@ -23,8 +23,8 @@ export const shop: ShopItem[] = [
 ]
 
 function profile(name: string, favorites: string[], id: string, title: string, shade: string, color: string,
-  styles: string[]) {
-  return { name, favorites, styles, favorite: { id, name: title, shade, color, accent: 'Plain', tags: favorites.slice(1) } }
+  styles: string[], man = false) {
+  return { name, favorites, styles, man, favorite: { id, name: title, shade, color, accent: 'Plain', tags: favorites.slice(1) } }
 }
 
 // `styles` are the recipe IDs each guest asks for when they know what they want, in order of preference.
@@ -58,7 +58,24 @@ export const people = [
   profile('Alice', ['Jazz', 'Moonlight', 'Pearls'], 'pearl','Moonlit Pearls','Pearl grey','#b7bdcd',
     ['glazed', 'bling', 'marble', 'sculpt']),
   profile('Daisy', ['Dogs', 'Picnics', 'Lemonade'], 'lemon','Picnic Lemonade','Lemon cream','#f7df8c',
-    ['check', 'kawaii', 'lip', 'animal'])
+    ['check', 'kawaii', 'lip', 'animal']),
+  // Men order from the same menu, leaning towards plain, clean, matte and dark sets, each with one warmer style.
+  profile('Ethan', ['Football', 'Coffee', 'Vinyl records'], 'espresso','Espresso Shot','Espresso','#4a3328',
+    ['matte', 'minimal', 'tortoise', 'marble'], true),
+  profile('Leo', ['Cats', 'Skateboards', 'Comics'], 'graphite','Graphite Line','Graphite','#55585e',
+    ['chrome', 'matte', 'cat', 'check'], true),
+  profile('Marcus', ['Jazz', 'Cooking', 'Old films'], 'oxblood','Oxblood','Oxblood','#5e1f2a',
+    ['goth', 'metal', 'matte', 'french'], true),
+  profile('Owen', ['Dogs', 'Hiking', 'Rain'], 'moss','Moss Trail','Moss','#6f7f55',
+    ['clean', 'matte', 'marble', 'micro'], true),
+  profile('Daniel', ['Books', 'Tea', 'Chess'], 'ivory','Ivory Page','Ivory','#e9e2cf',
+    ['minimal', 'clean', 'glazed', 'french'], true),
+  profile('Theo', ['Music', 'Concerts', 'Neon signs'], 'midnight','Midnight Set','Midnight blue','#232c4a',
+    ['chrome', 'y2k', 'metal', 'swirl'], true),
+  profile('Jamie', ['Flowers', 'Painting', 'Sunsets'], 'clay','Terracotta','Terracotta','#b9643f',
+    ['ombre', 'bloom', 'aura', 'matte'], true),
+  profile('Sam', ['Ocean waves', 'Surfing', 'Lemonade'], 'tide','Tide Pool','Teal','#2f7f86',
+    ['jelly', 'glazed', 'ombre', 'chrome'], true)
 ]
 
 /** Three nail styles trend with each weekly room collection, and guests ask for them more often. */

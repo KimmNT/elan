@@ -50,7 +50,7 @@ function snapshot(): WorldState {
   let door = 0, bench = 0
   const state = {
     guests:s.guests.map(g=>({
-      id:g.id, person:people.findIndex(p=>p.name===g.name), place:here[g.location],
+      id:g.id, person:people.findIndex(p=>p.name===g.name), man:people.some(p=>p.name===g.name && p.man), place:here[g.location],
       index:g.station??(g.location==='wait'?bench++:g.location==='entrance'?door++:s.till.indexOf(g.id))
     })),
     look:s.look,

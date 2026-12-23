@@ -1,4 +1,5 @@
 import { balance, people, polish, recommendations, season, services, shop, trending } from '../content/salon.ts'
+import { dayOrder, settleRoster } from './roster.ts'
 import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies, uses, usedUp, fill, perSet, caseSize, casePrice,
   deliveryPrice, freshRestock, restockLimits, restockSets, ruleFor, storePrice, type Recipe } from '../content/recipes.ts'
 import type { Design } from './api.ts'
@@ -34,6 +35,14 @@ export class Salon implements SalonGame {
     this.now = now
     this.store = storage
     this.state = load(storage, this.fresh())
+    // Saves from before daily rosters, or with a damaged one, get a roster that never books today's guests twice.
+    // settleRoster returns the saved roster itself when it fits, so compare by identity.
+    const { roster, from } = settleRoster(this.state)
+    if (roster !== this.state.roster || from !== this.state.rosterFrom) {
+      this.state.roster = roster
+      this.state.rosterFrom = from
+      this.save()
+    }
     // Keep a saved shift untouched until its owner has finished the creator.
     if (this.state.look || !this.state.arrived) this.resumeShift()
   }
@@ -50,7 +59,7 @@ export class Salon implements SalonGame {
     const now = this.now()
     return {
       ownerName: '', look: null, wardrobe: [],
-      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrivalGroup: 1, arrived: 0, missed: 0, declined: 0,
+      day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrivalGroup: 1, arrived: 0, roster: dayOrder(1), rosterFrom: 0, missed: 0, declined: 0,
       handles: [], handle: 'monogram', dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
       lampOn: false, decorOn: false, studio: freshStudio(), supplies: [], units: {}, substitutes: [], restock: freshRestock(),
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
@@ -79,7 +88,7 @@ export class Salon implements SalonGame {
   private arrive() {
     const s = this.state
     const index = s.arrived++
-    const profile = people[index]
+    const profile = people[s.roster![index]]
     // Older saves retain their existing IDs. Reserve enough space for all 15 later bookings.
     const firstId = s.day === 1 ? 1 : 11 + (s.day - 2) * 16
     const advice = s.day === 1 ? index === 3 : (index + s.day - 2) % 3 === 0
@@ -747,7 +756,7 @@ export class Salon implements SalonGame {
     this.calendar()
     this.forecast()
     Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast,
-      arrivalGroup: stationCount(s), arrived: 0,
+      arrivalGroup: stationCount(s), arrived: 0, roster: dayOrder(s.day + 1), rosterFrom: 0,
       missed: 0, declined: 0, receipts: [], substitutes: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     Object.assign(s.restock, { spent: 0, orders: 0 })
     resetDaily(s)

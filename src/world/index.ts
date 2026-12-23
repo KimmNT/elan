@@ -5,7 +5,7 @@ export { shopImage } from './shop-image.ts'
 export { createOwnerPreview } from './owner-preview.ts'
 
 export interface WorldState {
-  guests: { id: number; person: number; place: 'door' | 'bench' | 'desk' | 'till'; index: number }[]
+  guests: { id: number; person: number; man: boolean; place: 'door' | 'bench' | 'desk' | 'till'; index: number }[]
   stationCount: number
   technicians: { desk?: number; senior: boolean }[]
   greeter: boolean

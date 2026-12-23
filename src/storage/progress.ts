@@ -20,6 +20,8 @@ export function browserStore(): Store | null {
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0
 const text = (value: string) => typeof value === 'string' && value.length <= 256 && !/[<>]/.test(value)
 const known = (name: string) => people.some(p => p.name === name)
+// The forecast tops out at 15 guests a day, and each day reserves 16 guest ids (src/game/salon.ts `arrive`).
+const maxBookings = 15
 const unique = (values: unknown[]) => new Set(values).size === values.length
 const wallet = (s: State) => count(s.cash) && count(s.reputation) && Array.isArray(s.owned) &&
   unique(s.owned) && s.owned.every(id => shop.some(item => item.id === id)) &&
@@ -111,7 +113,7 @@ function valid(s: State) {
     || !Object.entries(s.petNames).every(([key,name]) => Object.hasOwn(pets,key) && validName(name))
     || !Array.isArray(s.cuddled) || !unique(s.cuddled) || !s.cuddled.every(id => Object.hasOwn(s.petNames,id)) || !Array.isArray(s.dirt)
     || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
-    || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > people.length
+    || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > maxBookings
     || s.arrived < 1 || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
     || !count(s.arrivalGroup) || s.arrivalGroup < 1 || s.arrivalGroup > stationCount(s)
     || (s.day === 1 && s.arrivalGroup !== 1) || s.elapsed > nextArrival(s) || !['open', 'closing', 'closed'].includes(s.phase)

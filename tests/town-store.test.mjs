@@ -183,3 +183,26 @@ test('a report already seen before walking out does not open again', () => {
   assert.deepEqual(trip.status(), ['élan is closed for the night'])
   assert.equal(trip.home(), './game.html?from=town')
 })
+
+test('the town is lit by the salon clock: day until mid-afternoon, dusk towards 17:00, night once closed', () => {
+  const game = managed()
+  const trip = outing(game)
+  const at = share => { game.state.elapsed = game.state.duration * share; return trip.dusk() }
+  assert.equal(at(0), 0)
+  assert.equal(at(0.75), 0) // 15:00
+  const late = at(0.9) // 16:12
+  assert.ok(late > 0.3 && late < 0.7, String(late))
+  assert.ok(at(0.97) > late)
+  assert.equal(at(1), 1) // 17:00
+  untilClosed(trip, game)
+  assert.equal(trip.dusk(), 1)
+})
+
+test('closing early in the morning with a guest still seated keeps the town in daylight', () => {
+  const game = open()
+  const guest = game.state.guests[0]
+  assert.ok(game.greet(guest.id))
+  assert.ok(game.closeEarly())
+  assert.equal(game.state.phase, 'closing')
+  assert.equal(outing(game).dusk(), 0)
+})

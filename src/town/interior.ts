@@ -799,10 +799,12 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       locate()
       return true
     },
-    lighting(night: boolean) {
-      sky.intensity = night ? 0.9 : 1.6
-      sun.intensity = night ? 0.35 : 1.6
-      glow.intensity = night ? 7 : 0
+    /** 0 is day, 1 is night (true and false still work); between is the evening fade, on the salon's clock. */
+    lighting(value: boolean | number) {
+      const dusk = Math.min(1, Math.max(0, Number(value)))
+      sky.intensity = 1.6 + (0.9 - 1.6) * dusk
+      sun.intensity = 1.6 + (0.35 - 1.6) * dusk
+      glow.intensity = 7 * dusk
     },
   }
 }

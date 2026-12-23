@@ -82,6 +82,8 @@ export function createMap(
     inside = false,
     illustrated = false,
     night = false,
+    // How far evening has come, 0 to 1; `night` is its second half, when the sun swings round.
+    dusk = 0,
     dirty = true,
     // The owner moved, or the view is still easing after them, on the last frame drawn.
     gliding = false
@@ -127,22 +129,25 @@ export function createMap(
     }
     dirty = true
   }
-  function lighting(value: boolean) {
-    night = value
-    street.lighting(night)
-    sky.color.set(night ? '#9896ff' : '#fffaef')
-    sky.groundColor.set(night ? '#a95d78' : '#ffd5b9')
-    sky.intensity = night ? 0.84 : 1.69
-    sun.color.set(night ? '#a0a5ff' : '#fff0da')
-    sun.intensity = night ? 1.34 : 2.02
+  const mix = (day: string, dark: string, target: T.Color) => target.lerpColors(new T.Color(day), new T.Color(dark), dusk)
+  /** Light the town for `value`: false or 0 is day, true or 1 is night, and anything between is the evening fade. */
+  function lighting(value: boolean | number) {
+    dusk = Math.min(1, Math.max(0, Number(value)))
+    night = dusk >= 0.5
+    street.lighting(dusk)
+    mix('#fffaef', '#9896ff', sky.color)
+    mix('#ffd5b9', '#a95d78', sky.groundColor)
+    sky.intensity = 1.69 + (0.84 - 1.69) * dusk
+    mix('#fff0da', '#a0a5ff', sun.color)
+    sun.intensity = 2.02 + (1.34 - 2.02) * dusk
     placeSun()
-    lanterns.forEach((light) => (light.intensity = night ? 9 : 0))
-    room?.lighting(night)
-    scene.fog!.color.set(night ? '#554672' : '#ffe4c2')
+    lanterns.forEach((light) => (light.intensity = 9 * dusk))
+    room?.lighting(dusk)
+    mix('#ffe4c2', '#554672', scene.fog!.color)
     horizon.copy(scene.fog!.color)
     renderer.shadowMap.needsUpdate = dirty = true
   }
-  lighting(false)
+  lighting(0)
   function resize() {
     width = canvas.clientWidth
     height = canvas.clientHeight
@@ -307,7 +312,7 @@ export function createMap(
       act = onAct
       held = still
       room.resize(width, height)
-      room.lighting(night)
+      room.lighting(dusk)
       room.enter()
       renderer.shadowMap.needsUpdate = true
     },

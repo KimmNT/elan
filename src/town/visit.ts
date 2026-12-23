@@ -33,6 +33,17 @@ export function outing(game: SalonGame, pending = false) {
       if (waiting()) return ['Your salon is paused · A set at your desk is waiting for you']
       return ['Staff are running élan · {time}', { time: clock() }]
     },
+    /**
+     * How far evening has come outside, 0 (day) to 1 (night), on the salon's clock: the same curve as the salon's
+     * own light (dusk from about 15:20, full at 17:00) and night once the salon has closed. While staff finish their
+     * last visits ('closing') the clock still decides, so closing early in the morning keeps the street in daylight.
+     */
+    dusk() {
+      const s = game.state
+      if (s.phase === 'closed') return 1
+      const p = Math.min(1, s.elapsed / s.duration), t = Math.min(1, Math.max(0, (p - 0.79) / 0.21))
+      return t * t * (3 - 2 * t)
+    },
     /** True once a report came due on this trip and has not been seen yet. */
     get reportDue() {
       return !seen && game.state.phase === 'closed'

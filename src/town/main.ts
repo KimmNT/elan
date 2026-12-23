@@ -125,6 +125,7 @@ if (trip) {
   const run = (now: number) => {
     refresh()
     dress()
+    syncLight()
     needs()
     seatLily()
     bag?.update()
@@ -404,9 +405,23 @@ function visit(key: Place | null) {
     })
   } else {
     describe('Riverside park', 'Lily left a note on the bench. “Look across the water when the lanterns come on.”')
-    action(night ? 'See the morning' : 'Wait for dusk', toggleTime)
+    // On a trip the salon's clock sets the time of day, so only the demo can skip to dusk.
+    if (!trip) action(night ? 'See the morning' : 'Wait for dusk', toggleTime)
   }
   find('#back').focus({ preventScroll: true })
+}
+/**
+ * On a trip, light the town by the salon's clock: day until mid-afternoon, the evening fade towards 17:00, night
+ * once the shift is over, as inside the salon. In 1/32 steps, so the shadow map is redrawn only when the light moves.
+ */
+let shownDusk = -1
+function syncLight() {
+  if (!trip || !map) return
+  const dusk = Math.round(trip.dusk() * 32) / 32
+  if (dusk === shownDusk) return
+  shownDusk = dusk
+  night = dusk >= 0.5
+  map.lighting(dusk)
 }
 function toggleTime() {
   night = !night
@@ -448,8 +463,14 @@ function setup() {
     writeParams()
   }
   hint.textContent = t(walkHint)
-  time.append(createElement(Moon), t('Dusk'))
-  time.onclick = toggleTime
+  // On a trip from the salon the light follows the salon's clock (see syncLight), so there is no Dusk button.
+  if (trip) {
+    time.hidden = true
+    syncLight()
+  } else {
+    time.append(createElement(Moon), t('Dusk'))
+    time.onclick = toggleTime
+  }
   find('#back').onclick = () => visit(null)
   for (const name of ['walk', 'model', 'paper'] as const) find('#' + name).onclick = () => changeStyle(name)
   use.onclick = () => {

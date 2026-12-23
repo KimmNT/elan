@@ -558,13 +558,16 @@ export function makeStreet(scene: T.Scene) {
   flush(boat)
   scene.add(boat)
 
-  function lighting(night: boolean) {
-    reflections.visible = glow.visible = night
-    silk.emissive.set(night ? '#ff6321' : '#000000')
-    amber.emissive.set(night ? '#ffaa21' : '#000000')
-    glass.color.set(night ? '#ffc779' : '#557979')
-    glass.emissive.set(night ? '#ff9842' : '#1b302e')
-    signs.forEach((m) => m.color.set(night ? '#ffdba5' : '#ffffff'))
+  /** 0 is day, 1 is night; between, lanterns, windows and signs warm up together. */
+  function lighting(dusk: number) {
+    // The lantern glow and its reflections in the river come on halfway through the fade.
+    reflections.visible = glow.visible = dusk >= 0.5
+    const mix = (day: string, dark: string, target: T.Color) => target.lerpColors(new T.Color(day), new T.Color(dark), dusk)
+    mix('#000000', '#ff6321', silk.emissive)
+    mix('#000000', '#ffaa21', amber.emissive)
+    mix('#557979', '#ffc779', glass.color)
+    mix('#1b302e', '#ff9842', glass.emissive)
+    signs.forEach((m) => mix('#ffffff', '#ffdba5', m.color))
   }
   return {
     boat,

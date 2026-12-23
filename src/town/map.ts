@@ -82,7 +82,9 @@ export function createMap(
     inside = false,
     illustrated = false,
     night = false,
-    dirty = true
+    dirty = true,
+    // The owner moved, or the view is still easing after them, on the last frame drawn.
+    gliding = false
   const keys = Object.keys(places) as Place[]
   const point = new T.Vector3()
   let last = 0,
@@ -172,20 +174,30 @@ export function createMap(
       return
     }
     const active = onFoot && !selected
-    if (!dirty && now - last < 1000 / 40) return
+    // A quiet street draws at most 40 frames a second (30 on a 60 Hz screen, which skips every other refresh). While
+    // the owner walks or the view glides after them, every refresh gets a frame: a capped pan ran at half the stores'
+    // rate on 60 Hz, and at uneven gaps on 120 or 144 Hz, so the whole street visibly stepped.
+    if (!dirty && !gliding && now - last < 1000 / 40) return
     if (!active && !dirty && reduced.matches) return
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
+    const before = { x: walk.position.x, z: walk.position.z }
     if (active) walk.step(dt)
+    gliding = false
     if (onFoot) {
       // Ease the view after the owner; reduced motion and fast travel's long jumps cut straight there.
       const { x, z } = walk.position,
         gap = Math.hypot(x - focus, z - depth)
+      gliding = x !== before.x || z !== before.z
       if (gap > 0.01) {
         const ease = reduced.matches || gap > 12 ? 1 : Math.min(1, dt * 5)
+        const was = { focus, depth }
         focus += (x - focus) * ease
         depth += (z - depth) * ease
         frame()
+        // Count only real view movement: near either end of the street frameTown holds the view short of the owner,
+        // so the gap never closes while the picture stands still.
+        if (Math.abs(focus - was.focus) > 1e-4 || Math.abs(depth - was.depth) > 1e-4) gliding = true
       }
     }
     dirty = false

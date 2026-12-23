@@ -15,12 +15,20 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-23 · The street's camera judders while walking
+
+- **Issue.** After the store shadow fix, the owner placed the difference in the camera: the street's view moving after the owner looked choppy, while store rooms (fixed camera) looked smooth.
+- **Cause.** The street skipped any frame less than 25 ms after the last (`1000 / 40` in [map.ts](../src/town/map.ts)). On a 60 Hz screen that drew every other refresh: 30 fps while the whole street panned, against 60 in the stores. On 120/144 Hz the gaps were uneven.
+- [x] **Fix.** While the owner moved, or the view actually moved, on the last frame (`gliding`), the street draws every refresh; a settled street keeps the cap. The view's own movement is measured after `frameTown` clamps it, not by the gap to the owner: near either end of the street the view stops short of the owner (Décor at x -31, view held at -22 on 1440x900), so a gap test kept a still street at 60 fps for good (Codex review).
+- [x] **Checked** in the Playwright browser (real 60 Hz frames): walking on the street 60 fps, gaps 16.7 ms (max 17.1); settled 30 fps; inside Décor 60 fps. Control with the old cap: walking 30 fps, gaps 33.3 ms. At 1440x900, standing still after fast travel: Décor, east rental and salon all 30 fps; with the gap test, Décor and the east rental stayed at 60.
+- [ ] **Not measured.** Walking into or out of a street end (the test window throttled to 1 refresh a second mid-check). The owner's own movement sets `gliding`, so those frames draw at full rate by design.
+
 ## 2026-12-23 · Store rooms ran slower than the street
 
 - **Issue.** The owner noticed an obvious frame-rate difference between walking in a store and on the street.
 - **Cause.** Each frame in a store redrew the room's shadow map ([map.ts](../src/town/map.ts) set `shadowMap.needsUpdate` every frame) and drew every frame the screen allowed. With the fuller rooms that was 674 draw calls per frame (about 337 meshes drawn twice), against the street's 438 at most 40 times a second with a static shadow map.
 - [x] **Fix.** The room's shadow map is static like the street's: drawn on entering and when Dusk or Morning is toggled. The owner and shopkeeper cast no map shadow and stand on the street's soft contact shadow (`contactTexture`, shared from [walkers.ts](../src/town/walkers.ts)). Décor: 674 → 340 draw calls per frame; furniture shadows unchanged; Dusk redraws them.
-- [ ] **Not confirmed.** Real frame rates: the test browser runs in the background and gives about 1 frame a second on every build, so only draw calls were compared. Check on the owner's machine. The street still draws at most 40 frames a second while a store draws every screen refresh.
+- [ ] **Not confirmed.** Real frame rates (see the camera entry above for measured ones): the test browser runs in the background and gives about 1 frame a second on every build, so only draw calls were compared. Check on the owner's machine. The street still draws at most 40 frames a second while a store draws every screen refresh.
 
 ## 2026-12-22 · Fuller Décor room
 

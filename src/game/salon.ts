@@ -10,6 +10,7 @@ import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDa
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
 import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
+import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 
 export { shop, stationCount, hirePrices }
 const spots = [0, 1, 2]
@@ -54,7 +55,8 @@ export class Salon implements SalonGame {
       lampOn: false, decorOn: false, studio: freshStudio(), supplies: [], units: {}, substitutes: [], restock: freshRestock(),
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
-      level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null
+      level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
+      hunger: 100, thirst: 100, bag: []
     }
   }
 
@@ -616,6 +618,9 @@ export class Salon implements SalonGame {
       if (open) {
         const beforeNoon = s.elapsed < balance.noon
         s.elapsed += dt
+        // Hunger and thirst follow the shift clock only: never after 17:00, while staff finish up.
+        s.hunger = Math.max(0, s.hunger - hungerRate * dt)
+        s.thirst = Math.max(0, s.thirst - thirstRate * dt)
         s.guests = s.guests.filter(g => {
           if ((g.location !== 'wait' && g.location !== 'entrance') || g.patience < 0) return true
           g.patience -= dt
@@ -650,6 +655,44 @@ export class Salon implements SalonGame {
         this.care(chore as CareTarget)
       }
     }
+  }
+
+  buyFood(id: string) {
+    const s = this.state
+    const food = foodById(id)
+    if (!food || food.price > s.cash || s.bag.length >= bagSize) return false
+    return this.keepOrUndo(() => {
+      s.cash -= food.price
+      s.spent += food.price
+      s.bag.push(food.id)
+    })
+  }
+
+  useItem(slot: number) {
+    const s = this.state
+    const food = Number.isInteger(slot) ? foodById(s.bag[slot]) : undefined
+    if (!food) return false
+    return this.keepOrUndo(() => {
+      s.hunger = Math.min(100, s.hunger + food.hunger)
+      s.thirst = Math.min(100, s.thirst + food.thirst)
+      s.bag.splice(slot, 1)
+    })
+  }
+
+  dropItem(slot: number) {
+    const s = this.state
+    if (!Number.isInteger(slot) || slot < 0 || slot >= s.bag.length) return false
+    return this.keepOrUndo(() => s.bag.splice(slot, 1))
+  }
+
+  /** Food changes save at once; when the save fails (storage full, a newer save elsewhere) the change is undone. */
+  private keepOrUndo(change: () => void) {
+    const s = this.state
+    const before = { cash: s.cash, spent: s.spent, hunger: s.hunger, thirst: s.thirst, bag: [...s.bag] }
+    change()
+    if (this.save()) return true
+    Object.assign(s, before)
+    return false
   }
 
   closeEarly() {

@@ -127,6 +127,9 @@ export interface State {
   trend: string // featured room collection
   season: string // current UTC season, e.g. Christmas
   display: string | null // indoor display; null = everyday, non-null unequal to season = expired
+  hunger: number // 0–100, falls with the shift clock; below 25 the owner walks slower
+  thirst: number // 0–100, as hunger
+  bag: string[] // food ids, one per slot, at most 12
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -165,6 +168,11 @@ export interface SalonGame {
   borrow(): boolean
   repay(amount: number): boolean
   setDisplay(seasonal: boolean): boolean // after buying decor, free switch: true = current season, false = everyday
+  // Phase 4. Each saves at once, so a town trip before Manager mode keeps it. buyFood refuses without coins or a free
+  // slot; the town menu is its only caller.
+  buyFood(id: string): boolean
+  useItem(slot: number): boolean // eat or drink: raises hunger and thirst, capped at 100
+  dropItem(slot: number): boolean
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   nextDay(): boolean // only when closed
   save(): boolean // explicit flush, e.g. pagehide

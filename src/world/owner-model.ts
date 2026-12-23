@@ -21,6 +21,8 @@ export interface OwnerRig {
   arms: T.Bone[]
   forearms: T.Bone[]
   eyes: T.Object3D[]
+  /** The smile and a hidden frown; Person.mood swaps them. */
+  mouth: { smile: T.Object3D; frown: T.Object3D }
   cloth: T.Skeleton[]
 }
 
@@ -303,7 +305,7 @@ export function buildOwner(parent: T.Object3D, look: Look): OwnerRig {
 
   const top = buildTorso(body, look, shoulders)
   add(body, lathe([[.05, 1.0], [.052, 1.08], [.048, 1.15], [.06, 1.2]], 40, 12), skin)
-  const { head, eyes } = buildHead(body, look, skinColor)
+  const { head, eyes, mouth } = buildHead(body, look, skinColor)
 
   // The hem swings when walking and drapes over the lap when seated: the skirt, or the apron front.
   const hem = new T.Group()
@@ -320,7 +322,7 @@ export function buildOwner(parent: T.Object3D, look: Look): OwnerRig {
   }
   if (look.apron) buildApron(body, hem, shoulders, hips, skirt, bottomStyle === 'midi')
 
-  const rig: OwnerRig = { root, body, head, hem: skirt || look.apron ? hem : undefined, legs: [], knees: [], arms: [], forearms: [], eyes, cloth: [] }
+  const rig: OwnerRig = { root, body, head, hem: skirt || look.apron ? hem : undefined, legs: [], knees: [], arms: [], forearms: [], eyes, mouth, cloth: [] }
   for (const side of [-1, 1]) {
     const leg = new T.Bone()
     leg.position.set(side * .088 * hips, HIP, 0)

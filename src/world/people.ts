@@ -21,6 +21,8 @@ export class Person {
   private head: T.Group
   private hem?: T.Group
   private eyes: T.Object3D[] = []
+  private mouth?: { smile: T.Object3D; frown: T.Object3D }
+  private sad = false
   private forearms: T.Object3D[] = []
   private idle = 0
   private gesture: number
@@ -41,6 +43,7 @@ export class Person {
       this.arms = rig.arms
       this.forearms = rig.forearms
       this.eyes = rig.eyes
+      this.mouth = rig.mouth
       this.cloth = rig.cloth
       return
     }
@@ -187,6 +190,17 @@ export class Person {
     this.root.removeFromParent()
   }
 
+  /** Hungry or thirsty: the owner frowns and keeps heavier lids. Returns true when the face changed. */
+  mood(unhappy: boolean) {
+    if (this.sad === unhappy) return false
+    this.sad = unhappy
+    if (this.mouth) {
+      this.mouth.smile.visible = !unhappy
+      this.mouth.frown.visible = unhappy
+    }
+    return true
+  }
+
   pose(dt: number, walking: boolean, seated: boolean, sweep?: number, serving=false) {
     const wasActive = this.idle >= 5
     this.idle = walking || seated || serving || sweep !== undefined ? 0 : this.idle + dt
@@ -200,9 +214,11 @@ export class Person {
     const scratch = this.gesture === 1 ? weight : 0
     const sleepy = this.gesture === 2 ? weight : 0
     const working = sweep !== undefined
+    // An unhappy owner (hungry or thirsty) keeps heavier lids.
+    const open = this.sad ? .021 : .028
     this.eyes.forEach((eye,i)=>{
       if(i%2) eye.visible=sleepy<.55
-      else eye.scale.y=.028-.024*sleepy
+      else eye.scale.y=open-(open-.004)*sleepy
     })
     this.head.rotation.set(-.10 + .58 * watch + .55 * sleepy + (working ? .42 : serving ? .49 : 0), -.38 * watch, -.23 * scratch + .18 * sleepy)
     this.body.rotation.set(working ? .13 : 0, working ? .34 * sweep : -.22 * watch, .065 * sleepy)

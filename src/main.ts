@@ -7,6 +7,8 @@ import { playHere } from './ui/elsewhere.ts'
 import { nextArrival, stationCount } from './game/team.ts'
 import { people, trending, trendPremium } from './content/salon.ts'
 import { recipes } from './content/recipes.ts'
+import { unhappy, walkFactor } from './content/food.ts'
+import { createBag } from './ui/bag.ts'
 import type { CareTarget, Guest, SalonGame } from './game/api.ts'
 import { createWorld, type WorldState } from './world/index.ts'
 import { dialog, get, painting, panels } from './ui/panels.ts'
@@ -60,7 +62,8 @@ function snapshot(): WorldState {
     greeter:s.team.greeter, cashier:s.team.cashier, cleaner:s.team.cleaner,
     dry:s.dry, pets:Object.keys(s.petNames) as Pet[], cuddled:[...s.cuddled], plants:s.plants, dirt:s.dirt,
     lamp:s.lampOn, decor:s.decorOn, display:s.display,
-    wall:s.studio.wall, wallHex:s.studio.wallHex, floor:s.studio.floor
+    wall:s.studio.wall, wallHex:s.studio.wallHex, floor:s.studio.floor,
+    walk:walkFactor(s), unhappy:unhappy(s)
   }
   return state
 }
@@ -104,8 +107,19 @@ function open() {
   const busy = () => changing || sweeping || (game.state.phase==='closed' && !reported)
   movement()
   const ui = panels(game,ready,()=>transition(true),movement)
+  // Phase 4: hunger, thirst and the bag sit beside the wallet. The bag leaves the clock running.
+  const needsBar = document.createElement('div')
+  document.querySelector('#floor .upper.right')!.prepend(needsBar)
+  const bag = createBag({
+    bar: needsBar,
+    game: () => restored ? null : game,
+    allowed: () => !busy() && !dialog.open && !painting() && !restored && !!game.state.look && !small.matches,
+    release: () => world.release(),
+  })
   function transition(morning:boolean) {
     if (changing) return
+    // The evening (or morning) fade takes over: the bag closes and cannot reopen until it ends.
+    bag.close()
     changing = true
     get('notice').hidden = get('chores').hidden = true
     get('care').setAttribute('aria-expanded','false')
@@ -214,7 +228,9 @@ function open() {
     const dt=Math.max(0,Math.min(.2,(now-lastFrame)/1000))
     lastFrame=now
     const floor = get('floor')
-    if (floor.inert !== painting()) floor.inert = painting()
+    // The bag also makes the floor inert while it is open; keep that flag until it closes.
+    const quiet = painting() || bag.open
+    if (floor.inert !== quiet) floor.inert = quiet
     if (!game.state.look && !dialog.open && !small.matches) ui.creator()
     if (shared?.stale) reload()
     const paused = !game.state.look || changing || dialog.open || painting() || small.matches || document.hidden || restored
@@ -229,6 +245,7 @@ function open() {
     const next=snapshot()
     const key=JSON.stringify(next)
     if (key!==lastWorld) {world.sync(next);lastWorld=key}
+    bag.update()
     if (!painting()) world.update(dt,paused,s.elapsed/s.duration,s.phase==='closed')
     if (!paused && !sweeping && !world.departing() && s.phase==='closed' && !reported) transition(false)
     if (s.watered.length>watered || (dry && !s.dry)) {

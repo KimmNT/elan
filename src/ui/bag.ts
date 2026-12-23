@@ -1,0 +1,252 @@
+import type { SalonGame } from '../game/api.ts'
+import { bagColumns, bagSize, foodById, isLow, type Food } from '../content/food.ts'
+import { t } from '../i18n/index.ts'
+import './bag.css'
+
+/**
+ * Phase 4: the owner's stats bar (hunger, thirst), the bag button and the 4 × 3 bag, shared by the salon and the
+ * town. The bag does not pause the shift, so it is not one of the salon's dialogs. While it is open it owns the
+ * keyboard (a capture listener on window stops every other key handler), and the page releases held keys and queued
+ * walks through `release`, so the owner stands still until it closes.
+ */
+export type BagHost = {
+  /** Where the stats bar goes. */
+  bar: HTMLElement
+  /** The salon in play now. Read on every use, never kept: a refresh or a lost salon replaces or removes it. */
+  game: () => SalonGame | null
+  /** Whether the bag may open now (not while painting, in a dialog, a talk box, a menu or an evening fade). */
+  allowed: () => boolean
+  /** Stop the owner: clear held keys and any queued walk. */
+  release: () => void
+}
+
+/** A food's picture (cup or bowl in its two colours), shared with the town menus. */
+export const foodIcon = (food: Food) => {
+  const [dish, inside] = food.colors
+  // A cup for drinks, a bowl for meals: drawn in the house style, no emoji.
+  const shape = food.verb === 'Drink'
+    ? `<path d="M9 8h14l-2 17a3 3 0 0 1-3 2.6h-4A3 3 0 0 1 11 25z" fill="${dish}" stroke="#4a3b30" stroke-width="1.3"/>` +
+      `<path d="M10.2 13h11.6l-1.4 11.6a2 2 0 0 1-2 1.6h-4.8a2 2 0 0 1-2-1.6z" fill="${inside}"/>`
+    : `<ellipse cx="16" cy="15" rx="11" ry="3.6" fill="${inside}" stroke="#4a3b30" stroke-width="1.3"/>` +
+      `<path d="M5 15.5a11 9 0 0 0 22 0" fill="${dish}" stroke="#4a3b30" stroke-width="1.3"/>`
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${shape}</svg>`
+}
+
+export function createBag(host: BagHost) {
+  const bar = document.createElement('div')
+  bar.className = 'needs'
+  bar.innerHTML = `
+    <div class="meters">
+      <span class="need" data-need="hunger"><span class="need-name"></span><span class="need-track"><span></span></span><b></b></span>
+      <span class="need" data-need="thirst"><span class="need-name"></span><span class="need-track"><span></span></span><b></b></span>
+    </div>
+    <button type="button" class="bag-button" aria-haspopup="dialog" aria-expanded="false"></button>`
+  host.bar.append(bar)
+  const button = bar.querySelector<HTMLButtonElement>('.bag-button')!
+
+  const panel = document.createElement('div')
+  panel.className = 'bag-layer'
+  panel.hidden = true
+  panel.innerHTML = `
+    <div class="bag-backdrop"></div>
+    <div class="bag" role="dialog" aria-modal="true" aria-labelledby="bag-title">
+      <div class="bag-head"><h2 id="bag-title"></h2><span class="bag-count"></span><button type="button" class="bag-close"></button></div>
+      <div class="bag-grid" role="grid"></div>
+      <div class="bag-detail" aria-live="polite"></div>
+    </div>`
+  document.body.append(panel)
+  const toast = document.createElement('div')
+  toast.className = 'needs-toast'
+  toast.setAttribute('role', 'status')
+  toast.hidden = true
+  document.body.append(toast)
+
+  const grid = panel.querySelector<HTMLElement>('.bag-grid')!
+  const detail = panel.querySelector<HTMLElement>('.bag-detail')!
+  let open = false, selected = 0, shown = '', drawn = '', toastTimer = 0
+  // The page's other top-level parts, made inert while the bag is open so nothing behind it can take focus or a key.
+  let quieted: HTMLElement[] = []
+  let wasLow: { hunger: boolean; thirst: boolean } | null = null
+
+  function say(text: string) {
+    toast.textContent = text
+    toast.hidden = false
+    clearTimeout(toastTimer)
+    toastTimer = window.setTimeout(() => (toast.hidden = true), 2600)
+  }
+
+  function drawBar() {
+    const game = host.game()
+    bar.hidden = !game
+    if (!game) return
+    const s = game.state
+    // The low flags are in the key: 25 → 24.99 slows the walk while the rounded number stays 25.
+    const key = [Math.ceil(s.hunger), Math.ceil(s.thirst), isLow(s.hunger), isLow(s.thirst), s.bag.join()].join()
+    if (key === shown) return
+    shown = key
+    for (const need of ['hunger', 'thirst'] as const) {
+      const meter = bar.querySelector<HTMLElement>(`[data-need="${need}"]`)!
+      const value = s[need], low = isLow(value)
+      meter.classList.toggle('low', low)
+      meter.querySelector('.need-name')!.textContent = t(need === 'hunger' ? 'Hunger' : 'Thirst')
+      meter.querySelector<HTMLElement>('.need-track span')!.style.width = Math.ceil(value) + '%'
+      meter.querySelector('b')!.textContent = low ? t('Low') : ''
+      meter.setAttribute('aria-label', t(need === 'hunger' ? 'Hunger {n} of 100' : 'Thirst {n} of 100', { n: String(Math.ceil(value)) }) + (low ? ' · ' + t('Low') : ''))
+    }
+    button.textContent = t('Bag {n}/12', { n: String(s.bag.length) })
+    // Warn once each time a need drops below the line, not when a page opens with it already low.
+    const now = { hunger: isLow(s.hunger), thirst: isLow(s.thirst) }
+    if (wasLow) {
+      // Both can cross at once (Skip wait): say both.
+      const notes = [now.hunger && !wasLow.hunger && t('You’re getting hungry'), now.thirst && !wasLow.thirst && t('You’re getting thirsty')].filter(Boolean)
+      if (notes.length) say(notes.join(' · '))
+    }
+    wasLow = now
+    // The meters change every few seconds; the slots and their buttons are rebuilt only when the bag itself changes,
+    // so a focused Eat or Drop button stays where it is.
+    if (open && s.bag.join() !== drawn) {
+      const inside = panel.contains(document.activeElement)
+      drawBag()
+      if (inside) focusSlot()
+    }
+  }
+
+  function drawBag() {
+    const game = host.game()
+    if (!game) return close()
+    const bag = game.state.bag
+    drawn = bag.join()
+    panel.querySelector('#bag-title')!.textContent = t('Bag')
+    panel.querySelector('.bag-count')!.textContent = `${bag.length}/${bagSize}`
+    panel.querySelector('.bag-close')!.textContent = t('Close')
+    selected = Math.min(selected, bagSize - 1)
+    grid.replaceChildren(...Array.from({ length: bagSize }, (_, slot) => {
+      const food = foodById(bag[slot])
+      const cell = document.createElement('button')
+      cell.type = 'button'
+      cell.className = 'slot'
+      cell.tabIndex = slot === selected ? 0 : -1
+      cell.setAttribute('role', 'gridcell')
+      cell.setAttribute('aria-selected', String(slot === selected))
+      cell.innerHTML = food ? foodIcon(food) + `<span>${t(food.name)}</span>` : ''
+      cell.setAttribute('aria-label', food ? t(food.name) : t('Empty slot'))
+      cell.onclick = () => choose(slot)
+      return cell
+    }))
+    const food = foodById(bag[selected])
+    if (!food) {
+      detail.replaceChildren(Object.assign(document.createElement('p'), { textContent: bag.length ? t('Choose an item') : t('Your bag is empty. Buy food at the restaurant and drinks at the café.') }))
+      return
+    }
+    const restores = [food.hunger && t('Hunger +{n}', { n: String(food.hunger) }), food.thirst && t('Thirst +{n}', { n: String(food.thirst) })].filter(Boolean).join(' · ')
+    const name = Object.assign(document.createElement('strong'), { textContent: t(food.name) })
+    const gain = Object.assign(document.createElement('span'), { textContent: restores })
+    const use = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: t(food.verb) })
+    const drop = Object.assign(document.createElement('button'), { type: 'button', textContent: t('Drop') })
+    use.onclick = () => act(() => host.game()?.useItem(selected))
+    drop.onclick = () => act(() => host.game()?.dropItem(selected))
+    const actions = Object.assign(document.createElement('div'), { className: 'bag-actions' })
+    actions.append(use, drop)
+    detail.replaceChildren(name, gain, actions)
+  }
+
+  function act(run: () => boolean | undefined) {
+    // A refusal here means the save failed and the change was undone.
+    if (run() === false) say(t('Couldn’t save. Your bag is unchanged.'))
+    shown = ''
+    drawBar()
+    drawBag()
+    focusSlot()
+  }
+
+  function choose(slot: number) {
+    selected = slot
+    drawBag()
+    focusSlot()
+  }
+  const focusSlot = () => grid.querySelectorAll<HTMLElement>('.slot')[selected]?.focus({ preventScroll: true })
+
+  function show() {
+    if (open || !host.game() || !host.allowed()) return
+    host.release()
+    open = true
+    panel.hidden = false
+    button.setAttribute('aria-expanded', 'true')
+    // The shift keeps running behind the bag; only the page's controls go quiet.
+    quieted = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== panel && el !== toast && !el.inert)
+    for (const el of quieted) el.inert = true
+    drawBag()
+    focusSlot()
+  }
+  function close() {
+    if (!open) return
+    open = false
+    panel.hidden = true
+    button.setAttribute('aria-expanded', 'false')
+    for (const el of quieted) el.inert = false
+    quieted = []
+    if (document.activeElement && panel.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
+  }
+
+  /** Tab and Shift+Tab go round the bag's own buttons and never leave it. */
+  function cycle(back: boolean) {
+    const stops = [...panel.querySelectorAll<HTMLElement>('.bag button')].filter(b => b.tabIndex >= 0)
+    if (!stops.length) return
+    const at = stops.indexOf(document.activeElement as HTMLElement)
+    const next = at < 0 ? (back ? stops.length - 1 : 0) : (at + (back ? -1 : 1) + stops.length) % stops.length
+    stops[next].focus({ preventScroll: true })
+  }
+
+  button.onclick = () => (open ? close() : show())
+  panel.querySelector<HTMLElement>('.bag-close')!.onclick = close
+  panel.querySelector<HTMLElement>('.bag-backdrop')!.onclick = close
+  panel.addEventListener('contextmenu', e => e.preventDefault())
+
+  // Capture, so this runs before the page's own key handlers and the salon World's.
+  window.addEventListener('keydown', e => {
+    const typing = e.target instanceof HTMLElement && !!e.target.closest('input, textarea, select, [contenteditable]')
+    if (!open) {
+      if (e.code === 'KeyB' && !e.repeat && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && host.allowed() && host.game()) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        show()
+      }
+      return
+    }
+    // While open, only the bag reacts.
+    e.stopImmediatePropagation()
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      cycle(e.shiftKey)
+      return
+    }
+    if (e.key === 'Escape' || e.code === 'KeyB') {
+      e.preventDefault()
+      close()
+      return
+    }
+    const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -bagColumns, ArrowDown: bagColumns }
+    if (e.key in moves) {
+      e.preventDefault()
+      const next = selected + moves[e.key]
+      if (next >= 0 && next < bagSize) choose(next)
+      return
+    }
+    // Enter and Space press the focused bag button as usual; every other key, and Enter or Space anywhere else,
+    // is swallowed so the owner cannot walk or act.
+    if ((e.key !== 'Enter' && e.key !== ' ') || !panel.contains(document.activeElement)) e.preventDefault()
+  }, true)
+  window.addEventListener('keyup', e => { if (open) e.stopImmediatePropagation() }, true)
+
+  return {
+    /** Redraw the bar (cheap when nothing changed); call every frame. Closes the bag if it may no longer be open. */
+    update() {
+      if (open && (!host.game() || !host.allowed())) close()
+      drawBar()
+    },
+    close,
+    get open() {
+      return open
+    },
+  }
+}

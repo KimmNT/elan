@@ -118,6 +118,19 @@ header {
   padding: 0 19px;
   gap: 16px;
 }
+/* Phase 4: hunger, thirst and the bag, just under the header. */
+#needs {
+  position: absolute;
+  top: 86px;
+  left: 26px;
+  z-index: 2;
+}
+/* On narrow screens Manager mode's shift pill sits just under the header: the meters go below it. */
+@media (max-width: 900px) {
+  header.shift ~ #needs {
+    top: 124px;
+  }
+}
 header a,
 #salon,
 h1 {
@@ -542,6 +555,80 @@ section.talk .replies button:first-child:hover {
   background: #426957;
 }
 main:has(section.talk:not([hidden])) footer {
+  display: none;
+}
+/* Phase 4: the restaurant's and café's menu, over the room like the talk box. */
+section.menu {
+  inset: auto 50% 16px auto;
+  transform: translateX(50%);
+  width: min(560px, 92vw);
+  max-height: calc(100% - 120px);
+  overflow: auto;
+  padding: 18px 22px 18px;
+  z-index: 3;
+}
+section.menu .menu-head,
+section.menu .menu-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+section.menu h2 {
+  margin: 0;
+  font:
+    600 24px Fraunces,
+    serif;
+  letter-spacing: -0.03em;
+}
+section.menu ul {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+section.menu li {
+  display: grid;
+  grid-template-columns: 40px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 18px;
+  background: #f6ead6;
+}
+section.menu li svg {
+  width: 40px;
+  height: 40px;
+}
+section.menu li div {
+  display: grid;
+}
+section.menu li span {
+  font-size: 14px;
+  color: #6b5644;
+}
+section.menu li b {
+  font-weight: 650;
+}
+section.menu li button {
+  background: var(--ink);
+  color: var(--milk);
+  padding: 8px 16px;
+}
+section.menu li button:hover {
+  background: #426957;
+}
+section.menu .menu-foot {
+  font-size: 15px;
+  color: #6b5644;
+}
+section.menu .menu-status {
+  font-weight: 650;
+  color: var(--ink);
+  text-align: right;
+}
+main:has(section.menu:not([hidden])) footer {
   display: none;
 }
 @media (max-width: 600px) {

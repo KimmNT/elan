@@ -150,3 +150,14 @@ My calls: each store reuses the computer's catalog. Nail supply sells polish, ar
 - [x] Gate; Codex code review (4 rounds: door route, Escape off the talk box, new look not shown, corner starts and pot strip) fixed, no remaining blockers
 - [x] Commit and push
 - [ ] Phase 4 next: hunger, thirst and the bag
+  - [x] Design written and builder-checked: docs/superpowers/specs/2026-12-23-hunger-thirst-bag-design.md
+  - [x] Owner approves the design
+  - [x] Build plan (owner OK), Codex plan review: six findings + one correction folded in
+  - [x] 1 Food content and tests
+  - [x] 2 State, save v12 migration, buy/eat/drop with immediate saves, drain on shift clock only; tests
+  - [x] 3 Slower walk and frown in salon, street and rooms (frown seen in a head render; walk speed live check pending)
+  - [x] 4 Stats bar, bag panel, input ownership, evening transition, refresh/ownership loss (B/Esc/E/eat checked live in salon; B mid-walk in town; evening + other-tab cases in step 7)
+  - [x] 5 Restaurant and café rooms, menus, Lily in the café, demo town, map texts (live: Lily scene, June's menu, buy saves at once, shift waits on the menu, demo menu read-only and no writes, Lily away while a guest; routing probe 5 rooms, restaurant tables moved after 2 door fails)
+  - [x] 6 Vietnamese, landing page, project log, docs (landing checked at 1280 and 390, gate receipt recorded)
+  - [x] 7 Live checks, gate, Codex code review (3 rounds, all findings fixed), commit and push
+  - [ ] Not confirmed live: walk speed in salon and street (window throttled), frown after Wear now while low

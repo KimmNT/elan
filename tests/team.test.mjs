@@ -97,7 +97,7 @@ test('version 8 restores a senior, an active job, older payments, an unpaid bill
   assert.deepEqual(s.history, old.history)
   assert.deepEqual(s.receipts, old.receipts)
   assert.deepEqual(resumed.checkout(2), old.guests[0].bill)
-  assert.equal(JSON.parse(store.getItem()).version, 11)
+  assert.equal(JSON.parse(store.getItem()).version, 12)
   const again = open(store)
   assert.equal(again.checkout(2), null)
   again.tick(10)

@@ -348,8 +348,13 @@ export function buildHead(body: T.Object3D, look: Look, skinColor: number) {
     }
   }
   blob(head, skin, 0, -.03, face(0, -.03, -.004), .016, .014, .012)
-  lock(head, [-.022, 0, .022].map(dx => new T.Vector3(dx, -.072 - (dx === 0 ? .009 : 0), face(dx, -.075, .001))),
-    .0055, .0045, new T.MeshStandardMaterial({ color: 0x9a4b45, roughness: .6 }))
+  const lips = new T.MeshStandardMaterial({ color: 0x9a4b45, roughness: .6 })
+  const smile = lock(head, [-.022, 0, .022].map(dx => new T.Vector3(dx, -.072 - (dx === 0 ? .009 : 0), face(dx, -.075, .001))),
+    .0055, .0045, lips)
+  // The same mouth turned down, shown instead of the smile while the owner is hungry or thirsty.
+  const frown = lock(head, [-.02, 0, .02].map(dx => new T.Vector3(dx, -.079 + (dx === 0 ? .006 : 0), face(dx, -.077, .001))),
+    .0055, .0045, lips)
+  frown.visible = false
 
   const sculpt: Sculpt = look.hair === 'curls' ? 'curls' : look.hair === 'crop' ? 'crop' : 'smooth'
   const cap = add(head, capShape(sculpt), hair, 0, CAP.cy, CAP.cz)
@@ -405,5 +410,5 @@ export function buildHead(body: T.Object3D, look: Look, skinColor: number) {
     case 'sidebraid': sideBraid(head, hair); break
   }
   accessory(head, look, hair)
-  return { head, eyes }
+  return { head, eyes, mouth: { smile, frown } }
 }

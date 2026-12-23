@@ -12,9 +12,12 @@ import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
 import { outing, type StoreVisit } from './visit.ts'
 import { playHere } from '../ui/elsewhere.ts'
-import { createInterior, type Interior, type Spot } from './interior.ts'
-import { createTalk } from './talk.ts'
-import { shopkeepers } from '../content/shopkeepers.ts'
+import { createInterior, type Interior, type Room, type Spot } from './interior.ts'
+import { createTalk, hostOf } from './talk.ts'
+import { createMenu } from './menu.ts'
+import { lilyInSalon, lilyScene } from '../content/food-hosts.ts'
+import { unhappy, walkFactor, type FoodPlace } from '../content/food.ts'
+import { createBag } from '../ui/bag.ts'
 import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
@@ -30,11 +33,15 @@ let game = owner ? new Salon(tracked) : null
 let trip = game ? outing(game, params.has('report')) : null
 // Another tab or window that opens élan's salon or town takes the salon over; this page then stops and waits.
 let away = false
+// Phase 4's stats bar and bag (only when the owner walked out of a salon). It reads `game` afresh on every use.
+let bag: ReturnType<typeof createBag> | null = null
 if (game)
   playHere(() => {
     away = true
+    bag?.close()
     tracked?.close()
     closeStore()
+    menu.hide()
     talk.hide()
     map?.room?.stop()
   })
@@ -48,9 +55,15 @@ function refresh() {
   // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
   const store = shopping
   closeStore()
+  // The bag and a menu showed the old copy's items and coins: close them, so nothing chosen there acts on the newer
+  // save. A menu returns the owner to the host, who can open it again on the new copy.
+  bag?.close()
+  const browsing = menu.open
+  menu.hide()
   game = new Salon(tracked)
   trip = outing(game, params.has('report'))
   if (store) openStore(store)
+  else if (browsing && inStore) talk.resume()
 }
 function showStatus() {
   if (!trip) return
@@ -80,6 +93,13 @@ function dress() {
   map.walk.dress(look)
   for (const room of Object.values(rooms)) room?.dress(look)
 }
+/** Hungry or thirsty: the owner walks slower and frowns on the street and in every room (cheap to repeat). */
+function needs() {
+  if (!game || !map) return
+  const pace = walkFactor(game.state), sad = unhappy(game.state)
+  map.walk.needs(pace, sad)
+  for (const room of Object.values(rooms)) room?.needs(pace, sad)
+}
 /** Save the shift the staff ran out here (Manager mode only). A newer save from another page refuses the write. */
 function keep() {
   if (game?.state.team.manager && !away) game.save()
@@ -88,11 +108,29 @@ if (trip) {
   showStatus()
   // In Manager mode the staff keep working while the owner is out, at the same pace as inside.
   let last = performance.now()
+  const needsBar = document.createElement('div')
+  needsBar.id = 'needs'
+  find('header').after(needsBar)
+  bag = createBag({
+    bar: needsBar,
+    game: () => (away ? null : game),
+    allowed: () => !away && !talk.open && !menu.open && !shopping && !current && !dialog.open && mode === 'walk',
+    release: () => {
+      map?.walk.stop()
+      map?.room?.stop()
+    },
+  })
+  // Time in a hidden tab is not shift time, as in the salon: start counting afresh when the tab comes back.
+  document.addEventListener('visibilitychange', () => { last = performance.now() })
   const run = (now: number) => {
     refresh()
     dress()
-    // Talking to a shopkeeper or browsing their catalog pauses the shift; walking about the store does not.
-    if (!away) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || !!document.querySelector('iframe.store'))
+    needs()
+    seatLily()
+    bag?.update()
+    // Talking to a host or browsing their catalog or menu pauses the shift; walking about the room does not.
+    // A frame delivered while the tab is hidden is not shift time either.
+    if (!away && !document.hidden) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || !!document.querySelector('iframe.store'))
     last = now
     showStatus()
     requestAnimationFrame(run)
@@ -137,13 +175,17 @@ function openStore(store: Store) {
   frame.onload = () => frame.contentWindow?.focus()
   document.body.append(frame)
 }
-// Inside a store: its room replaces the street, the owner walks up to the shopkeeper and talks before shopping.
-let inStore: Store | null = null
-const rooms: Partial<Record<Store, Interior>> = {}
+// Inside a room: it replaces the street, the owner walks up to the host and talks before shopping. The restaurant and
+// the café open in the demo town too (their menu read-only there); the three stores need a salon walked out of.
+const foodRooms: Place[] = ['restaurant', 'cafe']
+const isFoodRoom = (room: Room): room is FoodPlace => room === 'restaurant' || room === 'cafe'
+let inStore: Room | null = null
+const rooms: Partial<Record<Room, Interior>> = {}
 const talk = createTalk(
   () => {
     talk.hide()
-    if (inStore) openStore(inStore)
+    if (inStore && isFoodRoom(inStore)) menu.show(inStore)
+    else if (inStore) openStore(inStore)
     roomPrompt(null)
   },
   () => {
@@ -152,13 +194,27 @@ const talk = createTalk(
     use.focus({ preventScroll: true })
   },
 )
-function enterStore(store: Store) {
+// Back from a menu (the owner's own Back or Escape) the host speaks again.
+const menu = createMenu(
+  () => (away ? null : game),
+  () => {
+    if (inStore) talk.resume()
+  },
+)
+/** Lily sits in the café unless she is one of the salon's current guests; she leaves a talk if she is called away. */
+function seatLily() {
+  const here = !lilyInSalon(game?.state.guests ?? [])
+  rooms.cafe?.guest(here)
+  if (!here && talk.withLily) talk.close()
+}
+function enterStore(store: Room) {
   if (away || inStore) return
   refresh()
   inStore = store
   map.walk.stop()
   const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
-  map.enterRoom(room, roomAct, () => talk.open || !!shopping)
+  seatLily()
+  map.enterRoom(room, roomAct, () => talk.open || menu.open || !!shopping)
   // The map views, place pins and fast travel are for the street; a store visit is on foot.
   find('nav').hidden = true
   find('#pins').hidden = true
@@ -171,6 +227,7 @@ function leaveStore() {
   if (!inStore) return
   const store = inStore
   talk.hide()
+  menu.hide()
   closeStore()
   inStore = null
   map.leaveRoom()
@@ -182,18 +239,20 @@ function leaveStore() {
   use.focus({ preventScroll: true })
 }
 function roomAct(spot: Spot) {
-  if (!inStore || away || talk.open || shopping) return
+  if (!inStore || away || talk.open || menu.open || shopping) return
   if (spot === 'door') return leaveStore()
   map.room?.stop()
-  talk.start(inStore, game!.state.trend)
+  // The demo town has no salon, so the hosts' talk uses no salon state there.
+  if (spot === 'lily') talk.lily()
+  else talk.start(inStore, game?.state.trend ?? '')
   roomPrompt(null)
 }
 function roomPrompt(spot: Spot | null) {
   if (!inStore) return
-  use.hidden = !spot || talk.open || !!shopping
+  use.hidden = !spot || talk.open || menu.open || !!shopping
   if (spot)
     find('#use span').textContent =
-      spot === 'keeper' ? t('Talk to {name}', { name: shopkeepers[inStore].name }) : t('Back to the street')
+      spot === 'door' ? t('Back to the street') : t('Talk to {name}', { name: spot === 'lily' ? lilyScene.name : hostOf(inStore).name })
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
@@ -223,7 +282,7 @@ function action(text: string, run: () => void) {
 }
 
 function describe(title: string, copy: string) {
-  find('h1').textContent = title === 'Lily' ? title : t(title)
+  find('h1').textContent = t(title)
   find('p').textContent = t(copy)
   find('#actions').replaceChildren()
 }
@@ -238,9 +297,9 @@ const actionLabels: Record<Place, string> = {
   cityhall: 'Visit City Hall',
   library: 'Visit the library',
   rentWest: 'View shop',
-  restaurant: 'Look at the menu',
+  restaurant: 'Enter the restaurant',
   salon: 'Enter élan',
-  cafe: 'Talk to Lily',
+  cafe: 'Enter the café',
   shop: 'View shop',
   supply: 'Visit the nail supply store',
   fashion: 'Visit the fashion store',
@@ -252,7 +311,6 @@ const actionLabels: Record<Place, string> = {
 const comingSoon: Partial<Record<Place, [string, string]>> = {
   cityhall: ['City Hall', 'Permits, leases and town news. Its doors open with élan’s story.'],
   library: ['Library', 'Quiet shelves and old town records. It opens with élan’s story.'],
-  restaurant: ['Restaurant', 'Lunch and dinner for busy owners. Meals arrive when your owner gets hungry.'],
   // Seen only in the demo town: with a salon walked out of, these three open their store instead.
   supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
   fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.'],
@@ -316,7 +374,7 @@ function visit(key: Place | null) {
     keep()
     return location.assign(trip!.home())
   }
-  if (key && trip && stores.includes(key)) return enterStore(key as Store)
+  if (key && (foodRooms.includes(key) || (trip && stores.includes(key)))) return enterStore(key as Room)
   current = key
   map.select(key)
   card.hidden = !key
@@ -344,15 +402,6 @@ function visit(key: Place | null) {
       pins.shop.replaceChildren(createElement(open ? Sparkles : KeyRound), t(open ? 'Spa' : 'For rent'))
       visit('shop')
     })
-  } else if (key === 'cafe') {
-    describe('Lily at the café', '“My sister’s coming home tomorrow. Could you squeeze us both in before opening?”')
-    const answer = (reply: string) => {
-      describe('Lily', reply)
-      action('Try another reply', () => visit('cafe'))
-      find('#back').focus()
-    }
-    action('I’ll open early.', () => answer('“You’d do that for us? I’ll bring the coffee.”'))
-    action('How about noon?', () => answer('“Her train leaves at one. Let me check if she can stay a little longer.”'))
   } else {
     describe('Riverside park', 'Lily left a note on the bench. “Look across the water when the lanterns come on.”')
     action(night ? 'See the morning' : 'Wait for dusk', toggleTime)
@@ -392,8 +441,8 @@ if (!canvas.getContext('webgl2', { antialias: true })) {
 function setup() {
   map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
   // A reload while in a store starts on the pavement outside it.
-  const at = params.get('at') as Store | null
-  if (at && trip && stores.includes(at)) map.walk.arrive(at)
+  const at = params.get('at') as Room | null
+  if (at && (foodRooms.includes(at) || (trip && stores.includes(at)))) map.walk.arrive(at)
   if (params.has('at')) {
     params.delete('at')
     writeParams()
@@ -421,6 +470,11 @@ function setup() {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     // In a store the keys walk the room; while talking or shopping they belong to the talk box or the catalog.
     if (inStore) {
+      // Escape closes a menu even when focus has moved off it (to Dusk, say); its own handler stops the key otherwise.
+      if (menu.open) {
+        if (e.code === 'Escape') menu.close()
+        return
+      }
       if (shopping || away) return
       // Escape ends a conversation even when focus has moved off the talk box (to Dusk, say).
       if (talk.open) {

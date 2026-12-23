@@ -127,13 +127,13 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 - The owner has **hunger** and **thirst**. They are restored by food and drinks bought with coins at the restaurant and café, which also gives coins a regular use.
 - Low hunger or thirst makes the owner **walk slower** and show an **unhappy face**.
 - A **stats bar** shows the owner's stats. Proposal: Stress joins it once the story starts.
-- Proposal, not yet confirmed: both fall as salon time passes, from full to low over about one day, and not while the salon is paused.
+- **Rates (built December 23, playtest values).** Both fall only with shift seconds (Skip wait counts, nothing after 17:00): thirst from full to low (25) in 2.5 shifts, hunger in 3.5. Each low stat multiplies walking speed by 0.8 (0.64 with both). Prices and what each item restores are in the [Phase 4 design](superpowers/specs/2026-12-23-hunger-thirst-bag-design.md#the-menus).
 
 ### The bag
 
 - A **4 × 3 bag** with 12 slots. Each item takes one slot, whatever it is: a meal, a note, a pot, a small tree. No stacking.
 - The bag is meant to be an important part of the story: things characters give the owner or ask for.
-- Proposals, not yet confirmed: everyday items (food, drinks) are used up and can be dropped to free a slot; story items cannot be dropped or sold; a full bag blocks buying or receiving with a plain message such as "Your bag is full".
+- **Built December 23:** food and drinks are used up and can be dropped to free a slot; a full bag refuses a purchase with "Your bag is full". Still a proposal: story items cannot be dropped or sold.
 
 ### Dropped for now
 
@@ -142,7 +142,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ## Next step for the demo
 
-The stores are open (Phase 3b, built December 22): the Nail supply, Fashion and Décor stores sell the computer's catalog with deliveries straight to the salon, the Nail supply at 15% off. In Manager mode the salon keeps running while the owner is out, and if 17:00 passes, the closing report waits for the owner's return. Next is Phase 4: hunger, thirst and the bag. Renting another store and running several teams remain separate work.
+The stores are open (Phase 3b, built December 22): the Nail supply, Fashion and Décor stores sell the computer's catalog with deliveries straight to the salon, the Nail supply at 15% off. In Manager mode the salon keeps running while the owner is out, and if 17:00 passes, the closing report waits for the owner's return. Phase 4 (built December 23) adds hunger, thirst and the 12-slot bag, and opens the restaurant (Henry) and the café (June, with Lily at her table) as walk-in rooms. Renting another store and running several teams remain separate work.
 
 ## Build order
 
@@ -161,6 +161,6 @@ Each project stands on the one before.
 - Story: how often scenes come, so Manager mode shifts are not left empty between them.
 - Translation: every line of dialogue needs English and Vietnamese.
 - Town: what each building's people are like and what happens there in the story.
-- Hunger and thirst: how fast they fall, what meals and drinks cost, how slow "slower" is.
+- Hunger and thirst: whether the December 23 playtest rates, prices and the 0.8 walking factor feel right in real play.
 - Bag: how story items arrive and are used, and whether replies can depend on what the owner carries.
 - Build order: where the town buildings, hunger, thirst and the bag fit among stores, town map and story.

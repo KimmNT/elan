@@ -44,7 +44,9 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
   let position: Point = { x: 0, z: 2.5 },
     path: Point[] = [],
     yaw = 0,
-    nearby: Place | null = null
+    nearby: Place | null = null,
+    // Hungry or thirsty, the owner walks slower (walkFactor: 0.8 per low need).
+    pace = 1
 
   const tapped = new Set<keyof typeof movement>()
   function stop() {
@@ -85,7 +87,7 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
 
   function step(dt: number) {
     const before = position
-    const speed = 3.65 * dt
+    const speed = 3.65 * dt * pace
     if (keys.size || tapped.size) {
       let dx = 0,
         dz = 0
@@ -123,6 +125,11 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
     step,
     stop,
     dress: actors.dress,
+    /** Phase 4: walk speed and frown from the owner's hunger and thirst. */
+    needs(walk: number, unhappy: boolean) {
+      pace = walk
+      actors.mood(unhappy)
+    },
     arrive,
     walkTo,
     approach(place: Place) {

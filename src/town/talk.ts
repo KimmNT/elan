@@ -1,6 +1,7 @@
-import { shopkeepers, trendingStyles } from '../content/shopkeepers.ts'
+import { shopkeepers, trendingStyles, type Shopkeeper } from '../content/shopkeepers.ts'
+import { foodHosts, lilyScene } from '../content/food-hosts.ts'
 import { t, tn } from '../i18n/index.ts'
-import type { Store } from '../ui/shop.ts'
+import type { Room } from './interior.ts'
 
 const choices = [
   ['shop', 'Show me what you have'],
@@ -10,9 +11,14 @@ const choices = [
 ] as const
 type Choice = (typeof choices)[number][0]
 
+const isFood = (room: Room) => room === 'restaurant' || room === 'cafe'
+/** Who stands behind the counter of a room. */
+export const hostOf = (room: Room): Shopkeeper => (isFood(room) ? foodHosts[room as 'restaurant' | 'cafe'] : shopkeepers[room as keyof typeof shopkeepers])
+
 /**
- * The talk box at the bottom of a store: the shopkeeper's name, what they say, and the owner's replies.
+ * The talk box at the bottom of a room: who is speaking, what they say, and the owner's replies.
  * It sits over the room rather than covering it. Arrow keys move between replies, Enter picks one, Escape ends the talk.
+ * Behind a counter it is the host (the store's catalog, or the restaurant's or café's menu); at her café table, Lily.
  */
 export function createTalk(onShop: () => void, onClose: () => void) {
   const panel = document.createElement('section')
@@ -29,32 +35,34 @@ export function createTalk(onShop: () => void, onClose: () => void) {
   panel.append(name, line, replies)
   document.querySelector('main')!.append(panel)
 
-  let store: Store = 'supply',
+  let room: Room = 'supply',
     trend = '',
-    turn = { news: 0, town: 0 }
+    turn = { news: 0, town: 0 },
+    lily = false
 
   function buttons() {
     return [...replies.querySelectorAll('button')]
   }
+  function reply(id: string, label: string, run: () => void) {
+    const button = document.createElement('button')
+    button.dataset.reply = id
+    button.textContent = t(label)
+    button.onclick = run
+    return button
+  }
   function show(text: string, values?: Record<string, string>) {
     line.textContent = t(text, values)
     replies.replaceChildren(
-      ...choices.map(([id, label]) => {
-        const button = document.createElement('button')
-        button.dataset.reply = id
-        button.textContent = t(label)
-        button.onclick = () => pick(id)
-        return button
-      }),
+      ...choices.map(([id, label]) => reply(id, id === 'shop' && isFood(room) ? 'See the menu' : label, () => pick(id))),
     )
   }
   function pick(id: Choice) {
-    const keeper = shopkeepers[store]
+    const keeper = hostOf(room)
     if (id === 'shop') return onShop()
     if (id === 'bye') return close()
     if (id === 'news') {
       // The Nail supply's news starts with this week's trending styles, one at a time (some names hold a "·" already).
-      const styles = store === 'supply' ? trendingStyles(trend) : []
+      const styles = room === 'supply' ? trendingStyles(trend) : []
       const lines: [string, Record<string, string>?][] = [
         ...styles.map(style => ['Everyone is asking for {style} this week.', { style: tn(style) }] as [string, Record<string, string>]),
         ...keeper.news.map(line => [line] as [string]),
@@ -63,7 +71,21 @@ export function createTalk(onShop: () => void, onClose: () => void) {
     } else show(keeper.town[turn.town++ % keeper.town.length])
     focusReply(id)
   }
-  function focusReply(id: Choice) {
+  /** Lily's scene: her line and the owner's two replies; each reply has her answer, then another try or goodbye. */
+  function scene() {
+    line.textContent = t(lilyScene.line)
+    replies.replaceChildren(
+      ...lilyScene.replies.map(([label, answer], i) =>
+        reply('lily' + i, label, () => {
+          line.textContent = t(answer)
+          replies.replaceChildren(reply('again', 'Try another reply', () => (scene(), focusReply('lily0'))), reply('bye', 'Goodbye', close))
+          focusReply('again')
+        }),
+      ),
+      reply('bye', 'Goodbye', close),
+    )
+  }
+  function focusReply(id: string) {
     buttons().find(b => b.dataset.reply === id)?.focus({ preventScroll: true })
   }
   function close() {
@@ -90,17 +112,30 @@ export function createTalk(onShop: () => void, onClose: () => void) {
     get open() {
       return !panel.hidden
     },
-    /** Start a conversation: the greeting and the four replies. */
-    start(next: Store, weekTrend: string) {
-      store = next
+    /** Whether the conversation open now is with Lily. */
+    get withLily() {
+      return !panel.hidden && lily
+    },
+    /** Start a conversation with the host behind the counter: the greeting and the four replies. */
+    start(next: Room, weekTrend: string) {
+      room = next
       trend = weekTrend
       turn = { news: 0, town: 0 }
-      name.textContent = shopkeepers[store].name
-      show(shopkeepers[store].greeting)
+      lily = false
+      name.textContent = hostOf(room).name
+      show(hostOf(room).greeting)
       panel.hidden = false
       focusReply('shop')
     },
-    /** Back from the catalog: the replies again, with the shopkeeper's greeting line kept short. */
+    /** Sit down with Lily at her café table. */
+    lily() {
+      lily = true
+      name.textContent = lilyScene.name
+      scene()
+      panel.hidden = false
+      focusReply('lily0')
+    },
+    /** Back from the catalog or menu: the replies again, with the host's greeting line kept short. */
     resume() {
       show('Anything else I can help with?')
       panel.hidden = false

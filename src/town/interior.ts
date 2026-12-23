@@ -4,9 +4,13 @@ import { box, canvasMaterial, cylinder, flowers, manicure, oval, plant, wood } f
 import type { Look } from '../content/wardrobe.ts'
 import { contactTexture } from './walkers.ts'
 import type { Store } from '../ui/shop.ts'
+import type { FoodPlace } from '../content/food.ts'
+import { t } from '../i18n/index.ts'
 
-/** Where the owner can stand inside a store: by the shopkeeper's counter, or at the door back to the street. */
-export type Spot = 'keeper' | 'door'
+/** A room the owner can walk into: the three stores, and (Phase 4) the restaurant and the café. */
+export type Room = Store | FoodPlace
+/** Where the owner can stand inside a room: by the counter, at the door back to the street, or at Lily's café table. */
+export type Spot = 'keeper' | 'door' | 'lily'
 type Point = { x: number; z: number }
 type Block = { x0: number; x1: number; z0: number; z1: number }
 
@@ -16,24 +20,31 @@ const half = { x: 4, z: 3 }
 const door: Point = { x: -3.45, z: 1.75 }
 const talk: Point = { x: 2, z: -0.72 }
 const keeperAt: Point = { x: 2, z: -2.35 }
-const counterBlock: Block = { x0: 0.55, x1: 3.45, z0: -2.05, z1: -1.2 }
+// The counter's block runs back to the rear wall (z -3), so the owner can never walk round behind it to the keeper.
+const counterBlock: Block = { x0: 0.55, x1: 3.45, z0: -3, z1: -1.2 }
 const reach = 0.85
 const speed = 2.7
 const margin = 0.32
 
-// `person` picks the shopkeeper's townsfolk look (src/world/people.ts).
-const theme: Record<Store, { wall: number; floor: number; trim: number; person: number }> = {
+// `person` picks the host's townsfolk look (src/world/people.ts); Lily is look 0.
+const theme: Record<Room, { wall: number; floor: number; trim: number; person: number }> = {
   supply: { wall: 0xf1dfd6, floor: 0xc9a47e, trim: 0xb7787f, person: 1 },
   fashion: { wall: 0xe9e3ef, floor: 0xb89573, trim: 0x8a7aa0, person: 3 },
   decor: { wall: 0xe7e3cf, floor: 0xa98560, trim: 0x7b8a5e, person: 6 },
+  restaurant: { wall: 0xf0e2cc, floor: 0x9f7552, trim: 0x9c4d3c, person: 8 },
+  cafe: { wall: 0xe4ece2, floor: 0xc49a6c, trim: 0x5f8a73, person: 7 },
 }
+// Lily's café table, her chair on its west side (she faces east, across the room), and where the owner stands to talk.
+const lilyTable: Point = { x: -1.5, z: -0.4 }
+const lilyAt: Point = { x: lilyTable.x - 0.62, z: lilyTable.z }
+const lilyTalk: Point = { x: -1.7, z: 0.62 }
 
 const movement: Record<string, [number, number]> = {
   KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0],
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
 }
 
-function shell(scene: T.Scene, store: Store, blocks: Block[]) {
+function shell(scene: T.Scene, store: Room, blocks: Block[]) {
   const { wall, floor, trim } = theme[store]
   box(scene, 0, -0.06, 0, half.x * 2, 0.12, half.z * 2, floor, 0.01)
   box(scene, 0, 1.6, -half.z - 0.08, half.x * 2 + 0.32, 3.2, 0.16, wall, 0.01)
@@ -81,7 +92,7 @@ function bottle(parent: T.Object3D, x: number, y: number, z: number, colour: num
 }
 
 // Each store's decorations fit what it sells. Blocks keep the owner from walking through them.
-function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
+function decorate(scene: T.Scene, store: Room, blocks: Block[]) {
   // An open rack against the back wall: a back panel, two sides and shelves of bottles facing the room.
   const shelf = (x: number, z: number, w: number, colours: number[], rows = 3) => {
     box(scene, x, 1.1, z - 0.15, w, 2.2, 0.06, wood, 0.01)
@@ -263,7 +274,7 @@ function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
     picture(scene, 0.25, 2.1, 0.42, 0.56, sketch('#ba944f'))
     plant(scene, 3.6, 0, -2.65, 0.85)
     flowers(scene, 1.15, 1.07, -1.55)
-  } else {
+  } else if (store === 'decor') {
     // Lamps, a rug stack, plants, framed prints and an armchair.
     const lamp = (x: number, z: number, shade: number) => {
       cylinder(scene, x, 0.02, z, 0.18, 0.2, 0.04, 0xba904d)
@@ -362,10 +373,144 @@ function decorate(scene: T.Scene, store: Store, blocks: Block[]) {
     for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0x7b8a5e)
     cylinder(scene, 1.0, 1.2, -1.55, 0.07, 0.09, 0.28, 0xe9dcc4)
     oval(scene, 1.0, 1.4, -1.55, 0.12, 0.06, 0.12, 0x759d95)
+  } else {
+    dining(scene, store, blocks)
   }
 }
 
-export function createInterior(store: Store, look: Look | undefined, onNear: (spot: Spot | null) => void) {
+/** A dining chair facing `yaw` (the way someone sitting on it looks): seat, back and four legs. */
+function chair(scene: T.Object3D, x: number, z: number, yaw: number, colour: number) {
+  const seat = new T.Group()
+  seat.position.set(x, 0, z)
+  seat.rotation.y = yaw
+  scene.add(seat)
+  box(seat, 0, 0.46, 0, 0.42, 0.06, 0.42, colour, 0.02)
+  box(seat, 0, 0.78, -0.19, 0.42, 0.6, 0.05, colour, 0.02)
+  for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) cylinder(seat, dx, 0.22, dz, 0.02, 0.02, 0.44, 0x4a3b30)
+}
+/** A round table with a chair on each side named (west or east of it, or north and south), blocked as one piece. */
+function table(scene: T.Scene, blocks: Block[], x: number, z: number, top: number, seat: number, sides: 'ew' | 'ns', radius = 0.42) {
+  cylinder(scene, x, 0.72, z, radius, radius, 0.05, top)
+  cylinder(scene, x, 0.36, z, 0.05, 0.05, 0.7, 0x4a3b30)
+  cylinder(scene, x, 0.02, z, 0.22, 0.24, 0.04, 0x4a3b30)
+  const out = radius + 0.2
+  if (sides === 'ew') {
+    chair(scene, x - out, z, Math.PI / 2, seat)
+    chair(scene, x + out, z, -Math.PI / 2, seat)
+    blocks.push({ x0: x - out - 0.25, x1: x + out + 0.25, z0: z - radius - 0.05, z1: z + radius + 0.05 })
+  } else {
+    chair(scene, x, z - out, 0, seat)
+    chair(scene, x, z + out, Math.PI, seat)
+    blocks.push({ x0: x - radius - 0.05, x1: x + radius + 0.05, z0: z - out - 0.25, z1: z + out + 0.25 })
+  }
+}
+
+// Phase 4: the restaurant (tables, a menu board, the pass to the kitchen) and the café (a pastry case, a coffee
+// machine, small round tables, a chalkboard and Lily's table by the wall).
+function dining(scene: T.Scene, store: FoodPlace, blocks: Block[]) {
+  const plate = (parent: T.Object3D, x: number, y: number, z: number, food: number) => {
+    cylinder(parent, x, y + 0.01, z, 0.13, 0.11, 0.02, 0xf7f1e6)
+    oval(parent, x, y + 0.04, z, 0.08, 0.035, 0.08, food)
+  }
+  if (store === 'restaurant') {
+    // Tables stand far enough from the walls, the corner plant and each other to leave paths at least one route-grid
+    // cell wide (0.2), so the owner never squeezes into a strip the click router cannot follow.
+    table(scene, blocks, -1.45, -1.6, 0xe9dcc4, 0x9c4d3c, 'ew')
+    table(scene, blocks, -1.2, 0.85, 0xe9dcc4, 0x9c4d3c, 'ns')
+    table(scene, blocks, 1.45, 1.95, 0xe9dcc4, 0x9c4d3c, 'ew')
+    // Places laid on each table: plates of noodles, rice and a sandwich, a water carafe.
+    plate(scene, -1.6, 0.745, -1.6, 0xe9b24d)
+    plate(scene, -1.2, 0.745, 0.75, 0xf4efe2)
+    plate(scene, 1.6, 0.745, 1.95, 0xd9a35f)
+    const glass = new T.MeshStandardMaterial({ color: 0xdfeef2, transparent: true, opacity: 0.5, roughness: 0.15 })
+    for (const [x, z] of [[-1.25, -1.5], [-1.05, 1.0], [1.3, 1.85]]) cylinder(scene, x, 0.86, z, 0.06, 0.07, 0.24, glass)
+    // The pass to the kitchen behind the counter: a dark hatch with a ledge of plates waiting and a bell.
+    box(scene, 2, 1.75, -half.z + 0.01, 2.1, 0.75, 0.04, 0x3a2f28, 0.01)
+    box(scene, 2, 1.36, -half.z + 0.14, 2.3, 0.05, 0.3, 0x9c4d3c, 0.01)
+    for (const [x, food] of [[1.25, 0xe9b24d], [1.75, 0xf4efe2], [2.25, 0x7aa35a]] as const) plate(scene, x, 1.385, -half.z + 0.14, food)
+    cylinder(scene, 2.85, 1.42, -half.z + 0.14, 0.07, 0.09, 0.06, 0xc6a368)
+    oval(scene, 2.85, 1.47, -half.z + 0.14, 0.02, 0.02, 0.02, 0xc6a368)
+    // A warm glow from the kitchen beyond.
+    box(scene, 2, 1.75, -half.z + 0.03, 1.9, 0.6, 0.01, new T.MeshBasicMaterial({ color: 0xf2b56b }), 0.003)
+    // The menu board on the back wall: the three dishes with their prices.
+    picture(scene, -1.2, 2.15, 1.8, 0.85, c => {
+      c.fillStyle = '#3b322c'
+      c.fillRect(0, 0, 256, 121)
+      c.fillStyle = '#f3e3c3'
+      c.font = '600 17px serif'
+      c.textAlign = 'left'
+      for (const [i, [dish, price]] of [['Noodle soup', '8'], ['Rice bowl', '7'], ['Sandwich', '5']].entries()) {
+        c.fillText(t(dish), 26, 38 + i * 30)
+        c.textAlign = 'right'
+        c.fillText(price, 230, 38 + i * 30)
+        c.textAlign = 'left'
+      }
+    })
+    // A sideboard of folded napkins and a water jug on the left wall.
+    box(scene, -3.78, 0.45, -0.6, 0.4, 0.9, 1.2, 0x8d6a4c, 0.03)
+    box(scene, -3.78, 0.92, -0.6, 0.45, 0.05, 1.3, wood, 0.02)
+    for (let i = 0; i < 4; i++) box(scene, -3.78, 0.98 + i * 0.04, -0.95, 0.24, 0.04, 0.24, i % 2 ? 0xe9dcc4 : 0x9c4d3c, 0.01)
+    cylinder(scene, -3.78, 1.09, -0.3, 0.08, 0.1, 0.3, 0xe8ddd1)
+    blocks.push({ x0: -half.x, x1: -3.5, z0: -1.3, z1: 0.1 })
+    plant(scene, 3.55, 0, 0.9, 1)
+    blocks.push({ x0: 3.25, x1: half.x, z0: 0.6, z1: 1.2 })
+    plant(scene, -3.55, 0, -2.6, 1.1)
+    blocks.push({ x0: -half.x, x1: -3.2, z0: -half.z, z1: -2.25 })
+    for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0x9c4d3c)
+    flowers(scene, 1.0, 1.07, -1.55)
+  } else {
+    // Lily's table, with her chair and one free across from it, and two more tables.
+    table(scene, blocks, lilyTable.x, lilyTable.z, 0xf3ece0, 0x5f8a73, 'ew', 0.36)
+    table(scene, blocks, 1.0, 2.0, 0xf3ece0, 0x5f8a73, 'ew', 0.36)
+    table(scene, blocks, -2.6, -2.35, 0xf3ece0, 0x5f8a73, 'ew', 0.36)
+    // Lily's cup of tea and a slice of cake.
+    cylinder(scene, lilyTable.x - 0.12, 0.79, lilyTable.z + 0.08, 0.05, 0.04, 0.09, 0xf7f1e6)
+    plate(scene, lilyTable.x + 0.1, 0.745, lilyTable.z - 0.08, 0xe9c9a6)
+    cylinder(scene, 1.0, 0.79, 2.05, 0.05, 0.04, 0.09, 0xf7f1e6)
+    // A glass pastry case on the counter: croissants and buns on two trays.
+    const glass = new T.MeshStandardMaterial({ color: 0xe4eef0, transparent: true, opacity: 0.35, roughness: 0.1 })
+    box(scene, 1.15, 1.25, -1.62, 1.0, 0.4, 0.6, glass, 0.02)
+    for (const y of [1.1, 1.3]) {
+      box(scene, 1.15, y, -1.62, 0.9, 0.02, 0.5, 0xd8c3a3, 0.005)
+      for (let i = 0; i < 4; i++) oval(scene, 0.8 + i * 0.23, y + 0.05, -1.62 + (i % 2 ? 0.1 : -0.1), 0.08, 0.045, 0.05, y > 1.2 ? 0xd99a4e : 0xc9844a)
+    }
+    // Behind June: a back counter with the coffee machine, cups and jars of beans, under the chalkboard.
+    box(scene, 2, 0.5, -2.82, 2.8, 1, 0.32, 0x5f8a73, 0.03)
+    box(scene, 2, 1.02, -2.82, 2.9, 0.05, 0.36, wood, 0.01)
+    box(scene, 2.75, 1.3, -2.82, 0.55, 0.5, 0.3, 0xb8bcbf, 0.04)
+    box(scene, 2.75, 1.5, -2.72, 0.45, 0.06, 0.12, 0x403832, 0.02)
+    for (const dx of [-0.12, 0.12]) cylinder(scene, 2.75 + dx, 1.08, -2.7, 0.04, 0.035, 0.07, 0xf7f1e6)
+    for (let i = 0; i < 3; i++) {
+      cylinder(scene, 1.0 + i * 0.3, 1.15, -2.85, 0.09, 0.09, 0.22, glass)
+      cylinder(scene, 1.0 + i * 0.3, 1.1, -2.85, 0.08, 0.08, 0.12, 0x5a3a28)
+    }
+    picture(scene, 2, 2.15, 1.7, 0.8, c => {
+      c.fillStyle = '#2f3532'
+      c.fillRect(0, 0, 256, 120)
+      c.fillStyle = '#eef0e6'
+      c.font = '600 16px serif'
+      c.textAlign = 'left'
+      for (const [i, [drink, price]] of [['Iced tea', '3'], ['Coffee', '4'], ['Smoothie', '5'], ['Croissant', '3']].entries()) {
+        c.fillText(t(drink), 26, 28 + i * 24)
+        c.textAlign = 'right'
+        c.fillText(price, 230, 28 + i * 24)
+        c.textAlign = 'left'
+      }
+    })
+    // A shelf of cups on the left wall, plants and lamps.
+    box(scene, -3.9, 1.6, -1.2, 0.2, 0.05, 1.4, wood, 0.01)
+    for (let i = 0; i < 5; i++) cylinder(scene, -3.88, 1.68, -1.75 + i * 0.27, 0.05, 0.04, 0.1, [0xf7f1e6, 0x5f8a73, 0xe9c9a6][i % 3])
+    plant(scene, 3.55, 0, 2.5, 1)
+    blocks.push({ x0: 3.2, x1: half.x, z0: 2.2, z1: half.z })
+    plant(scene, -0.2, 0, -2.6, 0.9)
+    blocks.push({ x0: -0.5, x1: 0.1, z0: -half.z, z1: -2.3 })
+    rug(scene, lilyTable.x, lilyTable.z, 1.3, 0.8, 0xdfe7d6, 0x5f8a73)
+    for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0x5f8a73)
+    pendant(scene, lilyTable.x, lilyTable.z, 0xe9c9a6)
+  }
+}
+
+export function createInterior(store: Room, look: Look | undefined, onNear: (spot: Spot | null) => void) {
   const scene = new T.Scene()
   scene.background = new T.Color('#2d2621')
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 60)
@@ -400,12 +545,22 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
     scene.add(disc)
     return disc
   }
-  let owner = still(new Person(scene, 2, 'player', look))
+  let owner = still(new Person(scene, 2, 'player', look)),
+    pace = 1,
+    sad = false
   const ownerShadow = contact(door.x, door.z)
   // Townsfolk looks (hair, skin, clothes) set the three shopkeepers apart; the salon's staff all share one uniform.
   const keeper = still(new Person(scene, theme[store].person, 'guest'))
   keeper.root.position.set(keeperAt.x, 0, keeperAt.z)
   contact(keeperAt.x, keeperAt.z)
+  // Lily sits at her café table, unless she is at the salon as a guest right now (`guest` hides her).
+  const lily = store === 'cafe' ? still(new Person(scene, 0, 'guest')) : null
+  let lilyHere = !!lily
+  const lilyShadow = lily ? contact(lilyAt.x, lilyAt.z) : null
+  if (lily) {
+    lily.root.position.set(lilyAt.x, 0, lilyAt.z)
+    lily.root.rotation.y = Math.PI / 2
+  }
 
   const keys = new Set<string>()
   let position: Point = { ...door },
@@ -419,7 +574,8 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
   }
   function locate() {
     const next = Math.hypot(position.x - talk.x, position.z - talk.z) < reach ? 'keeper'
-      : Math.hypot(position.x - door.x, position.z - door.z) < reach ? 'door' : null
+      : Math.hypot(position.x - door.x, position.z - door.z) < reach ? 'door'
+      : lilyHere && Math.hypot(position.x - lilyTalk.x, position.z - lilyTalk.z) < reach ? 'lily' : null
     if (next !== near) {
       near = next
       onNear(near)
@@ -516,7 +672,7 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
     const length = Math.hypot(dx, dz)
     let moving = false
     if (length > 0.001) {
-      const s = Math.min(speed * dt, path.length && !keys.size ? length : Infinity)
+      const s = Math.min(speed * pace * dt, path.length && !keys.size ? length : Infinity)
       // Slide along walls and furniture: try each axis on its own.
       const x = { x: position.x + (dx / length) * s, z: position.z }
       if (Math.abs(dx) > 0.001 && free(x)) {
@@ -543,6 +699,7 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
     const turn = facing - keeper.root.rotation.y
     keeper.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 4)
     keeper.pose(dt, false, false)
+    if (lily && lilyHere) lily.pose(dt, false, true)
   }
 
   const ray = new T.Raycaster()
@@ -550,6 +707,8 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
   const hitKeeper = new T.Box3(new T.Vector3(keeperAt.x - 0.45, 0, keeperAt.z - 0.45), new T.Vector3(keeperAt.x + 0.45, 1.9, keeperAt.z + 0.45))
   const counterBox = new T.Box3(new T.Vector3(counterBlock.x0, 0, counterBlock.z0), new T.Vector3(counterBlock.x1, 1.1, counterBlock.z1))
   const doorBox = new T.Box3(new T.Vector3(-half.x - 0.3, 0, door.z - 0.75), new T.Vector3(-half.x + 0.3, 2.4, door.z + 0.75))
+  const lilyBox = new T.Box3(new T.Vector3(lilyAt.x - 0.4, 0, lilyAt.z - 0.4), new T.Vector3(lilyTable.x + 0.4, 1.5, lilyAt.z + 0.4))
+  const onLily = () => !!lily && lilyHere && ray.ray.intersectsBox(lilyBox)
 
   return {
     scene,
@@ -561,6 +720,13 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
     dress(next: Look) {
       owner.dispose()
       owner = still(new Person(scene, 2, 'player', next))
+      owner.mood(sad)
+    },
+    /** Phase 4: walk speed and frown from the owner's hunger and thirst. */
+    needs(walk: number, unhappy: boolean) {
+      pace = walk
+      sad = unhappy
+      owner.mood(unhappy)
     },
     /** Stand the owner just inside the door, facing in. */
     enter() {
@@ -606,6 +772,11 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
         path = route(position, door)
         return null
       }
+      if (onLily()) {
+        if (near === 'lily') return 'lily'
+        path = route(position, lilyTalk)
+        return null
+      }
       const p = ray.ray.intersectPlane(floor, new T.Vector3())
       if (p)
         path = route(position, {
@@ -617,7 +788,16 @@ export function createInterior(store: Store, look: Look | undefined, onNear: (sp
     /** Whether the pointer is over something to act on, for the cursor. */
     hover(x: number, y: number) {
       ray.setFromCamera(new T.Vector2(x, y), camera)
-      return ray.ray.intersectsBox(hitKeeper) || ray.ray.intersectsBox(counterBox) || ray.ray.intersectsBox(doorBox)
+      return ray.ray.intersectsBox(hitKeeper) || ray.ray.intersectsBox(counterBox) || ray.ray.intersectsBox(doorBox) || onLily()
+    },
+    /** Café only: whether Lily is at her table (not one of the salon's current guests). Hides her and her spot. */
+    guest(present: boolean) {
+      if (!lily || present === lilyHere) return false
+      lilyHere = present
+      lily.root.visible = present
+      lilyShadow!.visible = present
+      locate()
+      return true
     },
     lighting(night: boolean) {
       sky.intensity = night ? 0.9 : 1.6

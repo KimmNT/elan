@@ -24,12 +24,16 @@ export interface WorldState {
   wallHex?: string
   floor?: string
   look?: Look | null
+  /** Phase 4: the owner's walk speed (0.8 per low need) and whether they frown. */
+  walk?: number
+  unhappy?: boolean
 }
 
 export interface SalonWorld {
   sync(state: WorldState): void
   update(dt: number, paused: boolean, progress: number, closed: boolean): void
   departing(): boolean
+  release(): void // the bag opened: drop held keys and a queued walk
   sweep(id: string, done: () => void): void
   arrived(id: number): boolean
   target(id: string): { x: number; y: number; near: boolean } | null

@@ -88,8 +88,9 @@ function groundPosition(mesh: T.Mesh, point: Point, lift: number) {
 }
 
 export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')) {
-  let owner = new Person(scene, 2, 'player', look)
-  const lily = new Person(scene, 0, 'guest')
+  let owner = new Person(scene, 2, 'player', look),
+    sad = false
+  // Lily no longer stands outside the café: since Phase 4 she sits at her table inside it (src/town/interior.ts).
   // Neighbours who stroll back and forth along their own stretch of pavement, and pause for the owner.
   // Lanes that share a stretch keep at least 0.45 apart, so neighbours pass rather than walk through each other.
   const strollers = [
@@ -104,7 +105,7 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
   // Neighbours who stand still outside the shops.
   const standers = standing.map(spot => ({ ...spot, body: new Person(scene, spot.person, 'guest') }))
   const cat = makeCat(scene)
-  for (const person of [owner, lily, ...strollers.map(s => s.body), ...standers.map(s => s.body)]) animated(person.root)
+  for (const person of [owner, ...strollers.map(s => s.body), ...standers.map(s => s.body)]) animated(person.root)
   const texture = contactTexture()
   function contact(width: number, depth: number) {
     const shadow = new T.Mesh(new T.PlaneGeometry(width, depth), new T.MeshBasicMaterial({
@@ -114,7 +115,6 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
     return shadow
   }
   const ownerShadow = contact(.96, .86), catShadow = contact(.58, .68)
-  const lilyShadow = contact(.90, .82)
   const strollShadows = strollers.map(() => contact(.90, .82))
   for (const spot of standers) {
     spot.body.root.position.set(spot.x, floorHeight(spot), spot.z)
@@ -133,11 +133,6 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
   pointer.position.y = 2.03
   pointer.renderOrder = 10
   owner.root.add(pointer)
-  const lilyPoint = { x: -5.15, z: 2.35 }
-  lily.root.position.set(lilyPoint.x, floorHeight(lilyPoint), lilyPoint.z)
-  groundPosition(lilyShadow, lilyPoint, .015)
-  // Lily stands beside the right table, looking towards the riverside street.
-  lily.root.rotation.y = .2
 
   const trail: Point[] = []
   let catPoint: Point = { x: 0, z: 0 }, trailLength = 0, sideStep = 0
@@ -171,11 +166,17 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
     dress(next: Look) {
       const old = owner
       owner = new Person(scene, 2, 'player', next)
+      owner.mood(sad)
       animated(owner.root)
       owner.root.add(pointer)
       owner.root.position.copy(old.root.position)
       owner.root.rotation.copy(old.root.rotation)
       old.dispose()
+    },
+    /** Hungry or thirsty: the owner frowns, also after a change of look. */
+    mood(unhappy: boolean) {
+      sad = unhappy
+      owner.mood(unhappy)
     },
     update(p: Point, yaw: number, walking: boolean, dt: number, teleport: boolean) {
       owner.root.position.set(p.x, floorHeight(p), p.z)
@@ -183,7 +184,6 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
       owner.pose(dt, walking, false)
       groundPosition(ownerShadow, p, .015)
       groundPosition(marker, p, .025)
-      lily.pose(dt, false, false)
 
       if (teleport || !trail.length) resetCat(p, yaw)
       const last = trail[trail.length - 1]

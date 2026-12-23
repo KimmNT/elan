@@ -166,6 +166,8 @@ export class World implements SalonWorld {
       this.player.dispose()
       this.player = replacement
     }
+    // A new look rebuilds the owner smiling, so the mood is set after the swap.
+    if (this.player.mood(!!state.unhappy)) this.redraw = true
     this.room.setDecor(state.decor, state.display)
     this.room.setFinishes(state.wall, state.wallHex, state.floor)
     this.syncEmployees(state)
@@ -277,6 +279,12 @@ export class World implements SalonWorld {
 
   departing() {
     return [...this.actors.values()].some(actor => actor.exiting)
+  }
+
+  /** Stop the owner where they stand (the bag opened): held keys and a queued walk are dropped. Guests carry on. */
+  release() {
+    this.clearKeys()
+    this.cancelPath()
   }
 
   arrived(id: number) {
@@ -577,7 +585,7 @@ export class World implements SalonWorld {
     if (!right && !up && this.playerPath.length) {
       const next=this.playerPath[0]
       const length=difference(root.position,next)
-      const travel=Math.min(length,dt*2.9)
+      const travel=Math.min(length,dt*2.9*(this.state.walk??1))
       if (length===0) this.playerPath.shift()
       else {
         const dx=(next.x-root.position.x)*travel/length
@@ -604,7 +612,9 @@ export class World implements SalonWorld {
     forward.y = 0
     forward.normalize()
     const heading = new T.Vector3(-forward.z, 0, forward.x).multiplyScalar(right).addScaledVector(forward, up).normalize()
-    const dx = heading.x * dt * 2.9, dz = heading.z * dt * 2.9
+    // Hungry or thirsty, the owner walks slower (walkFactor: 0.8 per low need).
+    const pace = dt * 2.9 * (this.state.walk ?? 1)
+    const dx = heading.x * pace, dz = heading.z * pace
     const { x, z } = root.position
     const nextX = { x: x + dx, z }
     if (this.canPlayerStep(root.position,nextX)) root.position.x = nextX.x

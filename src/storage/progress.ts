@@ -7,6 +7,7 @@ import { canManage, greetingSeconds, helperSeconds, initialTeam, nextArrival, st
 import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { pets, validName, isPot, styles } from '../content/home.ts'
+import { withNeeds } from '../content/food.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'elan.salon'
@@ -81,7 +82,7 @@ function stockUp<T extends State>(s: T): T {
 // Version 11 adds Manager mode's Restock rules. Older saves start with Auto-restock off and the default rules.
 function withRestock<T extends State>(s: T): T {
   if (s && typeof s === 'object') s.restock ??= freshRestock()
-  return s
+  return withNeeds(s)
 }
 const validRestock = (s: State) => {
   const r = s.restock
@@ -190,7 +191,8 @@ export function load(store: Store | null, initial: State): State {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
-    if (save?.version >= 9 && save.version <= 11) {
+    // Every branch passes through withRestock, which also fills in Phase 4's hunger, thirst and bag (version 12).
+    if (save?.version >= 9 && save.version <= 12) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
       if (save.version === 9) stockUp(save.state)
@@ -273,7 +275,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 11, state }))
+    store.setItem(key, JSON.stringify({ version: 12, state }))
     return true
   } catch { return false }
 }

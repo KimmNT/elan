@@ -1,6 +1,7 @@
 import type { SalonGame } from '../game/api.ts'
 import { bagColumns, bagSize, foodById, isLow, type Food } from '../content/food.ts'
 import { t } from '../i18n/index.ts'
+import { createElement, Backpack, GlassWater, TriangleAlert, Utensils } from 'lucide'
 import './bag.css'
 
 /**
@@ -37,12 +38,17 @@ export function createBag(host: BagHost) {
   bar.className = 'needs'
   bar.innerHTML = `
     <div class="meters">
-      <span class="need" data-need="hunger"><span class="need-name"></span><span class="need-track"><span></span></span><b></b></span>
-      <span class="need" data-need="thirst"><span class="need-name"></span><span class="need-track"><span></span></span><b></b></span>
+      <span class="need" data-need="hunger" role="meter" aria-valuemin="0" aria-valuemax="100"><span class="need-icon" aria-hidden="true"></span><span class="need-track"><span></span></span><span class="need-low" aria-hidden="true" hidden></span></span>
+      <span class="need" data-need="thirst" role="meter" aria-valuemin="0" aria-valuemax="100"><span class="need-icon" aria-hidden="true"></span><span class="need-track"><span></span></span><span class="need-low" aria-hidden="true" hidden></span></span>
     </div>
-    <button type="button" class="bag-button" aria-haspopup="dialog" aria-expanded="false"></button>`
+    <button type="button" class="bag-button" aria-haspopup="dialog" aria-expanded="false"><span class="bag-icon" aria-hidden="true"></span><span class="bag-n"></span></button>`
   host.bar.append(bar)
   const button = bar.querySelector<HTMLButtonElement>('.bag-button')!
+  // Icons, not words, on the bar (the words stay in the labels for screen readers and tooltips).
+  bar.querySelector('[data-need="hunger"] .need-icon')!.append(createElement(Utensils))
+  bar.querySelector('[data-need="thirst"] .need-icon')!.append(createElement(GlassWater))
+  for (const low of bar.querySelectorAll('.need-low')) low.append(createElement(TriangleAlert))
+  button.querySelector('.bag-icon')!.append(createElement(Backpack))
 
   const panel = document.createElement('div')
   panel.className = 'bag-layer'
@@ -88,12 +94,17 @@ export function createBag(host: BagHost) {
       const meter = bar.querySelector<HTMLElement>(`[data-need="${need}"]`)!
       const value = s[need], low = isLow(value)
       meter.classList.toggle('low', low)
-      meter.querySelector('.need-name')!.textContent = t(need === 'hunger' ? 'Hunger' : 'Thirst')
       meter.querySelector<HTMLElement>('.need-track span')!.style.width = Math.ceil(value) + '%'
-      meter.querySelector('b')!.textContent = low ? t('Low') : ''
-      meter.setAttribute('aria-label', t(need === 'hunger' ? 'Hunger {n} of 100' : 'Thirst {n} of 100', { n: String(Math.ceil(value)) }) + (low ? ' · ' + t('Low') : ''))
+      meter.querySelector<HTMLElement>('.need-low')!.hidden = !low
+      const label = t(need === 'hunger' ? 'Hunger {n} of 100' : 'Thirst {n} of 100', { n: String(Math.ceil(value)) }) + (low ? ' · ' + t('Low') : '')
+      meter.setAttribute('aria-label', label)
+      meter.setAttribute('aria-valuenow', String(Math.ceil(value)))
+      meter.title = label
     }
-    button.textContent = t('Bag {n}/12', { n: String(s.bag.length) })
+    const bagLabel = t('Bag {n}/12', { n: String(s.bag.length) })
+    button.querySelector('.bag-n')!.textContent = `${s.bag.length}/${bagSize}`
+    button.setAttribute('aria-label', bagLabel)
+    button.title = bagLabel
     // Warn once each time a need drops below the line, not when a page opens with it already low.
     const now = { hunger: isLow(s.hunger), thirst: isLow(s.thirst) }
     if (wasLow) {

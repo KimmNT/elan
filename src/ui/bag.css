@@ -24,9 +24,16 @@
 .needs .need-track { position: relative; width: 4.6em; height: .5em; border-radius: 99px; background: #ffffff2b; overflow: hidden; }
 .needs .need-track span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--needs-ok); transition: width .3s; }
 .needs .need.low .need-track span { background: var(--needs-low); }
-.needs .need b { color: var(--needs-low); font-size: .9em; }
-.needs .need b:empty { display: none; }
-.needs .bag-button { border: 0; font: inherit; cursor: pointer; }
+.needs .need-icon,
+.needs .need-low,
+.needs .bag-icon { display: inline-flex; }
+.needs .need-icon svg,
+.needs .bag-icon svg { width: 1.15em; height: 1.15em; }
+.needs .need.low .need-icon { color: var(--needs-low); }
+.needs .need-low { color: var(--needs-low); }
+.needs .need-low[hidden] { display: none; }
+.needs .need-low svg { width: 1em; height: 1em; }
+.needs .bag-button { display: inline-flex; align-items: center; gap: .4em; border: 0; font: inherit; cursor: pointer; }
 .needs .bag-button:hover { background: #3a3129e6; }
 .needs .bag-button:focus-visible,
 .bag button:focus-visible { outline: 2px solid #ffd58f; outline-offset: 2px; }

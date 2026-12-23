@@ -3,7 +3,8 @@ import { handle } from '../content/handles.ts'
 import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
 import { bills } from '../game/studio.ts'
-import { balance } from '../content/salon.ts'
+import { reportBody } from './report.ts'
+import { reportOf } from '../game/report.ts'
 import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
@@ -38,7 +39,7 @@ function panel(label:string, title:string, body:string, actions:Action[], style=
   dialog.scrollTop=0
 }
 
-export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, movement:(mouse?:boolean)=>boolean) {
+export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean) {
   const back = () => dialog.close()
   const dismiss:Action = ['Back to salon',back]
   const saved = (design:Design) => game.state.lookbook.some(d=>d.id===design.id)
@@ -151,35 +152,24 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       '<div class="line price">'+t('Total')+'<b>'+coins(b.total)+'</b></div>',[dismiss,['Collect payment',pay,'primary']])
   }
 
+  /** Tonight's closing report, read live from the salon so evening purchases show; bedtime pays what it says. */
   function report() {
     const s=game.state
     if (!canReport()) return
-    const sum=(key:'total'|'tip'|'seasonal'|'bonus') => s.receipts.reduce((n,b)=>n+b[key],0)
-    const next=balance.thresholds[s.level]
-    const staff=s.receipts.filter(b=>b.staff).length
-    const count=s.receipts.length
-    const average=count ? (s.receipts.reduce((n,b)=>n+b.stars,0)/count).toFixed(1)+' / 5' : t('No reviews')
-    const clean=t(s.cleanliness<80?'Bring cleanliness back to 80% to remove the booking penalty.':'No cleanliness penalty.')
     const due=bills(s)
     const finances=()=>shopPanel(game,'Bills',report,practice)
-    const actions:Action[]=[['Stay in salon',back],['Decorate',upgrades]]
-    if(due.shortfall)actions.push(['Bills & loan',finances,'primary'])
-    else actions.push(['Bills',finances],['Open day '+(s.day+1),()=>{back();nextDay()},'primary'])
+    const actions:Action[]=[['Stay in salon',back],['Decorate',upgrades],['Bills',finances],['Walk outside',()=>{back();walkOut()},'primary']]
+    game.readReport()
     panel(t('Day {n} · Salon closed',{n:s.day}),t('Closing report'),
-      '<div class="totals"><span>'+symbol('cash').outerHTML+t('Total income')+'<b>'+coins(sum('total'))+'</b></span><span>'+symbol('door').outerHTML+t('Served')+'<b>'+count+'</b></span><span>'+symbol('stars').outerHTML+t('Avg. review')+'<b>'+average+'</b></span></div>'+
-      '<p>'+t('{n} missed',{n:s.missed})+' · '+(s.declined?t('{n} declined',{n:s.declined})+' · ':'')+t('{n} served by staff',{n:staff})+'</p>'+
-      '<small>'+t('{tips} tips · {seasonal} seasonal and trending · {bonus} room bonus',{tips:sum('tip'),seasonal:sum('seasonal'),bonus:sum('bonus')})+'</small>'+
-      line(t('Purchases'),s.spent)+line(t('Bills due'),due.total)+line(t('Income after costs'),sum('total')-s.spent-due.total)+
-      (s.studio.debt?line(t('Loan balance'),s.studio.debt):'')+
-      '<p>'+t('Level {level} · {reputation} reputation',{level:s.level,reputation:s.reputation+(next?' / '+next:'')})+'</p>'+
-      (s.substitutes.length?'<details><summary>'+t('{n} swapped for lack of stock',{n:s.substitutes.length})+'</summary>'+
-        s.substitutes.map(x=>'<p>'+x.name+'<small>'+t('Wanted {wanted} · got {got}',{wanted:tn(x.wanted),got:tn(x.got)})+'</small></p>').join('')+'</details>':'')+
-      (s.restock.orders?'<p>'+t(s.restock.orders===1?'Auto-restock: {n} order · {coins} coins, included in purchases':
-        'Auto-restock: {n} orders · {coins} coins, included in purchases',{n:s.restock.orders,coins:s.restock.spent})+'</p>':'')+
-      (s.receipts.length?'<details><summary>'+t('Guest reviews')+'</summary>'+s.receipts.map(b=>'<p>'+b.name+' '+ '★'.repeat(b.stars)+'<small>'+review(b.comment)+'</small></p>').join('')+'</details>':'')+
-      '<div class="summary">'+t('Cleanliness {n}% · {display} display',{n:s.cleanliness,display:t(s.display??'Everyday')})+'<small>'+clean+'</small></div>'+
-      '<p>'+(due.shortfall?t('Short by {n} coins. Check Bills for a loan before reopening.',{n:due.shortfall}):
-        t('Opening tomorrow pays {due} coins and leaves {left}. You can stay to clean or decorate.',{due:due.total,left:s.cash-due.total}))+'</p>',actions,'receipt')
+      reportBody(reportOf(s),{due:due.total,shortfall:due.shortfall,cash:s.cash,nextDay:s.day+1}),actions,'receipt')
+  }
+  /** Last night's report, at waking or back in the salon the morning after, until it has been read once. */
+  function yesterday() {
+    const r=game.state.report
+    if (!r || game.state.phase==='closed' || r.day===game.state.day) return false
+    game.readReport()
+    panel(t('Day {n}',{n:r.day}),t('Yesterday at élan'),reportBody(r),[['Back to salon',back,'primary']],'receipt')
+    return true
   }
 
   function practice(d:Design,returnToBook:()=>void){
@@ -268,15 +258,14 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
       ['Storage',()=>shopPanel(game,'Storage',menu,practice)],
       ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
       ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
-      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],
-      ['Wardrobe',()=>dressOwner(dialog,game,menu)],['Settings',settings]]
+      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],['Settings',settings]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel(t('Day {n} · Paused',{n:s.day}),'élan',
       '<div class="profile"><span>'+t('Level {n}',{n:s.level})+'</span><span>'+symbol('cash').outerHTML+coins(s.cash)+'</span><span>'+symbol('stars').outerHTML+t('{n} reputation',{n:s.reputation})+'</span></div>'+
       '<details class="help"><summary>'+t('How to play')+'</summary><p>'+t('Choose WASD or right-click in Settings. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.')+'</p>'+
-      '<p>'+t('Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Opening the next day pays all expenses.')+'</p></details>'+
+      '<p>'+t('Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Going to bed at home pays all expenses and starts the next day. Change clothes at the wardrobe at home.')+'</p></details>'+
       '<small>'+t(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons,'pause')
     const actions=dialog.querySelector('.actions')!
     dialog.querySelector('.label')!.textContent=t('{owner} · Day {n} · Paused',{owner:s.ownerName,n:s.day})
@@ -286,5 +275,5 @@ export function panels(game:SalonGame, canReport:()=>boolean, nextDay:()=>void, 
     dialog.querySelector('.help')!.before(tiles)
     actions.insertAdjacentHTML('afterbegin','<a href="./index.html">'+t('Home')+'</a>')
   }
-  return {menu,creator,consult,checkout,report,upgrades,computer,pet,plant}
+  return {menu,creator,consult,checkout,report,yesterday,upgrades,computer,pet,plant}
 }

@@ -15,10 +15,10 @@ const wide = [[1280, 720], [1442, 732], [1920, 929], [1920, 800]]
 
 test('walking on a wide screen shows about four buildings and reveals more as the owner walks', () => {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 95)
-  const fronts = [-31, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30]
+  const fronts = [-37, -31, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30]
   for (const [width, height] of wide) {
     const seen = new Set()
-    for (let owner = -33; owner <= 33; owner += 1) {
+    for (let owner = -39; owner <= 33; owner += 1) {
       frameTown(camera, width, height, owner, false, 2.5)
       const shown = fronts.filter((x) => onScreen(camera, x, 3, -1.8))
       assert.ok(shown.length >= 4 && shown.length <= 5, `${shown.length} fronts at ${width} × ${height}, owner at ${owner}`)
@@ -31,13 +31,13 @@ test('walking on a wide screen shows about four buildings and reveals more as th
 test('walking keeps the owner and the ground ahead in view anywhere, and the roofs while on the pavement', () => {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 95)
   for (const [width, height] of [...sizes, ...wide])
-    for (let x = -33; x <= 33; x += 1)
+    for (let x = -39; x <= 33; x += 1)
       for (let z = 1.2; z <= 17.81; z += 0.4) {
         if (!walkable({ x, z })) continue
         const view = frameTown(camera, width, height, x, false, z)
         const at = `${width} × ${height}, owner at (${x}, ${z.toFixed(1)})`
-        // The view never runs past either end of the drawn street.
-        assert.ok(view.x - view.span / 2 >= -35.001 && view.x + view.span / 2 <= 35.001, at)
+        // The view never runs past either end of the drawn street: the townhouse's garden west, the last shop east.
+        assert.ok(view.x - view.span / 2 >= -41.001 && view.x + view.span / 2 <= 35.001, at)
         const ground = floorHeight({ x, z })
         assert.ok(onScreen(camera, x, ground, z) && onScreen(camera, x, ground + 2.2, z), `owner, ${at}`)
         assert.ok(onScreen(camera, x, 0, z + 1.5), `ground ahead, ${at}`)
@@ -54,6 +54,6 @@ test('the map views show every building on wide screens', () => {
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 95)
   for (const [width, height] of sizes.filter(([w, h]) => w >= h)) {
     frameTown(camera, width, height, 30, true)
-    for (const x of [-31, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30]) assert.ok(onScreen(camera, x, 5, -1.8), `${x} at ${width} × ${height}`)
+    for (const x of [-37, -31, -24, -18, -12, -6, 0, 6, 12, 18, 24, 30]) assert.ok(onScreen(camera, x, 5, -1.8), `${x} at ${width} × ${height}`)
   }
 })

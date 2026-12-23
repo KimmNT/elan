@@ -3,7 +3,15 @@ import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { storePrice } from '../src/content/recipes.ts'
-import { outing } from '../src/town/visit.ts'
+import { outing, wakingReport } from '../src/town/visit.ts'
+import { clockMinutes, clockText, morningSeconds } from '../src/game/clock.ts'
+
+/** The header's clock: the game's own time, which these tests expect in the 17:00 hour (closing or closed). */
+function evening(game) {
+  const time = clockText(clockMinutes(game.state))
+  assert.match(time, /^1[7-9]:[0-5]\d$/)
+  return { time }
+}
 import { sharedStore } from '../src/storage/progress.ts'
 
 // 16 December 2026 falls in the Opening Day week, like the other salon tests.
@@ -132,7 +140,7 @@ test('before Manager mode the salon runs on while the owner is in town, and gues
   for (let i = 0; i < 20000 && game.state.elapsed < game.state.duration; i++) trip.tick(0.2)
   // Lily still waits at the owner's desk, so élan stops seating but cannot close until the owner is back.
   assert.equal(game.state.phase, 'closing')
-  assert.deepEqual(trip.status(), ['élan has stopped seating · A guest at your desk is waiting for you'])
+  assert.deepEqual(trip.status(), ['élan has stopped seating · A guest at your desk is waiting for you · {time}', evening(game)])
   assert.equal(trip.home(), './game.html?from=town')
 })
 
@@ -169,7 +177,7 @@ test('a guest left waiting to pay with no cashier holds closing, with their bill
   const trip = outing(game)
   for (let i = 0; i < 20000 && game.state.elapsed < game.state.duration; i++) trip.tick(0.2)
   assert.equal(game.state.phase, 'closing')
-  assert.deepEqual(trip.status(), ['élan has stopped seating · A guest is waiting at the register for you'])
+  assert.deepEqual(trip.status(), ['élan has stopped seating · A guest is waiting at the register for you · {time}', evening(game)])
   assert.deepEqual(game.checkout(lily.id), bill)
   assert.equal(game.state.phase, 'closed')
 })
@@ -184,19 +192,48 @@ test('in Manager mode the staff keep the salon open in town and close it at 17:0
   assert.match(trip.status()[1].time, /^(09|1[0-6]):[0-5]\d$/)
   assert.equal(trip.home(), './game.html?from=town')
   untilClosed(trip, game)
-  // The report came due while the owner was out, so élan's door opens it.
-  assert.deepEqual(trip.status(), ['élan has closed · Your day report is waiting'])
-  assert.equal(trip.home(), './game.html?from=town&report')
+  // The report came due while the owner was out: the save marks it unread, so élan's door opens it.
+  assert.deepEqual(trip.status(), ['élan has closed · Your day report is waiting · {time}', evening(game)])
+  assert.equal(game.state.report.unread, true)
+  assert.equal(trip.home(), './game.html?from=town')
 })
 
-test('a report that came due on this trip still opens after the town reloads', () => {
+test('a report that came due in town is still waiting after the town reloads', () => {
+  const st = store({ version: 1, cash: 6000, reputation: 20, owned: [], designs: [] })
+  const game = open(st)
+  for (const role of ['junior', 'greeter', 'cashier', 'cleaner']) assert.ok(game.hire(role))
+  assert.ok(game.setManager(true))
+  untilClosed(outing(game), game)
+  game.save()
+  // A fresh page reads the saved report's read status, with nothing carried in the URL.
+  const reloaded = outing(open(st))
+  assert.equal(reloaded.reportDue, true)
+  assert.deepEqual(reloaded.status(), ['élan has closed · Your day report is waiting · {time}', evening(open(st))])
+})
+
+test('the morning header says when élan opens, on the salon clock', () => {
   const game = managed()
   untilClosed(outing(game), game)
-  // The town keeps `report` in its URL once the report is due, and passes it back in after a reload.
-  const reloaded = outing(game, true)
-  assert.equal(reloaded.reportDue, true)
-  assert.deepEqual(reloaded.status(), ['élan has closed · Your day report is waiting'])
-  assert.equal(reloaded.home(), './game.html?from=town&report')
+  assert.equal(game.sleep(), 'slept')
+  const trip = outing(game)
+  assert.deepEqual(trip.status(), ['élan opens at 09:00 · {time}', { time: '07:00' }])
+  trip.tick(10)
+  assert.deepEqual(trip.status(), ['élan opens at 09:00 · {time}', { time: '07:35' }])
+})
+
+test('waking after a bedtime loan shows yesterday’s report and the loan, without visiting the salon', () => {
+  const game = managed()
+  untilClosed(outing(game), game)
+  game.readReport()
+  game.state.cash = 0
+  assert.equal(game.sleep(), 'slept')
+  const waking = wakingReport(game.state)
+  assert.ok(waking)
+  assert.equal(waking.day, game.state.day - 1)
+  assert.ok(waking.loan > 0)
+  assert.equal(waking.loanUnread, true)
+  game.readReport()
+  assert.equal(wakingReport(game.state), null)
 })
 
 test('the shift pauses while a store is open, as at the salon computer', () => {
@@ -226,9 +263,24 @@ test('a set waiting at the owner’s desk holds the shift, and the street says s
 test('a report already seen before walking out does not open again', () => {
   const game = managed()
   untilClosed(outing(game), game)
+  game.readReport()
   const trip = outing(game)
-  assert.deepEqual(trip.status(), ['élan is closed for the night'])
+  assert.equal(trip.reportDue, false)
+  assert.deepEqual(trip.status(), ['élan is closed for the night · {time}', { time: '17:00' }])
   assert.equal(trip.home(), './game.html?from=town')
+})
+
+test('the town brightens from 07:00 to 09:00, the same dawn as the salon', () => {
+  const game = managed()
+  untilClosed(outing(game), game)
+  assert.equal(game.sleep(), 'slept')
+  const trip = outing(game)
+  assert.equal(trip.dusk(), 1) // 07:00
+  game.state.morning = morningSeconds / 2 // 08:00
+  const dawn = trip.dusk()
+  assert.ok(dawn > 0 && dawn < 1, String(dawn))
+  game.state.morning = morningSeconds - 1e-3
+  assert.ok(trip.dusk() < dawn)
 })
 
 test('the town is lit by the salon clock: day until mid-afternoon, dusk towards 17:00, night once closed', () => {

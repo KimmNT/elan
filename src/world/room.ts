@@ -168,8 +168,9 @@ export function buildRoom(scene: T.Scene) {
   const hour=group(clock,0,0,.075),minute=group(clock,0,0,.083)
   box(hour,0,.076,0,.032,.18,.02,frame)
   box(minute,0,.115,0,.021,.26,.02,frame)
-  function setClock(progress:number){
-    const time=9+8*progress
+  /** Set the wall clock's hands to a clock minute since midnight. */
+  function setClock(minutes:number){
+    const time=minutes/60
     hour.rotation.z=-time*Math.PI/6
     minute.rotation.z=-time*Math.PI*2
   }

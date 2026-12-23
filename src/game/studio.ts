@@ -51,7 +51,7 @@ export function applyFinish(s: State, kind: 'wall' | 'floor', id: string, hex?: 
   return true
 }
 
-// Quote only. The single debit happens as the next day starts, never on opening a panel.
+// Quote only. The single debit happens at bedtime (Salon.endDay), never on opening a panel.
 export function bills(s: State) {
   const { debt, borrowed } = s.studio
   const water = 2 + s.receipts.length

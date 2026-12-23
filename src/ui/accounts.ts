@@ -28,7 +28,7 @@ export function accounts(s: State) {
   const wages = payLines.length ? '<details><summary>'+t('Pay by employee')+'</summary>'+payLines.join('<br>')+'</details>' : ''
   const loan = closed && due.shortfall ?
     '<button class="primary" id="borrow">'+t('Borrow {n} coins',{n:loanSize})+'</button>' :
-    '<small>'+t('A {n}-coin loan is available at closing if you’re short.',{n:loanSize})+'</small>'
+    '<small>'+t('If you’re short at bedtime, élan borrows {n} coins at a time to pay the bills.',{n:loanSize})+'</small>'
   const pay = !debt ? '' : limit ?
     '<form id="repay"><label>'+t('Repay up to {n} coins',{n:limit})+'<input id="amount" type="number" min="1" max="'+limit+'" required step="1" value="'+Math.min(50,limit)+'"></label>'+
     '<button class="primary">'+t('Repay')+'</button><button id="payMax" type="button">'+t(limit===debt?'Pay off loan':'Pay maximum')+'</button></form>' :
@@ -39,9 +39,9 @@ export function accounts(s: State) {
     row('Rent',due.rent,t('25 to start · 35 at level 3 · 50 with two desks · 65 with the wing'))+
     row('Employee wages',due.wages,wages?'':t('No employees hired'))+wages+
     row('Interest',due.interest,t('{n}% of unpaid earlier loans, rounded up',{n:interestPercent}))+
-    '<div class="bill-total">'+t('Due on day {n}',{n:s.day+1})+' <strong>'+t('{n} coins',{n:due.total})+'</strong></div>'+
+    '<div class="bill-total">'+t('Due at bedtime')+' <strong>'+t('{n} coins',{n:due.total})+'</strong></div>'+
     '<p class="rack-note">'+(due.shortfall?t('Short by {n} coins.',{n:due.shortfall}):t('{n} coins left after bills.',{n:s.cash-due.total}))+
-    ' '+t('Bills are paid automatically when you open.')+'</p></section>'+
+    ' '+t('Bills are paid automatically when you go to bed.')+'</p></section>'+
     '<section><h2>'+t('Salon loan')+'</h2><div class="balance"><small>'+t('Outstanding principal')+'</small><strong>'+t('{n} coins',{n:debt})+'</strong></div>'+
     '<p>'+t('Interest starts the day after you borrow. Pay down the balance to reduce interest. It never compounds.')+'</p>'+
     (borrowed||repaid?'<p>'+t('Today · {borrowed} borrowed · {repaid} repaid',{borrowed,repaid})+'</p>':'')+
@@ -55,7 +55,7 @@ export function bindAccounts(root:HTMLElement,game:SalonGame,redraw:()=>void){
   }
   const borrow=root.querySelector<HTMLButtonElement>('#borrow')
   if(borrow) borrow.onclick=()=>{
-    if(game.borrow()) update(t('{n} coins added. Open the next day from the closing report.',{n:loanSize}))
+    if(game.borrow()) update(t('{n} coins added. Bills are paid when you go to bed.',{n:loanSize}))
   }
   const form=root.querySelector<HTMLFormElement>('#repay')
   if(!form)return

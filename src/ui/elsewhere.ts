@@ -7,12 +7,23 @@ const key = 'elan.active'
  * the salon; every other page then stops (`onLost` halts its shift and saves) and offers to play there instead,
  * which reloads it from the latest save and claims it back. Two pages running one shift would keep undoing each other.
  */
-export function playHere(onLost: () => void) {
+export function playHere(onLost: () => void): { stillHere(): boolean } {
   const id = Math.random().toString(36).slice(2) + Date.now().toString(36)
   try {
     localStorage.setItem(key, id)
   } catch {
-    return
+    return { stillHere: () => true }
+  }
+  /**
+   * Whether this page still holds the claim, read straight from storage: another page's claim can land before its
+   * storage event reaches this page, and a day must never end here once it has.
+   */
+  const stillHere = () => {
+    try {
+      return localStorage.getItem(key) === id
+    } catch {
+      return true
+    }
   }
   // A storage event reaches only the other pages, so this fires when one of them claims the salon.
   const lost = (e: StorageEvent) => {
@@ -36,4 +47,5 @@ export function playHere(onLost: () => void) {
     box.showModal()
   }
   addEventListener('storage', lost)
+  return { stillHere }
 }

@@ -5,6 +5,7 @@ import { streetTrees } from './paths.ts'
 // (−18, 6 and 30): in the story an old owner moves out and élan asks to take the lease.
 // City Hall's tower stands at the east end: the view turns slightly west, so the west end sits highest on screen.
 export const places = {
+  home: { x: -37, y: 6.4, z: -1.8, name: 'Home (townhouse)' },
   decor: { x: -31, y: 6.1, z: -1.8, name: 'Décor' },
   library: { x: -24, y: 6.6, z: -1.8, name: 'Library' },
   rentWest: { x: -18, y: 5.75, z: -2, name: 'For rent' },
@@ -336,6 +337,11 @@ export function makeStreet(scene: T.Scene) {
   for (const x of [-32.9, -29.1]) planter(x, 0.39)
   pole(tea, -29.95, 0.75, 0.15, 0.06, 1.5, 0.06)
   part(cone, '#f0c27a', -29.95, 1.55, 0.15, 0.6, 0.36, 0.6)
+
+  // The owner's townhouse at the west end: a tall cream house with a blue door, window boxes and a "Home" sign.
+  house(-37, -0.6, 5.0, '#f4e3cc', '#46637a', ['#7b8fa3', '#8a9db0', '#6d8196'])
+  scene.add(sign('Home', -37, 3.31, -0.06, 1.9, 0.6, '#46637a', cream))
+  for (const x of [-38.9, -35.1]) planter(x, 0.39)
 
   forRent(30, '#cfdbe6', '#56687c', ['#8a98aa', '#a7b4c4'])
   flush(scene)

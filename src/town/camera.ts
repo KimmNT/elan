@@ -1,7 +1,8 @@
 import { OrthographicCamera, Vector3 } from 'three'
 
-/** Half the width of everything drawn along the street, from the Décor store's west wall to the last shop. */
-const townHalf = 35
+/** How far the drawn street reaches west (past the owner's townhouse) and east (past the last shop) of élan. */
+export const townWest = 41,
+  townEast = 35
 
 // The camera looks down at 0.545 rad and turns 0.135 rad towards the west, so the west end sits higher on screen.
 const elevation = 0.545,
@@ -41,10 +42,12 @@ export function frameTown(
 ) {
   const aspect = width / height
   const span = overview
-    ? Math.max(22.4, aspect * 20.8, aspect >= 1 ? townHalf * 2 : 0)
+    ? Math.max(22.4, aspect * 20.8, aspect >= 1 ? townWest + townEast : 0)
     : viewSpan(width, height)
-  const room = Math.max(0, townHalf - span / 2)
-  const x = Math.max(-room, Math.min(room, focus))
+  // Follow the owner, but stop where the view's edge meets either end of the street; centre it if it shows both.
+  const west = -townWest + span / 2,
+    east = townEast - span / 2
+  const x = west > east ? (west + east) / 2 : Math.max(west, Math.min(east, focus))
   const half = span / 2,
     halfHeight = half / aspect
   let z = wholeDepth

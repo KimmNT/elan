@@ -6,6 +6,7 @@ import { box, cylinder, group } from './props.ts'
 import { Person } from './people.ts'
 import { buildRoom, benchX, benchZ, deskX, deskZ, door, till, width, wingWidth, wingBenchX } from './room.ts'
 import type { SalonWorld, WorldState } from './index.ts'
+import { shiftLight } from '../game/clock.ts'
 
 type Point = { x: number; z: number }
 type Anchor = { point: Point; height: number; stand: Point; radius?: number; hitOffset?: number }
@@ -820,14 +821,16 @@ export class World implements SalonWorld {
     this.renderer.setSize(w, h, false)
   }
 
-  update(dt: number, paused: boolean, progress: number, closed: boolean) {
-    const minute = Math.floor(progress*480)
+  update(dt: number, paused: boolean, minutes: number, closed: boolean) {
+    const minute = Math.floor(minutes)
     if (this.clock!==minute) {
       this.clock=minute
-      this.room.setClock(minute/480)
+      this.room.setClock(minute)
       this.redraw=true
     }
-    const light = closed && !this.departing() ? 1 : minute/480
+    // The clock runs on through the evening, so the room follows it as the street does: closing early at 11:00 stays
+    // in daylight until dusk (`closed` no longer forces night).
+    const light = shiftLight(minute)
     if (light!==this.evening) {
       this.evening=light
       this.light(light)

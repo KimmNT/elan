@@ -82,6 +82,27 @@ export interface Guest {
   remaining: number // staff seconds
   bill: Bill | null
 }
+/** A day's closing report, kept so it can be read after the day has ended (at waking, in town). */
+export interface DayReport {
+  day: number
+  receipts: Bill[]
+  missed: number
+  declined: number
+  substitutes: State['substitutes']
+  spent: number
+  restockSpent: number
+  restockOrders: number
+  cleanliness: number
+  display: string | null
+  billsDue: number
+  billsPaid: number // set when the day is settled at bedtime
+  loan: number // taken at bedtime to pay the bills
+  debt: number
+  level: number
+  reputation: number
+  unread: boolean
+  loanUnread: boolean
+}
 export interface State {
   ownerName: string // empty before setup
   look: Look | null // null until the owner is created, including on older saves
@@ -89,7 +110,12 @@ export interface State {
   day: number // 1-based
   elapsed: number // seconds
   duration: number
-  phase: 'open' | 'closing' | 'closed'
+  phase: 'morning' | 'open' | 'closing' | 'closed' // morning: 07:00–09:00, before the first guest
+  morning: number // real seconds since waking at 07:00, while the phase is morning
+  stoppedAt: number // clock minute arrivals stopped (17:00, or earlier after Close early)
+  afterHours: number // real seconds since arrivals stopped; the evening clock, capped at midnight
+  bedtime: number // clock minute the owner went to bed the night before
+  report: DayReport | null // the closing report, kept until it has been read, through the night
   dry: boolean
   watered: Pot[]
   plants: PlantStyle
@@ -178,6 +204,11 @@ export interface SalonGame {
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   stepOut(): boolean // the owner walks out: day one's first guest gets ordinary patience (once); saves if changed
   nextDay(): boolean // only when closed
+  canSleep(): 'ok' | 'morning' | 'open' // the bed works only once élan has closed
+  readonly bedtimeDue: boolean // midnight: the day must end now
+  readonly unsaved: boolean // the last save failed
+  sleep(): 'slept' | 'refused' | 'unsaved' // end the day at the bed or at midnight; one write, nothing changes on failure
+  readReport(): void // the stored closing report has been read
   save(): boolean // explicit flush, e.g. pagehide
   reset(): void
 }

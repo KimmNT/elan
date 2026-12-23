@@ -248,7 +248,10 @@ export function createMap(
   // Inside a store every pointer goes to the room first, so a tap never reaches a street building behind it.
   const ndc = (e: MouseEvent): [number, number] => [(e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2]
   let act: (spot: Spot) => void = () => {}
+  // At midnight the owner walks home on their own: clicks and taps on the street and in rooms do nothing.
+  let locked = false
   canvas.onpointerdown = (e) => {
+    if (locked) return
     if (room) {
       if (e.button === 2 && !held()) room.click(...ndc(e))
       drag = null
@@ -262,6 +265,7 @@ export function createMap(
     if (drag && !drag.moved) drag = null
   }
   canvas.onclick = (e) => {
+    if (locked) return
     if (room) {
       const spot = held() ? null : room.click(...ndc(e))
       if (spot) act(spot)
@@ -280,6 +284,10 @@ export function createMap(
     } else pointOnStreet(e)
   }
   canvas.onpointermove = (e) => {
+    if (locked) {
+      canvas.style.cursor = ''
+      return
+    }
     if (room) {
       canvas.style.cursor = !held() && room.hover(...ndc(e)) ? 'pointer' : ''
       return
@@ -306,14 +314,18 @@ export function createMap(
      * Show a store's room in place of the street. `act` runs for a click on the shopkeeper or the doorway once the
      * owner stands there; `still` is true while talking or shopping, when the owner stays put and clicks do nothing.
      */
-    enterRoom(next: Interior, onAct: (spot: Spot) => void, still: () => boolean) {
+    /** Ignore the pointer on the street and in rooms (the midnight walk home), or listen again. */
+    lock(value: boolean) {
+      locked = value
+    },
+    enterRoom(next: Interior, onAct: (spot: Spot) => void, still: () => boolean, at: 'door' | 'bed' = 'door') {
       walk.stop()
       room = next
       act = onAct
       held = still
       room.resize(width, height)
       room.lighting(dusk)
-      room.enter()
+      room.enter(at)
       renderer.shadowMap.needsUpdate = true
     },
     leaveRoom() {

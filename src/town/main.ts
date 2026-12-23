@@ -1,7 +1,10 @@
 import {
-  createElement, BookOpen, Brush, Coffee, KeyRound, Flower2, Landmark, Shirt, Sofa, Trees, Moon, Sun, Sparkles,
+  createElement, BookOpen, Brush, Coffee, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun, Sparkles,
   UtensilsCrossed,
 } from 'lucide'
+import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
+import { clockMinutes, clockText, warning } from '../game/clock.ts'
+import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
 import { defaultLook } from '../content/wardrobe.ts'
 import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
@@ -10,7 +13,7 @@ import { createMap } from './map.ts'
 import { browserStore, savedLook, sharedStore } from '../storage/progress.ts'
 import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
-import { outing, type StoreVisit } from './visit.ts'
+import { outing, wakingReport, type HomeVisit, type StoreVisit } from './visit.ts'
 import { playHere } from '../ui/elsewhere.ts'
 import { createInterior, type Interior, type Room, type Spot } from './interior.ts'
 import { createTalk, hostOf } from './talk.ts'
@@ -30,21 +33,22 @@ const owner = params.get('from') === 'salon' ? savedLook(browserStore()) : null
 const tracked = sharedStore(browserStore())
 const stale = () => !!tracked?.stale
 let game = owner ? new Salon(tracked) : null
-let trip = game ? outing(game, params.has('report')) : null
+let trip = game ? outing(game) : null
 // Another tab or window that opens élan's salon or town takes the salon over; this page then stops and waits.
 let away = false
 // Phase 4's stats bar and bag (only when the owner walked out of a salon). It reads `game` afresh on every use.
 let bag: ReturnType<typeof createBag> | null = null
-if (game)
-  playHere(() => {
-    away = true
-    bag?.close()
-    tracked?.close()
-    closeStore()
-    menu.hide()
-    talk.hide()
-    map?.room?.stop()
-  })
+/** Another page took the salon: stop everything here (its notice comes with the storage event). */
+function lose() {
+  away = true
+  bag?.close()
+  tracked?.close()
+  closeStore()
+  menu.hide()
+  talk.hide()
+  map?.room?.stop()
+}
+const claim = game && playHere(lose)
 /** Rewrite the town's own URL from `params`, so a reload keeps what it says (a report due, the store the owner is in). */
 function writeParams() {
   const query = params.toString()
@@ -52,6 +56,16 @@ function writeParams() {
 }
 function refresh() {
   if (!game || away || !stale()) return
+  // Another page saved during the walk home, the fade or Retry: that sequence belongs to the old copy. Start over from
+  // the save (a page that loads at midnight goes to bed again), never carry the walk onto the new copy.
+  if (bedtime) {
+    // A changed save can come with another page's claim whose storage event has not arrived yet: that page owns the
+    // day now, so stop here without navigating (a reload would claim the salon back from it).
+    if (!check.stillHere()) return lose()
+    // Same claim: reload once, and let nothing tick or save while it loads.
+    bedtime = 'sleeping'
+    return location.reload()
+  }
   // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
   const store = shopping
   closeStore()
@@ -61,8 +75,9 @@ function refresh() {
   const browsing = menu.open
   menu.hide()
   game = new Salon(tracked)
-  trip = outing(game, params.has('report'))
-  if (store) openStore(store)
+  trip = outing(game)
+  // A store reopens on the new copy; the home frame (wardrobe, last night's report) just closes.
+  if (store && store !== 'home') openStore(store)
   else if (browsing && inStore) talk.resume()
 }
 function showStatus() {
@@ -73,14 +88,15 @@ function showStatus() {
   if (label.textContent !== line) label.textContent = line
   // The shift runs on while the owner is out, so its line always shows (as a pill below the header on narrow screens).
   find('header').classList.add('shift')
-  // Keep a report that came due out here in the URL, so a reload of the town still opens it back in élan.
-  if (trip.reportDue && !params.has('report')) {
-    params.set('report', '')
-    writeParams()
+  // At 00:00 the wordmark must not skip the walk home to sleep in the salon: with no href it takes no click or Enter
+  // and leaves the tab order.
+  const link = find<HTMLAnchorElement>('header a')
+  const home = bedLocked() ? null : trip.home()
+  if (link.getAttribute('href') !== home) {
+    if (home) link.href = home
+    else link.removeAttribute('href')
+    link.toggleAttribute('aria-disabled', !home)
   }
-  // Same return as élan's door, so a closing report already seen does not open again.
-  const home = trip.home()
-  if (find<HTMLAnchorElement>('header a').getAttribute('href') !== home) find<HTMLAnchorElement>('header a').href = home
 }
 // Clothes and hair bought and worn in the Fashion store change the saved look; the street and every store room
 // then redraw the owner in it.
@@ -105,17 +121,135 @@ function needs() {
 function keep() {
   if (game && !away) game.save()
 }
+/** A short note in the footer (a closed door, the bed refusing, the 23:30 warning), read out by screen readers. */
+let sayTimer = 0
+function say(text: string) {
+  const hintLine = find('#hint')
+  const before = hintLine.textContent
+  hintLine.setAttribute('aria-live', 'polite')
+  hintLine.textContent = text
+  clearTimeout(sayTimer)
+  sayTimer = window.setTimeout(() => {
+    if (hintLine.textContent === text) hintLine.textContent = before
+  }, 4000)
+}
+
+// Bedtime: the bed at home ends the day once élan has closed; at 00:00 the owner goes home to bed from anywhere.
+// `bedtime` is set from the first step until the page leaves for the waking URL, and freezes every other action.
+let bedtime: 'bed' | 'cutoff' | 'walking' | 'fading' | 'sleeping' | null = null
+/** 00:00 locks play at once, even while the street is still being built and the walk home has not started. */
+const bedLocked = () => !!bedtime || !!game?.bedtimeDue
+let walkStarted = 0
+const check: BedtimeCheck = { stillHere: () => claim?.stillHere() ?? false, day: 0, stale }
+// The 23:30 warning shows once a day; a page loaded past it does not repeat it.
+let warned = game && clockMinutes(game.state) >= warning ? game.state.day : 0
+function bedClock() {
+  // At 00:00 nothing in the bag may be used or dropped, even before the walk can start (the bag is bound before the
+  // fonts load, the street after).
+  if (game!.bedtimeDue && !bedtime) bag?.close()
+  // The frame loop starts while fonts load and before setup() builds the street: wait for it, so a midnight save
+  // still walks home (street keys and clicks are bound by setup). Without WebGL 2 no street comes.
+  if (!map && !noStreet) return
+  const s = game!.state
+  if (!bedtime && clockMinutes(s) >= warning && warned !== s.day && !game!.bedtimeDue) {
+    warned = s.day
+    // A place card hides the footer that carries the warning.
+    if (current) visit(null)
+    say(t('It’s getting late. Head home before midnight.'))
+  }
+  if (game!.bedtimeDue && !bedtime) goToBed()
+  // The walk ends at the townhouse door; a walk held up for 40 s (blocked, or a hidden tab) goes to bed anyway.
+  if (bedtime === 'walking' && (map.walk.near === 'home' || performance.now() - walkStarted > 40000)) sleepNow()
+}
+/** 00:00: save the cutoff, then walk home (on the street), fade (in a store or the restaurant or café) or sleep (at home). */
+function goToBed() {
+  bedtime = 'cutoff'
+  check.day = game!.state.day
+  const gate = cutoff(game!, check)
+  // Another page took the salon: its notice shows, and this page stays behind it.
+  if (gate === 'lost') return
+  // The save moved on with the claim still here: read it again, and start over next frame if it is still midnight.
+  if (gate === 'stale') {
+    bedtime = null
+    refresh()
+    return
+  }
+  if (gate === 'unsaved') return showRetry(goToBed)
+  bag?.close()
+  closeStore()
+  menu.hide()
+  talk.hide()
+  if (dialog.open) dialog.close()
+  use.hidden = true
+  // Without WebGL 2 there is no street to walk: sleep at once (bedClock waits for the street otherwise).
+  if (!map) return sleepNow()
+  map.lock(true)
+  if (inStore === 'home') return sleepNow()
+  if (inStore) return fade()
+  // visit() is refused from here on, so close a place card directly.
+  current = null
+  card.hidden = true
+  controls.hidden = false
+  changeStyle('walk')
+  map.select(null)
+  map.walk.stop()
+  if (map.walk.near === 'home') return sleepNow()
+  bedtime = 'walking'
+  walkStarted = performance.now()
+  say(t('Time for bed'))
+  map.walk.approach('home')
+}
+/** Inside a room at midnight the street walk cannot run: fade to "Time for bed" there, then sleep. */
+function fade() {
+  bedtime = 'fading'
+  const overlay = document.createElement('div')
+  overlay.id = 'bedtime'
+  overlay.setAttribute('role', 'status')
+  const sub = document.createElement('small')
+  sub.textContent = t('Midnight · élan is closed')
+  overlay.append(createElement(Moon), t('Time for bed'), sub)
+  document.body.append(overlay)
+  const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 1350
+  overlay.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], duration).onfinish = sleepNow
+}
+/**
+ * End the day (bills, loans, report) in one write, then wake at home on the next morning. From here on `bedtime` is
+ * 'sleeping': the frame loop stops, and the runner commits once (a failed write waits for the player's Retry).
+ */
+const sleep = sleeper(() => game!, check, {
+  wake: () => location.assign('./town.html?from=salon&at=home&wake'),
+  retry: showRetry,
+  reload: () => location.reload(),
+})
+function sleepNow() {
+  if (away) return
+  bedtime = 'sleeping'
+  sleep()
+}
+/** The bed: works once élan has closed for the night. */
+function bed() {
+  const can = game!.canSleep()
+  if (can === 'open') return say(t('élan is still open'))
+  if (can === 'morning') return say(t('You’ve just woken up'))
+  bedtime = 'bed'
+  check.day = game!.state.day
+  map.lock(true)
+  map.room?.stop()
+  sleepNow()
+}
 if (trip) {
   showStatus()
   // In Manager mode the staff keep working while the owner is out, at the same pace as inside.
   let last = performance.now()
+  let doorNote = ''
   const needsBar = document.createElement('div')
   needsBar.id = 'needs'
   find('header').after(needsBar)
   bag = createBag({
     bar: needsBar,
     game: () => (away ? null : game),
-    allowed: () => !away && !talk.open && !menu.open && !shopping && !current && !dialog.open && mode === 'walk',
+    // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
+    allowed: () => !away && !bedLocked() && !talk.open && !menu.open && !shopping && !current && !dialog.open && mode === 'walk',
     release: () => {
       map?.walk.stop()
       map?.room?.stop()
@@ -124,6 +258,8 @@ if (trip) {
   // Time in a hidden tab is not shift time, as in the salon: start counting afresh when the tab comes back.
   document.addEventListener('visibilitychange', () => { last = performance.now() })
   const run = (now: number) => {
+    // Asleep (the write is done and the waking page is loading, or Retry is up): nothing more ticks or saves here.
+    if (bedtime === 'sleeping') return
     refresh()
     dress()
     syncLight()
@@ -135,6 +271,13 @@ if (trip) {
     if (!away && !document.hidden) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || !!document.querySelector('iframe.store'))
     last = now
     showStatus()
+    // A door that opens or closes while the owner stands at it changes its button.
+    const note = map?.walk.near ? closedNote(map.walk.near) : ''
+    if (note !== doorNote) {
+      doorNote = note
+      promptFor(map.walk.near)
+    }
+    if (game && !away) bedClock()
     requestAnimationFrame(run)
   }
   requestAnimationFrame(run)
@@ -146,7 +289,38 @@ if (trip) {
 }
 const stores: Place[] = ['supply', 'fashion', 'decor']
 let closeStore = () => false
-let shopping: Store | null = null
+let shopping: Store | 'home' | null = null
+/** At home: the wardrobe, or last night's report on waking, in a frame like a store's catalog. */
+function openHome(show: HomeVisit['show']) {
+  if (away || bedtime || !game || document.querySelector('iframe.store')) return
+  refresh()
+  shopping = 'home'
+  map.room?.stop()
+  const frame = document.createElement('iframe')
+  frame.className = 'store'
+  frame.title = t(show === 'wardrobe' ? 'Wardrobe' : 'Yesterday at élan')
+  const teardown = () => {
+    if (!frame.isConnected) return false
+    shopping = null
+    frame.remove()
+    ;(window as Window & { elanHome?: HomeVisit }).elanHome = undefined
+    return true
+  }
+  closeStore = teardown
+  ;(window as Window & { elanHome?: HomeVisit }).elanHome = {
+    game,
+    show,
+    leave: () => {
+      if (!teardown() || away) return
+      dress()
+      roomPrompt(map.room?.near ?? null)
+      use.focus({ preventScroll: true })
+    },
+  }
+  frame.src = './wardrobe.html'
+  frame.onload = () => frame.contentWindow?.focus()
+  document.body.append(frame)
+}
 function openStore(store: Store) {
   // One store at a time: the frame reads the single visit the town hands over.
   if (away || document.querySelector('iframe.store')) return
@@ -187,7 +361,7 @@ const talk = createTalk(
   () => {
     talk.hide()
     if (inStore && isFoodRoom(inStore)) menu.show(inStore)
-    else if (inStore) openStore(inStore)
+    else if (inStore && inStore !== 'home') openStore(inStore)
     roomPrompt(null)
   },
   () => {
@@ -209,14 +383,14 @@ function seatLily() {
   rooms.cafe?.guest(here)
   if (!here && talk.withLily) talk.close()
 }
-function enterStore(store: Room) {
-  if (away || inStore) return
+function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
+  if (away || inStore || bedtime) return
   refresh()
   inStore = store
   map.walk.stop()
   const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
   seatLily()
-  map.enterRoom(room, roomAct, () => talk.open || menu.open || !!shopping)
+  map.enterRoom(room, roomAct, () => talk.open || menu.open || !!shopping || !!bedtime, at)
   // The map views, place pins and fast travel are for the street; a store visit is on foot.
   find('nav').hidden = true
   find('#pins').hidden = true
@@ -241,25 +415,46 @@ function leaveStore() {
   use.focus({ preventScroll: true })
 }
 function roomAct(spot: Spot) {
-  if (!inStore || away || talk.open || menu.open || shopping) return
+  if (!inStore || away || talk.open || menu.open || shopping || bedtime) return
   if (spot === 'door') return leaveStore()
+  // Home: the bed, the sofa and the wardrobe; there is no host to talk to.
+  if (spot === 'bed') return bed()
+  if (spot === 'sofa') {
+    if (map.room?.sit()) use.hidden = true
+    return
+  }
+  if (spot === 'wardrobe') {
+    map.room?.stop()
+    roomPrompt(null)
+    return openHome('wardrobe')
+  }
+  if (inStore === 'home') return
   map.room?.stop()
   // The demo town has no salon, so the hosts' talk uses no salon state there.
   if (spot === 'lily') talk.lily()
   else talk.start(inStore, game?.state.trend ?? '')
   roomPrompt(null)
 }
+const spotLabels: Partial<Record<Spot, string>> = {
+  door: 'Back to the street',
+  bed: 'Go to bed',
+  sofa: 'Sit on the sofa',
+  wardrobe: 'Open the wardrobe',
+}
 function roomPrompt(spot: Spot | null) {
   if (!inStore) return
-  use.hidden = !spot || talk.open || menu.open || !!shopping
-  if (spot)
-    find('#use span').textContent =
-      spot === 'door' ? t('Back to the street') : t('Talk to {name}', { name: spot === 'lily' ? lilyScene.name : hostOf(inStore).name })
+  use.hidden = !spot || talk.open || menu.open || !!shopping || !!bedtime
+  if (!spot) return
+  const label = spotLabels[spot]
+  find('#use span').textContent = label
+    ? t(label)
+    : t('Talk to {name}', { name: spot === 'lily' ? lilyScene.name : hostOf(inStore as Exclude<Room, 'home'>).name })
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
   cityhall: Landmark, library: BookOpen, rentWest: KeyRound, restaurant: UtensilsCrossed, cafe: Coffee,
   salon: Flower2, shop: KeyRound, supply: Brush, fashion: Shirt, decor: Sofa, rentEast: KeyRound, park: Trees,
+  home: House,
 }
 const card = find('section'),
   dialog = find<HTMLDialogElement>('dialog')
@@ -308,12 +503,14 @@ const actionLabels: Record<Place, string> = {
   decor: 'Visit the décor store',
   rentEast: 'View shop',
   park: 'Rest at the park',
+  home: 'Go home (townhouse)',
 }
 // Buildings whose inside arrives later: what each is for, shown on its card for now.
 const comingSoon: Partial<Record<Place, [string, string]>> = {
   cityhall: ['City Hall', 'Permits, leases and town news. Its doors open with élan’s story.'],
   library: ['Library', 'Quiet shelves and old town records. It opens with élan’s story.'],
-  // Seen only in the demo town: with a salon walked out of, these three open their store instead.
+  // Seen only in the demo town: with a salon walked out of, these open their room instead.
+  home: ['Home (townhouse)', 'The owner’s townhouse: a bed, a sofa and a wardrobe. Walk out of your salon in élan to go home.'],
   supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
   fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.'],
   decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
@@ -321,12 +518,20 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
 }
 
+/** On a trip, a store, the restaurant or the café past its hours: "Closed · opens at {time}". */
+function closedNote(key: Place) {
+  if (!trip || !game || !(key in hours)) return ''
+  const place = key as HoursPlace
+  if (isOpen(place, clockMinutes(game.state))) return ''
+  return t('Closed · opens at {time}', { time: clockText(opensAt(place)!) })
+}
 function promptFor(key: Place | null) {
   if (inStore) return
-  use.hidden = !key || mode !== 'walk'
-  if (key) find('#use span').textContent = t(key === 'shop' && open ? 'Pedicure spa' : actionLabels[key])
+  use.hidden = !key || mode !== 'walk' || !!bedtime
+  if (key) find('#use span').textContent = closedNote(key) || t(key === 'shop' && open ? 'Pedicure spa' : actionLabels[key])
 }
 function travel(key: Place) {
+  if (bedtime) return
   map.walk.arrive(key)
   changeStyle('walk')
   use.focus({ preventScroll: true })
@@ -352,7 +557,8 @@ function enterSalon() {
       look: defaultLook('female'),
     })
   }
-  const hour = night ? 0.98 : 0.1
+  // The demo picks a clock minute: 18:00 at night, 13:00 by day.
+  const hour = night ? 1080 : 780
   let previous = performance.now()
   const draw = (now: number) => {
     if (!dialog.open) return
@@ -370,13 +576,19 @@ function enterSalon() {
 }
 
 function visit(key: Place | null) {
+  if (bedtime) return
   if (key === 'salon') {
     if (!trip) return enterSalon()
     refresh()
     keep()
     return location.assign(trip!.home())
   }
-  if (key && (foodRooms.includes(key) || (trip && stores.includes(key)))) return enterStore(key as Room)
+  if (key && (foodRooms.includes(key) || (trip && (stores.includes(key) || key === 'home')))) {
+    // A closed door does not open; someone already inside when it closes finishes what is open, then steps out.
+    const closed = closedNote(key)
+    if (closed) return say(closed)
+    return enterStore(key as Room)
+  }
   current = key
   map.select(key)
   card.hidden = !key
@@ -443,8 +655,12 @@ function changeStyle(next: Mode) {
   promptFor(map.walk.near)
 }
 const canvas = find<HTMLCanvasElement>('#street')
+// Unset until setup(): the trip loop and bedClock run before it (see bedClock).
 let map: ReturnType<typeof createMap>
+// No WebGL 2, so setup() never runs and there is no street (bedClock then sleeps at once).
+let noStreet = false
 if (!canvas.getContext('webgl2', { antialias: true })) {
+  noStreet = true
   hint.textContent = t('This town preview needs WebGL 2.')
   find('#pins').hidden = true
   find('nav').hidden = true
@@ -458,9 +674,12 @@ function setup() {
   map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
   // A reload while in a store starts on the pavement outside it.
   const at = params.get('at') as Room | null
-  if (at && (foodRooms.includes(at) || (trip && stores.includes(at)))) map.walk.arrive(at)
-  if (params.has('at')) {
+  if (at && (foodRooms.includes(at) || (trip && (stores.includes(at) || at === 'home')))) map.walk.arrive(at)
+  // Waking (`at=home&wake`, from the bed or midnight): start inside the townhouse, beside the bed.
+  const waking = !!trip && at === 'home' && params.has('wake')
+  if (params.has('at') || params.has('wake')) {
     params.delete('at')
+    params.delete('wake')
     writeParams()
   }
   hint.textContent = t(walkHint)
@@ -473,7 +692,10 @@ function setup() {
     time.onclick = toggleTime
   }
   find('#back').onclick = () => visit(null)
-  for (const name of ['walk', 'model', 'paper'] as const) find('#' + name).onclick = () => changeStyle(name)
+  // A view change stops the walk, so the views are locked while the owner goes to bed.
+  for (const name of ['walk', 'model', 'paper'] as const) find('#' + name).onclick = () => {
+    if (!bedtime) changeStyle(name)
+  }
   use.onclick = () => {
     if (inStore) {
       const spot = map.room?.near
@@ -481,6 +703,8 @@ function setup() {
     } else visit(map.walk.near)
   }
   window.addEventListener('blur', () => {
+    // The midnight walk home carries on while the window is in the background.
+    if (bedtime) return
     map.walk.stop()
     map.room?.stop()
   })
@@ -490,6 +714,8 @@ function setup() {
   })
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    // Going to bed (or walking home at midnight): the keys do nothing until the next morning loads.
+    if (bedtime) return
     // In a store the keys walk the room; while talking or shopping they belong to the talk box or the catalog.
     if (inStore) {
       // Escape closes a menu even when focus has moved off it (to Dusk, say); its own handler stops the key otherwise.
@@ -526,4 +752,9 @@ function setup() {
     if (e.code === 'KeyE' && map.walk.near) return visit(map.walk.near)
     if (map.walk.key(e.code, true)) e.preventDefault()
   })
+  if (waking) {
+    enterStore('home', 'bed')
+    // Last night's report (or a bedtime loan) opens once, before the owner steps out, unless élan already showed it.
+    if (game && wakingReport(game.state)) openHome('yesterday')
+  }
 }

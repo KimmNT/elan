@@ -55,7 +55,7 @@ function staff(s:State,confirming:boolean) {
     '<button class="primary" id="manager-yes">'+t('Turn on for good')+'</button><button id="manager-no">'+t('Not yet')+'</button></div>':''
   return '<section class="manager"><div><b>'+t('Manager mode')+'</b><small>'+
     (team.manager?t('Your team runs the shift. Set automatic orders under Restock.'):
-      missing.length?t('Still needed · {roles}',{roles:missing.map(role=>t(role)).join(', ')}):t('Your team can run the shift. You still open the next day.'))+
+      missing.length?t('Still needed · {roles}',{roles:missing.map(role=>t(role)).join(', ')}):t('Your team can run the shift, even while you’re out.'))+
     '</small></div>'+control+'</section>'+ask+
     '<p class="rack-note">'+t('Staff handle their own tasks as soon as you hire them. Manager mode also lets technicians choose favorites and offer stocked alternatives.')+'</p>'+
     '<div class="team-grid"><section><h2>'+t('Technicians')+'</h2>'+roster+cards.slice(0,2).join('')+

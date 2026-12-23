@@ -37,7 +37,7 @@ const symbols:Record<string,typeof Brush>={
   'Collect payment':Coins, Water:Droplets, Pet:Heart, 'Back to salon':ArrowLeft, 'Back to the street':ArrowLeft, 'Back to {name}':ArrowLeft,
   day:Sun, stars:Star, cash:Coins, menu:Menu, task:MousePointerClick, care:Sparkles,
   door:Hand, desk:Paintbrush, computer:Monitor, till:Receipt, pet:PawPrint, pot:Sprout, sweep:Brush,
-  sunset:MoonStar, 'Open day':Sun, outside:DoorOpen,
+  sunset:MoonStar, 'Open day':Sun, outside:DoorOpen, 'Walk outside':DoorOpen,
   'Stay in salon':Store, 'Meet at register':Receipt, 'Plant styles':Sprout, 'Pets & names':PawPrint,
   'Recipe book':BookOpen, 'Practice again':RotateCcw, 'Practice':Paintbrush, 'Continue':Check,
   Cats:Cat, Dogs:Dog, Rabbits:Rabbit, Rain:CloudRain, 'Garden walks':Trees, Flowers:Flower,

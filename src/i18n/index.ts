@@ -12,7 +12,11 @@ export const languages: { id: Language; name: string }[] = [
 ]
 const storageKey = 'elan.language'
 // Where one English word means two things, the code uses a longer key and English shows the short word.
-const en: Record<string, string> = { 'Water bill': 'Water', 'Pet type': 'Pet' }
+const en: Record<string, string> = {
+  'Water bill': 'Water', 'Pet type': 'Pet',
+  // The owner's townhouse in town, not the landing page ('Home', 'Go home').
+  'Home (townhouse)': 'Home', 'Go home (townhouse)': 'Go home',
+}
 const tables: Record<Language, Record<string, string>> = { en, vi }
 
 function stored(): Language {

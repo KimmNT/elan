@@ -2,7 +2,9 @@ import { accents, balance, colors, people, polish, shop } from '../content/salon
 import { fill, freshRestock, restockLimits, restockSets, supplies, usedUp } from '../content/recipes.ts'
 import { handle } from '../content/handles.ts'
 import { defaultLook, fashionItem, ownerName, validLook } from '../content/wardrobe.ts'
-import type { Bill, Design, Guest, Offer, State } from '../game/api.ts'
+import type { Bill, DayReport, Design, Guest, Offer, State } from '../game/api.ts'
+import { midnight, shiftEnd } from '../game/clock.ts'
+import { reportOf } from '../game/report.ts'
 import { canManage, greetingSeconds, helperSeconds, initialTeam, nextArrival, stationCount } from '../game/team.ts'
 import { freshStudio, validStudio } from '../game/studio.ts'
 
@@ -83,8 +85,31 @@ function stockUp<T extends State>(s: T): T {
 }
 // Version 11 adds Manager mode's Restock rules. Older saves start with Auto-restock off and the default rules.
 function withRestock<T extends State>(s: T): T {
-  if (s && typeof s === 'object') s.restock ??= freshRestock()
+  if (s && typeof s === 'object') {
+    s.restock ??= freshRestock()
+    // Version 13 adds the day of the owner's own: saves from before it are mid-shift or after hours, from 17:00.
+    s.morning ??= 0
+    s.stoppedAt ??= shiftEnd
+    s.afterHours ??= 0
+    s.bedtime ??= 1320
+    // A damaged report never costs the salon: it is dropped here and rebuilt after loading when the salon is closed.
+    if (s.report === undefined || (s.report !== null && !validReport(s.report))) s.report = null
+  }
   return withNeeds(s)
+}
+const validSwap = (x: State['substitutes'][number]) => !!x && text(x.name) && text(x.wanted) && text(x.got)
+function validReport(r: DayReport) {
+  return !!r && typeof r === 'object' && Array.isArray(r.receipts) && r.receipts.every(b => !!b && bill(b))
+    && Array.isArray(r.substitutes) && r.substitutes.every(validSwap)
+    && [r.day, r.missed, r.declined, r.spent, r.restockSpent, r.restockOrders, r.cleanliness, r.billsDue, r.billsPaid,
+      r.loan, r.debt, r.level, r.reputation].every(n => typeof n === 'number' && Number.isFinite(n))
+    && (r.display === null || typeof r.display === 'string')
+    && typeof r.unread === 'boolean' && typeof r.loanUnread === 'boolean'
+}
+/** A closed salon always has its report (a version 12 save, or one whose report was damaged). */
+function withReport(s: State): State {
+  if (s.phase === 'closed' && !s.report) s.report = reportOf(s)
+  return s
 }
 const validRestock = (s: State) => {
   const r = s.restock
@@ -95,11 +120,12 @@ const validRestock = (s: State) => {
 }
 const validUnits = (s: State) => !!s.units && typeof s.units === 'object' && !Array.isArray(s.units)
   && Object.entries(s.units).every(([id, n]) => s.supplies.includes(id) && usedUp(id) && count(n))
-const validSubstitutes = (s: State) => Array.isArray(s.substitutes)
-  && s.substitutes.every(x => !!x && text(x.name) && text(x.wanted) && text(x.got))
+const validSubstitutes = (s: State) => Array.isArray(s.substitutes) && s.substitutes.every(validSwap)
+const validDay = (s: State) => [s.morning, s.stoppedAt, s.afterHours, s.bedtime].every(n => typeof n === 'number' && Number.isFinite(n) && n >= 0)
+  && s.stoppedAt <= midnight && s.bedtime <= midnight
 
 function valid(s: State) {
-  if (!s || !wallet(s) || !validTeam(s) || !validUnits(s) || !validSubstitutes(s) || !validRestock(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
+  if (!s || !wallet(s) || !validTeam(s) || !validUnits(s) || !validSubstitutes(s) || !validRestock(s) || !validDay(s) || ![s.day, s.arrived, s.expected, s.missed, s.declined, s.spent, s.duration].every(count)
     || !Array.isArray(s.handles) || !unique(s.handles) || !s.handles.every(id => !!handle(id)?.price)
     || !handle(s.handle) || (!!handle(s.handle)!.price && !s.handles.includes(s.handle))
     || typeof s.lampOn !== 'boolean' || (s.lampOn && !s.owned.includes('lamp'))
@@ -114,9 +140,11 @@ function valid(s: State) {
     || !Array.isArray(s.cuddled) || !unique(s.cuddled) || !s.cuddled.every(id => Object.hasOwn(s.petNames,id)) || !Array.isArray(s.dirt)
     || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
     || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > maxBookings
-    || s.arrived < 1 || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
+    // Only the morning, before 09:00, has no arrivals yet: no guest, no shift time, nothing at the till or paid.
+    || (s.phase === 'morning' ? s.arrived !== 0 || s.elapsed !== 0 || s.guests?.length || s.till?.length || s.receipts?.length : s.arrived < 1)
+    || s.arrived > s.expected || !Number.isFinite(s.elapsed) || s.elapsed < 0
     || !count(s.arrivalGroup) || s.arrivalGroup < 1 || s.arrivalGroup > stationCount(s)
-    || (s.day === 1 && s.arrivalGroup !== 1) || s.elapsed > nextArrival(s) || !['open', 'closing', 'closed'].includes(s.phase)
+    || (s.day === 1 && s.arrivalGroup !== 1) || s.elapsed > nextArrival(s) || !['morning', 'open', 'closing', 'closed'].includes(s.phase)
     || (s.display !== null && !text(s.display)) || !Array.isArray(s.lookbook) || !s.lookbook.every(design)
     || !Array.isArray(s.guests) || !s.guests.every(guest) || !Array.isArray(s.till)
     || !Array.isArray(s.receipts) || !s.receipts.every(bill) || !s.history || Array.isArray(s.history)
@@ -189,12 +217,17 @@ function restoreWardrobe(s: State): State {
 }
 
 export function load(store: Store | null, initial: State): State {
+  const state = loadSave(store, initial)
+  return state === initial ? initial : withReport(state)
+}
+
+function loadSave(store: Store | null, initial: State): State {
   try {
     const raw = store?.getItem(key)
     if (!raw) return initial
     const save = JSON.parse(raw)
     // Every branch passes through withRestock, which also fills in Phase 4's hunger, thirst and bag (version 12).
-    if (save?.version >= 9 && save.version <= 12) {
+    if (save?.version >= 9 && save.version <= 13) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
       if (save.version === 9) stockUp(save.state)
@@ -277,7 +310,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 12, state }))
+    store.setItem(key, JSON.stringify({ version: 13, state }))
     return true
   } catch { return false }
 }

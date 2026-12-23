@@ -6,6 +6,7 @@ import type { Look } from '../content/wardrobe.ts'
 
 // Arrive on the pavement, clear of the café chairs and parked bicycle.
 const stops: Record<Place, Point> = {
+  home: { x: -37, z: 2.2 },
   decor: { x: -31, z: 2.2 },
   library: { x: -24, z: 2.1 },
   rentWest: { x: -18, z: 2.3 },

@@ -1,9 +1,10 @@
 export type Point = { x: number; z: number }
 
-/** The pavement runs from x = −33 to 33; the promenade, bridge and park only between −9 and 9. */
-export const streetEnd = 33
+/** The pavement runs from x = −39 (past the owner's townhouse) to 33; the promenade, bridge and park only between −9 and 9. */
+export const streetWest = 39,
+  streetEnd = 33
 /** Street trees in the gaps between storefronts, drawn by street.ts. */
-export const streetTrees = [-27.5, -21, -15, -9, -3.16, 3.18, 9, 15, 20.8, 27.2]
+export const streetTrees = [-34, -27.5, -21, -15, -9, -3.16, 3.18, 9, 15, 20.8, 27.2]
 /** People who stand still on the pavement, drawn by walkers.ts. */
 export const standing: { x: number; z: number; person: number; yaw: number; man?: boolean }[] = [
   { x: -29.6, z: 1.4, person: 8, yaw: -0.2 }, // outside the décor store
@@ -26,6 +27,10 @@ const boxes = [
   [4.75, 7.4, 0, 2.29], // bicycle
   [-5.45, -2.55, 9, 10.26], // benches
   [7.55, 10, 9, 10.26],
+  // The canal and lawns either side of the park. Nothing walks there anyway, but a straight leg from the park to the
+  // far end of the street must not cut across them (the click router checks legs against these boxes only).
+  [-41, -10, 4.18, 9.47], [-41, -9.01, 9.47, 20],
+  [10, 35, 4.18, 9.47], [9.01, 35, 9.47, 20],
 ]
 const circles = [
   // center X, center Z, radius
@@ -38,7 +43,7 @@ const circles = [
 
 export function walkable({ x, z }: Point): boolean {
   // The long pavement in front of the shops, then the promenade, bridge and park in the middle.
-  const pavement = Math.abs(x) <= streetEnd && z >= 1.2 && z <= 4.18
+  const pavement = x >= -streetWest && x <= streetEnd && z >= 1.2 && z <= 4.18
   const middle = Math.abs(x) <= 9 && z >= 1.2 && z <= 17.8
   return (pavement || middle) &&
     !boxes.some(([left, right, near, far]) => x >= left && x <= right && z >= near && z <= far) &&
@@ -88,7 +93,7 @@ function clear(a: Point, b: Point): boolean {
 }
 
 // Quarter-unit grid with a blocked column between rows.
-const reach = streetEnd * 4
+const reach = Math.max(streetWest, streetEnd) * 4
 const stride = reach * 2 + 2
 const ground = new Map<number, Point>()
 for (let z = 5; z <= 71; z++) for (let x = -reach; x <= reach; x++) {

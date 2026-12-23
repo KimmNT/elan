@@ -33,9 +33,9 @@ Collect scenes, dialogue and possible endings in the [story notebook](story.md).
 - Example of the feel:
 
   > **Mai (technician):** "I need tomorrow off. My mum's in hospital. I know it's the Saturday rush."
-  > 1. "Go. Family first. We'll manage." *(Empathy up, Stress up: a technician short on a busy day)*
-  > 2. "Can you come in the morning and leave at noon?" *(Composure up)*
-  > 3. "I can't spare you Saturday. Take Monday." *(Authority up, Mai remembers this)*
+  > 1. "Go. Family first. We'll manage." *(Stress up: a technician short on a busy day; Mai remembers your kindness)*
+  > 2. "Can you come in the morning and leave at noon?" *(Mai is grateful, Saturday stays covered)*
+  > 3. "I can't spare you Saturday. Take Monday." *(Mai remembers this)*
 
 - The story needs an **ending**. Small conversations alone are not enough; they should build towards it.
 - Proposal, not yet confirmed: the salon keeps running after the ending, so no save is lost.
@@ -43,10 +43,13 @@ Collect scenes, dialogue and possible endings in the [story notebook](story.md).
 
 ### Owner stats
 
-- **Composure, Authority and Empathy** are traits. Replies nudge them over time. They shape dialogue, reactions and story outcomes, including the terms the shopkeeper offers in a property negotiation.
-- The traits show plainly in **how staff talk** to the owner, so the player notices and can change course or not.
-- They also show in **guest reviews**, for example "Lovely place, but so quiet" or "The staff act strange when the manager's around." This gives players a reason to read every review.
-- **Stress** rises with hard conversations and busy days and falls on good days. It affects daily salon operations. High Composure might slow its rise.
+- **Decided December 23 (owner):** Composure, Authority and Empathy are dropped, as too confusing for this game. **Stress** is the only story stat.
+- Replies change Stress and what each character **remembers** about the owner. People react to what the owner actually said, not to hidden traits.
+- What they remember shows plainly in **how staff talk** to the owner, so the player notices and can change course or not.
+- It also shows in **guest reviews**, for example "Lovely place, but so quiet" or "The staff act strange when the manager's around." This gives players a reason to read every review.
+- **Stress** rises with hard conversations and busy days and falls on good days. It affects daily salon operations and joins the stats bar once the story starts.
+- **Renting a store:** the price an old owner asks depends on the owner's conversations with them and on the salon's reputation.
+- **Stamina** and **Strength** are body stats (see [Home and the daily clock](#home-and-the-daily-clock)). They change how the owner feels and moves, never the business.
 
 ### The town
 
@@ -127,7 +130,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ### Home and the daily clock
 
-**Agreed December 23, planned**
+**Agreed December 23; built December 23** ([design](superpowers/specs/2026-12-23-home-and-daily-clock-design.md), [plan](superpowers/plans/2026-12-23-home-and-daily-clock.md)). A townhouse at the west end of the street (x = −37) holds the bed, a sofa and the wardrobe. Each day starts there at 07:00 and élan opens itself at 09:00. Outside the shift the clock runs at 3.5 game minutes a second (07:00–09:00 in about 34 s, 17:00–midnight in 2 minutes). Going to bed pays the day's bills, borrowing 500 coins at a time if short, and the next morning's "Yesterday at élan" report says so. A warning comes at 23:30. At 00:00 the owner walks home on the street, or the screen fades to "Time for bed" inside a room. Stores keep 09:00–17:00 and the restaurant and café 07:00–22:00 (on a trip only). Hunger and thirst fall at half rate outside the shift. The wardrobe moved from the salon menu to home. Home furnishings from the Décor store remain planned.
 
 - The owner wakes at **07:00** every day. The salon opens at **09:00** wherever the owner is, including before Manager mode.
 - If the owner is away and no staff are available to serve guests, guests still arrive, wait, lose patience and leave when their patience runs out. The clock keeps running while the owner is away.
@@ -135,16 +138,20 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 - The apartment is on the existing street. The player walks home, enters the apartment and goes to bed. Closing the salon leaves the player where they are.
 - The apartment has a bed for rest, a sofa and a wardrobe. Players can change outfits only at home. The Décor store will sell home furnishings and decorations that players can reposition in the apartment.
 
-**Ideas to try**
+**Stamina and Strength (agreed December 23, planned)**
 
-- A gym mini-game earns Strength through a completed workout. Rest helps the owner recover. Decide how recovery affects Strength before setting rewards.
-- Give a warning before midnight. If the player is still out at 00:00, stop the clock and show the owner walking home automatically, preserving the full evening for exploration.
+- **Stamina** joins hunger and thirst on the stats bar, as an icon. It drains through the day and a little in the evening, and sleeping in the apartment's bed refills it; going to bed earlier means waking up fuller.
+- Low stamina makes the owner **walk slower** and show a **tired face**, like low hunger or thirst.
+- **Strength** is earned with a workout mini-game at a new gym on the street. A workout costs stamina, and the Strength it earns lands when the owner sleeps (recovery).
+- Strength makes stamina drain slower and tiredness slow the owner down less. It changes how the owner feels and moves, never the business (guests, staff, prices).
+- The bag stays at 12 slots whatever the owner's Strength.
 
-**Decisions still needed**
+**Decided December 23 (built)**
 
-- Choose the clock speed outside working hours and what happens if a conversation or activity is still underway at midnight.
-- Decide how to handle unpaid bills that currently block **Open day**.
-- Decide when to show the day report if the owner stays out until bedtime, and whether hunger and thirst change outside working hours.
+- A warning at 23:30; at 00:00 the owner walks home automatically (on the street) or fades to bed (inside a room). A set being painted at the owner's desk holds the clock at 23:59 until it is finished.
+- Outside working hours the clock runs at 3.5 game minutes per second.
+- Unpaid bills no longer block anything: bedtime borrows 500 coins at a time, and the waking report says how much.
+- The day report waits on the street ("Your day report is waiting") and shows on waking as "Yesterday at élan" if it was not read. Hunger and thirst fall at half rate outside the shift.
 
 ### Hunger, thirst and the stats bar
 

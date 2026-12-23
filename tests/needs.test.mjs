@@ -23,7 +23,7 @@ test('a new salon starts full with an empty bag', () => {
   assert.deepEqual(state.bag, [])
 })
 
-test('hunger and thirst fall only with the shift clock, and not after closing', () => {
+test('hunger and thirst fall with the shift clock, and at half rate after closing', () => {
   const game = open()
   const s = game.state
   // Day one's clock waits for Lily's welcome.
@@ -38,8 +38,8 @@ test('hunger and thirst fall only with the shift clock, and not after closing', 
   const { hunger, thirst } = s
   game.tick(30)
   assert.notEqual(s.phase, 'open')
-  assert.equal(s.hunger, hunger)
-  assert.equal(s.thirst, thirst)
+  near(s.hunger, hunger - hungerRate / 2 * 30)
+  near(s.thirst, thirst - thirstRate / 2 * 30)
 })
 
 test('buying an iced tea from 30 cash leaves 27 cash, 3 spent and one tea after a reload', () => {

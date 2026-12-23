@@ -523,6 +523,30 @@ iframe.store {
   z-index: 5;
   color-scheme: normal;
 }
+/* Midnight inside a store, the restaurant or the café: "Time for bed" fades in, as in the salon. */
+#bedtime {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4em;
+  background: radial-gradient(ellipse at 50% 35%, #574838, #292a22);
+  color: #f4e8d6;
+  font: 460 clamp(2rem, 4vw, 5rem) Fraunces, serif;
+}
+#bedtime svg {
+  width: 1.3em;
+  height: 1.3em;
+  stroke-width: 1.25;
+}
+#bedtime small {
+  color: inherit;
+  font: 700 0.36em Nunito, sans-serif;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
 /* Talking to a shopkeeper: a box along the bottom of the store, the room still in view above it. */
 section.talk {
   inset: auto 50% 16px auto;

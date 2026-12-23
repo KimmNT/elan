@@ -162,13 +162,14 @@ export function openFashion(root:HTMLElement,game:SalonGame){
       '<button data-try="'+i.id+'" aria-pressed="'+(piece.id===i.id)+'"><i style="--tone:'+tint(i)+'"></i>'+named(i)+
       '<small>'+(wearing(s.look!,i)?t('Wearing'):owned(game,i)?t('Owned'):(s.level<i.level?t('Level {n}',{n:i.level})+' · ':'')+t('{n} coins',{n:i.price}))+'</small></button>').join('')
     const reason=held?'':locked?t('Unlocks at level {n}',{n:piece.level}):s.cash<piece.price?t('Need {n} more coins',{n:piece.price-s.cash}):''
-    const note=lifted?t('Apron hidden for preview.'):piece.slot==='wrist'&&!worn&&s.look!.wrist.length===2?t('Replaces your first wrist item.'):''
+    // Outfits change only at the wardrobe at home: a store sells pieces, it does not dress the owner.
+    const note=lifted?t('Apron hidden for preview.'):held&&!worn?t('Change into it at the wardrobe at home.'):''
     action.innerHTML='<small role="status">'+[note,reason].filter(Boolean).join(' ')+'</small>'+
-      '<button class="primary" id="fashionBuy" '+(reason||worn?'disabled':'')+'>'+
-      (worn?t('Wearing'):held?t('Wear now'):t('Buy {name} · {n} coins',{name:named(piece),n:piece.price}))+'</button>'
+      '<button class="primary" id="fashionBuy" '+(reason||held?'disabled':'')+'>'+
+      (worn?t('Wearing'):held?t('Owned'):t('Buy {name} · {n} coins',{name:named(piece),n:piece.price}))+'</button>'
     action.querySelector('button')!.onclick=()=>{
-      if(held)game.setLook(sample)
-      else game.buyFashion(piece.id)
+      if(held)return
+      game.buyFashion(piece.id)
       wallet.firstChild!.textContent=t('{n} coins',{n:s.cash})
       render()
     }

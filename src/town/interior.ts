@@ -7,10 +7,13 @@ import type { Store } from '../ui/shop.ts'
 import type { FoodPlace } from '../content/food.ts'
 import { t } from '../i18n/index.ts'
 
-/** A room the owner can walk into: the three stores, and (Phase 4) the restaurant and the café. */
-export type Room = Store | FoodPlace
-/** Where the owner can stand inside a room: by the counter, at the door back to the street, or at Lily's café table. */
-export type Spot = 'keeper' | 'door' | 'lily'
+/** A room the owner can walk into: the three stores, (Phase 4) the restaurant and the café, and the owner's home. */
+export type Room = Store | FoodPlace | 'home'
+/**
+ * Where the owner can stand inside a room: by the counter, at the door back to the street, at Lily's café table, or
+ * at home by the bed, the sofa or the wardrobe.
+ */
+export type Spot = 'keeper' | 'door' | 'lily' | 'bed' | 'sofa' | 'wardrobe'
 type Point = { x: number; z: number }
 type Block = { x0: number; x1: number; z0: number; z1: number }
 
@@ -34,7 +37,18 @@ const theme: Record<Room, { wall: number; floor: number; trim: number; person: n
   decor: { wall: 0xe7e3cf, floor: 0xa98560, trim: 0x7b8a5e, person: 6, man: true },
   restaurant: { wall: 0xf0e2cc, floor: 0x9f7552, trim: 0x9c4d3c, person: 8, man: true },
   cafe: { wall: 0xe4ece2, floor: 0xc49a6c, trim: 0x5f8a73, person: 7 },
+  // No host at home (`person` is unused there).
+  home: { wall: 0xf3e6d8, floor: 0xb68a62, trim: 0xc07a62, person: 0 },
 }
+// Home: the bed's head against the back wall on the right, the wardrobe on the back wall to the left, the sofa along
+// the right wall at the front facing the room. Each has a spot in front of it where the owner stands to use it.
+const bedBlock: Block = { x0: 1.35, x1: 3.45, z0: -3, z1: -0.85 }
+const bedAt: Point = { x: 2.4, z: -0.3 }
+const wardrobeBlock: Block = { x0: -2.65, x1: -1.15, z0: -3, z1: -2.35 }
+const wardrobeAt: Point = { x: -1.9, z: -1.75 }
+const sofaBlock: Block = { x0: 3.15, x1: 4, z0: 0.45, z1: 2.55 }
+const sofaAt: Point = { x: 2.5, z: 1.5 }
+const sofaSeat: Point = { x: 3.5, z: 1.5 }
 // Lily's café table, her chair on its west side (she faces east, across the room), and where the owner stands to talk.
 const lilyTable: Point = { x: -1.5, z: -0.4 }
 const lilyAt: Point = { x: lilyTable.x - 0.62, z: lilyTable.z }
@@ -63,6 +77,7 @@ function shell(scene: T.Scene, store: Room, blocks: Block[]) {
   // Skirting along both walls.
   box(scene, 0, 0.08, -half.z + 0.01, half.x * 2, 0.16, 0.04, trim, 0.01)
   box(scene, -half.x + 0.01, 0.08, -half.z / 2 + gap.z0 / 2, 0.04, 0.16, gap.z0 + half.z, trim, 0.01)
+  if (store === 'home') return
   // The counter the shopkeeper stands behind.
   box(scene, 2, 0.5, -1.62, 2.8, 1, 0.7, wood, 0.06)
   box(scene, 2, 1.03, -1.62, 2.95, 0.07, 0.82, trim, 0.03)
@@ -374,6 +389,8 @@ function decorate(scene: T.Scene, store: Room, blocks: Block[]) {
     for (const x of [1.15, 2, 2.85]) pendant(scene, x, -1.62, 0x7b8a5e)
     cylinder(scene, 1.0, 1.2, -1.55, 0.07, 0.09, 0.28, 0xe9dcc4)
     oval(scene, 1.0, 1.4, -1.55, 0.12, 0.06, 0.12, 0x759d95)
+  } else if (store === 'home') {
+    furnish(scene, blocks)
   } else {
     dining(scene, store, blocks)
   }
@@ -511,6 +528,64 @@ function dining(scene: T.Scene, store: FoodPlace, blocks: Block[]) {
   }
 }
 
+/** The owner's townhouse room: a bed with a bedside lamp, a wardrobe, a sofa by a floor lamp, a rug and pictures. */
+function furnish(scene: T.Scene, blocks: Block[]) {
+  const linen = 0xf6efe6, quilt = 0xd9907c, frame = 0x7a5a44
+  // The bed: a frame and headboard against the back wall, a mattress, a folded-back quilt and two pillows.
+  const { x0, x1, z0, z1 } = bedBlock, bx = (x0 + x1) / 2, bw = x1 - x0, bd = z1 - z0
+  box(scene, bx, 0.2, (z0 + z1) / 2, bw, 0.4, bd, frame, 0.04)
+  box(scene, bx, 0.75, z0 + 0.06, bw + 0.08, 1.5, 0.12, frame, 0.04)
+  box(scene, bx, 0.48, (z0 + z1) / 2 + 0.02, bw - 0.1, 0.16, bd - 0.12, linen, 0.05)
+  box(scene, bx, 0.58, z1 - 0.62, bw - 0.06, 0.06, 1.1, quilt, 0.03)
+  box(scene, bx, 0.6, z1 - 1.2, bw - 0.06, 0.1, 0.2, 0xe7b1a2, 0.04)
+  for (const dx of [-0.48, 0.48]) box(scene, bx + dx, 0.64, z0 + 0.38, 0.78, 0.14, 0.4, linen, 0.06)
+  blocks.push(bedBlock)
+  // A bedside table and its lamp, left of the bed.
+  box(scene, 0.95, 0.3, -2.7, 0.5, 0.6, 0.45, frame, 0.03)
+  cylinder(scene, 0.95, 0.75, -2.72, 0.04, 0.06, 0.3, 0x3c3a38)
+  cylinder(scene, 0.95, 0.98, -2.72, 0.1, 0.17, 0.2, 0xf3d9a8)
+  blocks.push({ x0: 0.7, x1: 1.35, z0: -3, z1: -2.45 })
+  // The wardrobe: a tall cabinet with two doors, handles and a cornice.
+  const { x0: w0, x1: w1, z0: wz0, z1: wz1 } = wardrobeBlock, wx = (w0 + w1) / 2, ww = w1 - w0
+  box(scene, wx, 1.05, (wz0 + wz1) / 2, ww, 2.1, wz1 - wz0, 0x9a7458, 0.04)
+  box(scene, wx, 2.13, (wz0 + wz1) / 2, ww + 0.1, 0.08, wz1 - wz0 + 0.08, frame, 0.02)
+  box(scene, wx, 1.1, wz1 + 0.005, 0.02, 1.85, 0.01, 0x5a4232, 0.003)
+  for (const dx of [-0.1, 0.1]) cylinder(scene, wx + dx, 1.15, wz1 + 0.03, 0.02, 0.02, 0.16, 0xd8b26a)
+  blocks.push(wardrobeBlock)
+  // A full-length mirror beside it.
+  box(scene, -0.7, 1.0, -half.z + 0.04, 0.5, 1.5, 0.04, frame, 0.01)
+  box(scene, -0.7, 1.0, -half.z + 0.065, 0.42, 1.4, 0.01, new T.MeshStandardMaterial({ color: 0xd9e6ec, roughness: 0.1, metalness: 0.3 }), 0.003)
+  // The sofa: a base, a back against the right wall, two arms and three cushions, facing the room.
+  const { x0: s0, x1: s1, z0: sz0, z1: sz1 } = sofaBlock, sz = (sz0 + sz1) / 2, sd = sz1 - sz0
+  const cover = 0x7f9c8e
+  box(scene, (s0 + s1) / 2, 0.22, sz, s1 - s0, 0.44, sd, cover, 0.06)
+  box(scene, s1 - 0.15, 0.62, sz, 0.3, 0.8, sd, cover, 0.06)
+  for (const z of [sz0 + 0.1, sz1 - 0.1]) box(scene, (s0 + s1) / 2, 0.55, z, s1 - s0, 0.5, 0.2, cover, 0.06)
+  for (let i = 0; i < 3; i++) box(scene, s0 + 0.36, 0.5, sz0 + 0.45 + i * 0.6, 0.6, 0.12, 0.55, 0x93b0a2, 0.05)
+  box(scene, s1 - 0.36, 0.78, sz - 0.4, 0.14, 0.34, 0.36, 0xe3b28f, 0.05)
+  blocks.push(sofaBlock)
+  // A floor lamp at the sofa's far end (in the front corner it stood between the camera and the seated owner).
+  cylinder(scene, 3.65, 0.02, 0.12, 0.16, 0.18, 0.04, 0x3c3a38)
+  cylinder(scene, 3.65, 0.8, 0.12, 0.02, 0.02, 1.6, 0x3c3a38)
+  cylinder(scene, 3.65, 1.66, 0.12, 0.14, 0.24, 0.28, 0xf3d9a8)
+  blocks.push({ x0: 3.4, x1: half.x, z0: -0.15, z1: 0.45 })
+  rug(scene, 0.4, 0.75, 2.6, 1.6, 0xe9d2b8, 0xc07a62)
+  // Pictures above the bed and the sofa's corner, and a plant by the door.
+  picture(scene, 2.4, 2.25, 1.1, 0.6, c => {
+    c.fillStyle = '#f3e6d8'
+    c.fillRect(0, 0, 256, 140)
+    c.fillStyle = '#d9907c'
+    c.beginPath()
+    c.arc(128, 80, 38, Math.PI, 0)
+    c.fill()
+    c.fillStyle = '#7f9c8e'
+    c.fillRect(0, 96, 256, 44)
+  })
+  plant(scene, -3.55, 0, -2.6, 1)
+  blocks.push({ x0: -half.x, x1: -3.2, z0: -half.z, z1: -2.25 })
+  pendant(scene, 0.4, 0.4, 0xf3d9a8)
+}
+
 export function createInterior(store: Room, look: Look | undefined, onNear: (spot: Spot | null) => void) {
   const scene = new T.Scene()
   scene.background = new T.Color('#2d2621')
@@ -551,9 +626,13 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
     sad = false
   const ownerShadow = contact(door.x, door.z)
   // Townsfolk looks (hair, skin, clothes) set the three shopkeepers apart; the salon's staff all share one uniform.
-  const keeper = still(new Person(scene, theme[store].person, 'guest', undefined, undefined, theme[store].man))
-  keeper.root.position.set(keeperAt.x, 0, keeperAt.z)
-  contact(keeperAt.x, keeperAt.z)
+  // Home has no host.
+  const home = store === 'home'
+  const keeper = home ? null : still(new Person(scene, theme[store].person, 'guest', undefined, undefined, theme[store].man))
+  if (keeper) {
+    keeper.root.position.set(keeperAt.x, 0, keeperAt.z)
+    contact(keeperAt.x, keeperAt.z)
+  }
   // Lily sits at her café table, unless she is at the salon as a guest right now (`guest` hides her).
   const lily = store === 'cafe' ? still(new Person(scene, 0, 'guest')) : null
   let lilyHere = !!lily
@@ -567,20 +646,30 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
   let position: Point = { ...door },
     yaw = Math.PI / 2,
     path: Point[] = [],
-    near: Spot | null = null
+    near: Spot | null = null,
+    // On the sofa (home): the owner sits until they walk off again.
+    seated = false
 
   function free(p: Point) {
     if (Math.abs(p.x) > half.x - margin || Math.abs(p.z) > half.z - margin) return false
     return !blocks.some(b => p.x > b.x0 - margin && p.x < b.x1 + margin && p.z > b.z0 - margin && p.z < b.z1 + margin)
   }
+  // Each spot and where the owner stands to use it, nearest first when two overlap.
+  const spots = (): [Spot, Point][] => home
+    ? [['bed', bedAt], ['wardrobe', wardrobeAt], ['sofa', sofaAt], ['door', door]]
+    : [['keeper', talk], ['door', door], ...(lilyHere ? [['lily', lilyTalk] as [Spot, Point]] : [])]
   function locate() {
-    const next = Math.hypot(position.x - talk.x, position.z - talk.z) < reach ? 'keeper'
-      : Math.hypot(position.x - door.x, position.z - door.z) < reach ? 'door'
-      : lilyHere && Math.hypot(position.x - lilyTalk.x, position.z - lilyTalk.z) < reach ? 'lily' : null
+    const here = seated ? sofaAt : position
+    const next = spots().find(([, p]) => Math.hypot(here.x - p.x, here.z - p.z) < reach)?.[0] ?? null
     if (next !== near) {
       near = next
       onNear(near)
     }
+  }
+  function stand() {
+    if (!seated) return
+    seated = false
+    position = { ...sofaAt }
   }
   function stop() {
     keys.clear()
@@ -662,6 +751,8 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       dx += movement[code][0]
       dz += movement[code][1]
     }
+    // Walking off the sofa stands the owner up in front of it first.
+    if (seated && (keys.size || path.length)) stand()
     if (!dx && !dz && path.length) {
       dx = path[0].x - position.x
       dz = path[0].z - position.z
@@ -690,16 +781,19 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 16)
       locate()
     }
-    owner.root.position.set(position.x, 0, position.z)
-    ownerShadow.position.set(position.x, 0.015, position.z)
-    owner.root.rotation.y = yaw
-    owner.pose(dt, moving, false)
-    // The shopkeeper looks towards the owner once they come close.
-    const facing = Math.hypot(position.x - keeperAt.x, position.z - keeperAt.z) < 3.2
-      ? Math.atan2(position.x - keeperAt.x, position.z - keeperAt.z) : 0
-    const turn = facing - keeper.root.rotation.y
-    keeper.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 4)
-    keeper.pose(dt, false, false)
+    const at = seated ? sofaSeat : position
+    owner.root.position.set(at.x, 0, at.z)
+    ownerShadow.position.set(at.x, 0.015, at.z)
+    owner.root.rotation.y = seated ? -Math.PI / 2 : yaw
+    owner.pose(dt, moving, seated)
+    if (keeper) {
+      // The shopkeeper looks towards the owner once they come close.
+      const facing = Math.hypot(position.x - keeperAt.x, position.z - keeperAt.z) < 3.2
+        ? Math.atan2(position.x - keeperAt.x, position.z - keeperAt.z) : 0
+      const turn = facing - keeper.root.rotation.y
+      keeper.root.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 4)
+      keeper.pose(dt, false, false)
+    }
     if (lily && lilyHere) lily.pose(dt, false, true)
   }
 
@@ -710,6 +804,20 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
   const doorBox = new T.Box3(new T.Vector3(-half.x - 0.3, 0, door.z - 0.75), new T.Vector3(-half.x + 0.3, 2.4, door.z + 0.75))
   const lilyBox = new T.Box3(new T.Vector3(lilyAt.x - 0.4, 0, lilyAt.z - 0.4), new T.Vector3(lilyTable.x + 0.4, 1.5, lilyAt.z + 0.4))
   const onLily = () => !!lily && lilyHere && ray.ray.intersectsBox(lilyBox)
+  const blockBox = (b: Block, top: number) => new T.Box3(new T.Vector3(b.x0, 0, b.z0), new T.Vector3(b.x1, top, b.z1))
+  // What a click can land on, the spot it leads to and where the owner walks to use it.
+  const targets: [() => boolean, Spot, Point][] = home
+    ? [
+        [() => ray.ray.intersectsBox(blockBox(bedBlock, 1.5)), 'bed', bedAt],
+        [() => ray.ray.intersectsBox(blockBox(wardrobeBlock, 2.2)), 'wardrobe', wardrobeAt],
+        [() => ray.ray.intersectsBox(blockBox(sofaBlock, 1.05)), 'sofa', sofaAt],
+        [() => ray.ray.intersectsBox(doorBox), 'door', door],
+      ]
+    : [
+        [() => ray.ray.intersectsBox(hitKeeper) || ray.ray.intersectsBox(counterBox), 'keeper', talk],
+        [() => ray.ray.intersectsBox(doorBox), 'door', door],
+        [onLily, 'lily', lilyTalk],
+      ]
 
   return {
     scene,
@@ -729,11 +837,12 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       sad = unhappy
       owner.mood(unhappy)
     },
-    /** Stand the owner just inside the door, facing in. */
-    enter() {
+    /** Stand the owner just inside the door, facing in, or (waking at home) beside the bed, facing the room. */
+    enter(at: 'door' | 'bed' = 'door') {
       stop()
-      position = { x: door.x + 0.15, z: door.z }
-      yaw = Math.PI / 2
+      seated = false
+      position = at === 'bed' && home ? { ...bedAt } : { x: door.x + 0.15, z: door.z }
+      yaw = at === 'bed' && home ? 0 : Math.PI / 2
       near = null
       locate()
     },
@@ -763,21 +872,14 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
      */
     click(x: number, y: number): Spot | null {
       ray.setFromCamera(new T.Vector2(x, y), camera)
-      if (ray.ray.intersectsBox(hitKeeper) || ray.ray.intersectsBox(counterBox)) {
-        if (near === 'keeper') return 'keeper'
-        path = route(position, talk)
+      const target = targets.find(([hit]) => hit())
+      if (target) {
+        if (near === target[1]) return target[1]
+        stand()
+        path = route(position, target[2])
         return null
       }
-      if (ray.ray.intersectsBox(doorBox)) {
-        if (near === 'door') return 'door'
-        path = route(position, door)
-        return null
-      }
-      if (onLily()) {
-        if (near === 'lily') return 'lily'
-        path = route(position, lilyTalk)
-        return null
-      }
+      stand()
       const p = ray.ray.intersectPlane(floor, new T.Vector3())
       if (p)
         path = route(position, {
@@ -789,7 +891,14 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
     /** Whether the pointer is over something to act on, for the cursor. */
     hover(x: number, y: number) {
       ray.setFromCamera(new T.Vector2(x, y), camera)
-      return ray.ray.intersectsBox(hitKeeper) || ray.ray.intersectsBox(counterBox) || ray.ray.intersectsBox(doorBox) || onLily()
+      return targets.some(([hit]) => hit())
+    },
+    /** Home: sit on the sofa (no effect until Stamina); walking off stands the owner up. */
+    sit() {
+      if (!home || near !== 'sofa') return false
+      stop()
+      seated = true
+      return true
     },
     /** Café only: whether Lily is at her table (not one of the salon's current guests). Hides her and her spot. */
     guest(present: boolean) {

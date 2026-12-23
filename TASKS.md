@@ -1,3 +1,24 @@
+# Home and the daily clock (Stamina and Strength, step 1)
+
+[Design](docs/superpowers/specs/2026-12-23-home-and-daily-clock-design.md) · [plan](docs/superpowers/plans/2026-12-23-home-and-daily-clock.md)
+
+- [x] 1 Clock and day report modules, tests
+- [x] 2 Morning phase, opening at 09:00, one place for bills (`endDay`), save version 13
+- [x] 3 `sleep()` in one write, automatic 500-coin loans, midnight cutoff, half-rate needs off shift
+- [x] 4 Bedtime gate against another tab and failed saves
+- [x] 5 Salon page: morning HUD, 23:30 warning, bedtime from the salon, Fashion shows Owned, wardrobe only at home
+- [x] 6 Town: townhouse, home room, shop hours, midnight walk or fade, waking at home with "Yesterday at élan"; live checks at 1280 and 390
+- [x] Fixed from the live run: midnight crash before the map is built, stale door button after closing time, stale bills wording (Bills, Team, landing)
+- [x] Landing entry, project log, story doc
+- [x] Landing gate and receipt (185 states, WCAG AA); 390 and 1280 check
+- [x] Codex review round 1: 5 blockers and 4 findings fixed (every-frame sleep, input during bedtime, stale save during the walk, midnight snap save, missing WebGL vs map not built yet, header clock, report read again, salon light after an early close, landing caption)
+- [x] Final fresh review: no Critical or Important open; minors deferred in the ledger
+- [x] Codex rounds 2 and 3: wordmark, bag and lost-claim reload fixed; "ok to commit"
+- [x] tsc, `npm test` 167/167, build, landing gate; commit and push (the ring work stays out, Codex's own)
+- [x] Delete `public/__seed/` before committing (test saves, not ignored)
+- [ ] Not played live: a midnight while painting at the owner's desk; the full evening in Vietnamese
+- Next: step 2 Stamina, step 3 gym and Strength
+
 # Men in élan
 
 [Design](docs/superpowers/specs/2026-12-23-men-in-elan-design.md) · [plan](docs/superpowers/plans/2026-12-23-men-in-elan.md)

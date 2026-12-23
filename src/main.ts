@@ -1,9 +1,11 @@
 import { symbol } from './ui/pictures.ts'
-import { createElement, Moon, Sunrise, Droplets } from 'lucide'
+import { createElement, Moon, Droplets } from 'lucide'
 import { isPet, isPot, potIds, petIds, pots, type Pet } from './content/home.ts'
 import { Salon } from './game/salon.ts'
 import { browserStore, sharedStore } from './storage/progress.ts'
 import { playHere } from './ui/elsewhere.ts'
+import { clockMinutes, clockText, warning } from './game/clock.ts'
+import { commitSleep, cutoff, showRetry, type BedtimeCheck } from './ui/bedtime.ts'
 import { nextArrival, stationCount } from './game/team.ts'
 import { people, trending, trendPremium } from './content/salon.ts'
 import { recipes } from './content/recipes.ts'
@@ -85,7 +87,7 @@ function text(el:HTMLElement,value:string) {
 
 /** Set once the page is reloading for a newer save, or another page took the salon: it stops the shift and writes nothing more. */
 let restored=false
-playHere(()=>{
+const claim = playHere(()=>{
   restored=true
   shared?.close()
 })
@@ -97,16 +99,22 @@ function reload() {
 
 function open() {
   const world=createWorld(get('world') as HTMLCanvasElement,act)
-  // Coming back in from the street after hours: the owner has already seen tonight's report, unless the staff closed
-  // the salon while the owner was out (Manager mode), when the town adds `report` and the report opens now.
-  const params = new URLSearchParams(location.search)
-  const fromTown = params.get('from')==='town' && !params.has('report')
-  if (params.has('from')) history.replaceState(null,'',location.pathname)
-  let reported = fromTown && game.state.phase==='closed', changing = false, sweeping = false
+  // Coming back in after hours: tonight's report has been read already, unless the staff closed the salon while the
+  // owner was out (Manager mode). The saved report says which, so the evening fade and report run only when unread.
+  if (new URLSearchParams(location.search).has('from')) history.replaceState(null,'',location.pathname)
+  const unread = () => !!game.state.report?.unread && game.state.report.day===game.state.day
+  let reported = game.state.phase==='closed' && !unread(), changing = false, sweeping = false
   const ready = () => game.state.phase==='closed' && reported && !sweeping && !changing && !world.departing() && !restored
   const busy = () => changing || sweeping || (game.state.phase==='closed' && !reported)
   movement()
-  const ui = panels(game,ready,()=>transition(true),movement)
+  const walkOut = () => {
+    // The town page keeps the shift running while the owner is out, with or without staff; a guest left waiting
+    // at the door (day one's first) stops waiting without limit.
+    game.stepOut()
+    game.save()
+    location.assign('./town.html?from=salon')
+  }
+  const ui = panels(game,ready,walkOut,movement)
   // Phase 4: hunger, thirst and the bag sit beside the wallet. The bag leaves the clock running.
   const needsBar = document.createElement('div')
   document.querySelector('#floor .upper.right')!.prepend(needsBar)
@@ -116,34 +124,65 @@ function open() {
     allowed: () => !busy() && !dialog.open && !painting() && !restored && !!game.state.look && !small.matches,
     release: () => world.release(),
   })
-  function transition(morning:boolean) {
+  /** The evening fade as élan closes, then tonight's report. */
+  function transition() {
     if (changing) return
-    // The evening (or morning) fade takes over: the bag closes and cannot reopen until it ends.
+    // The evening fade takes over: the bag closes and cannot reopen until it ends.
     bag.close()
     changing = true
     get('notice').hidden = get('chores').hidden = true
     get('care').setAttribute('aria-expanded','false')
     const overlay = get('turn')
-    overlay.classList.toggle('morning',morning)
+    overlay.classList.remove('morning')
     const sub = document.createElement('small')
-    sub.textContent = t(morning ? '09:00 · Salon open' : 'Salon closed')
-    overlay.replaceChildren(createElement(morning ? Sunrise : Moon),
-      morning ? t('Day {n}',{n:game.state.day+1}) : t('Good evening'),sub)
+    sub.textContent = t('Salon closed')
+    overlay.replaceChildren(createElement(Moon),t('Good evening'),sub)
     overlay.hidden=false
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 1350
     const fade = overlay.animate([{opacity:0},{opacity:1,offset:.28},{opacity:1,offset:.72},{opacity:0}],duration)
-    const start = () => { if (morning && game.state.phase==='closed' && !restored) game.nextDay() }
-    const midpoint = window.setTimeout(start,duration/2)
     fade.onfinish=()=>{
-      clearTimeout(midpoint)
       // Another page took the salon during the fade: this one stays stopped behind its notice.
-      if (restored) return
-      start()
+      if (restored || bedtime) return
       overlay.hidden=true
       changing=false
-      reported=!morning
-      if (!morning) ui.report()
+      reported=true
+      ui.report()
     }
+  }
+
+  /**
+   * Midnight in the salon: everything closes, play freezes and the owner is sent to bed. The cutoff must be on disk
+   * first (cutoff), and the day ends only if this page still owns it (commitSleep); then the owner wakes at home.
+   */
+  let bedtime = false
+  const check: BedtimeCheck = { stillHere: claim.stillHere, day: game.state.day, stale: () => !!shared?.stale }
+  function goToBed() {
+    if (restored) return
+    bedtime = changing = true
+    bag.close()
+    if (dialog.open) dialog.close()
+    get('notice').hidden = get('chores').hidden = true
+    check.day = game.state.day
+    const gate = cutoff(game,check)
+    if (gate==='lost') return
+    if (gate==='stale') return reload()
+    if (gate==='unsaved') return showRetry(goToBed)
+    const overlay = get('turn')
+    overlay.classList.remove('morning')
+    const sub = document.createElement('small')
+    sub.textContent = t('Midnight · élan is closed')
+    overlay.replaceChildren(createElement(Moon),t('Time for bed'),sub)
+    overlay.hidden=false
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 1350
+    overlay.animate([{opacity:0},{opacity:1,offset:.5},{opacity:1}],duration).onfinish=sleepNow
+  }
+  function sleepNow() {
+    if (restored) return
+    const result = commitSleep(game,check)
+    if (result==='slept' && claim.stillHere()) return location.assign('./town.html?from=salon&at=home&wake')
+    if (result==='unsaved') return showRetry(sleepNow)
+    if (result==='stale' || result==='refused') return reload()
+    // lost: another page took the salon and shows its notice; this one stays behind it.
   }
 
   const sun=symbol('day'),moon=symbol('sunset')
@@ -168,11 +207,7 @@ function open() {
     const move=t(rightClick?'Right-click the floor':'Use WASD')
     if(id==='outside'){
       if(!world.target(id)?.near)return notify(t('{move} to walk to the door.',{move}))
-      // The town page keeps the shift running while the owner is out, with or without staff; a guest left waiting
-      // at the door (day one's first) stops waiting without limit.
-      game.stepOut()
-      game.save()
-      return location.assign('./town.html?from=salon')
+      return walkOut()
     }
     if(id==='computer'){
       if(!world.target(id)?.near)return notify(t('{move} to reach the computer at the register.',{move}))
@@ -225,6 +260,10 @@ function open() {
       && world.target('outside')?.near) act('outside')
   })
   let watered = game.state.watered.length, dry = game.state.dry
+  // The 23:30 warning shows once a day. A save already past it at load (or at midnight) does not warn again.
+  let warned = clockMinutes(game.state)>=warning ? game.state.day : 0
+  // Last night's report (and a bedtime loan) opens once, the first time the owner is in the salon the morning after.
+  if (game.state.look && game.state.phase!=='closed' && (game.state.report?.unread || game.state.report?.loanUnread)) ui.yesterday()
   let lastFrame=performance.now(), lastWorld=''
   function frame(now:number) {
     const dt=Math.max(0,Math.min(.2,(now-lastFrame)/1000))
@@ -248,8 +287,15 @@ function open() {
     const key=JSON.stringify(next)
     if (key!==lastWorld) {world.sync(next);lastWorld=key}
     bag.update()
-    if (!painting()) world.update(dt,paused,s.elapsed/s.duration,s.phase==='closed')
-    if (!paused && !sweeping && !world.departing() && s.phase==='closed' && !reported) transition(false)
+    const minutes=clockMinutes(s)
+    if (!painting()) world.update(dt,paused,minutes,s.phase==='closed')
+    // Midnight: bed, unless a set is being painted (the clock holds until the paint screen closes).
+    if (game.bedtimeDue && !bedtime && !painting() && !restored && game.state.look) goToBed()
+    if (!bedtime && !paused && !sweeping && !world.departing() && s.phase==='closed' && !reported) transition()
+    if (minutes>=warning && warned!==s.day && !bedtime) {
+      warned=s.day
+      notify(t('It’s getting late. Head home before midnight.'))
+    }
     if (s.watered.length>watered || (dry && !s.dry)) {
       const id = dry && !s.dry ? 'plant' : s.watered.at(-1)!
       const target=world.target(id)
@@ -265,14 +311,13 @@ function open() {
     }
     watered=s.watered.length
     dry=s.dry
-    const minutes=540+Math.floor(s.elapsed/s.duration*480)
-    const dusk=s.phase==='closed' || minutes>=16*60
+    // The moon from 16:00 until 07:30, when the morning has brightened.
+    const dusk=minutes>=16*60 || minutes<7.5*60
     if(sun.hasAttribute('hidden')!==dusk) sun.toggleAttribute('hidden',dusk)
     if(moon.hasAttribute('hidden')===dusk) moon.toggleAttribute('hidden',!dusk)
-    const pad=(n:number)=>String(n).padStart(2,'0')
-    text(get('clock'),pad(Math.floor(minutes/60))+':'+pad(minutes%60))
+    text(get('clock'),clockText(minutes))
     text(get('day'),t('Day {n}',{n:s.day}))
-    text(get('hours'),t(s.phase==='open'?'Open until 17:00':s.phase==='closing'?'Finishing visits':'After hours'))
+    text(get('hours'),t(s.phase==='morning'?'Opens at 09:00':s.phase==='open'?'Open until 17:00':s.phase==='closing'?'Finishing visits':'After hours'))
     text(get('score'),s.cleanliness+'%')
     get('care').classList.toggle('low',s.cleanliness<80)
     get('meter').style.width=s.cleanliness+'%'
@@ -342,6 +387,7 @@ function open() {
     let hint=''
     if (!changing) {
       if (sweeping) hint=t('Sweeping…')
+      else if (s.phase==='morning') hint=t('élan opens at 09:00')
       else if (s.phase==='closed') hint=t(ready()?'After hours':'Saying goodbye…')
       else if (actions.till && !s.team.cashier) hint=t('Collect payment at the register')
       else if (guest) hint=t('Walk to {name}’s desk',{name:guest.name})

@@ -6,7 +6,7 @@
 
 A local shopkeeper asks around town for someone to rent or buy his house. He says he has to move to the town center for work. Everyone knows him from his shop, but he won’t say what work takes him away. His secrecy gives the story a darker, unsettling tone.
 
-The player wants the house to expand élan. Their personal stats affect the rent, the purchase price and how many times they can negotiate. Empathy can earn the shopkeeper’s trust. Authority can help the player bargain.
+The player wants the house to expand élan. What the player has said to him in earlier conversations, and the salon’s reputation, affect the rent, the purchase price and how many times they can negotiate. Kindness can earn the shopkeeper’s trust.
 
 If the player accepts either offer, the shopkeeper leaves on urgent business in the town center. He returns two days later. The player needs him back before they can submit the form at City Hall.
 
@@ -22,7 +22,7 @@ If the player accepts either offer, the shopkeeper leaves on urgent business in 
 
 ## What we’ve agreed on
 
-The [story plan](stores-town-story.md#the-story) starts when the player turns on Manager mode. The owner’s replies shape Composure, Authority and Empathy. Players hear the consequences in staff conversations and guest reviews. Stress can affect the business.
+The [story plan](stores-town-story.md#the-story) starts when the player turns on Manager mode. The owner’s replies change Stress and what each character remembers about the owner (December 23: Composure, Authority and Empathy were dropped as too confusing). Players hear the consequences in staff conversations and guest reviews. Stress can affect the business.
 
 Familiar guests have a place in the story. The story will have an ending. The plot, the ending and what happens afterward are still open.
 

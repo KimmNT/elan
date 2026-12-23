@@ -5,13 +5,15 @@ import { asDesign, canPaint, recolor, hasRecipe, recipes, supplies, uses, usedUp
 import type { Design } from './api.ts'
 import { handle } from '../content/handles.ts'
 import { fashionItem, ownerName, validLook, type Look } from '../content/wardrobe.ts'
-import type { CareTarget, Guest, Item, Offer, RestockRule, Role, SalonGame, State } from './api.ts'
+import type { CareTarget, DayReport, Guest, Item, Offer, RestockRule, Role, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
-import { applyFinish, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
+import { applyFinish, bills, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
 import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
+import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
+import { activity, reportOf } from './report.ts'
 
 export { shop, stationCount, hirePrices }
 const spots = [0, 1, 2]
@@ -30,6 +32,8 @@ export class Salon implements SalonGame {
   private store: Store | null
   private autosave = 0
   private advancing = false
+  private night = false // sleep() is closing élan for the night: nobody new is seated
+  private lastSave = true // the last write to the save went through
 
   constructor(storage: Store | null = browserStore(), now = Date.now) {
     this.now = now
@@ -51,7 +55,8 @@ export class Salon implements SalonGame {
     this.state.level = balance.thresholds.filter(n => n <= this.state.reputation).length
     this.calendar()
     this.forecast()
-    if (!this.state.arrived) this.arrive()
+    // A morning has no guests until élan opens at 09:00 (see open()).
+    if (this.state.phase === 'open' && !this.state.arrived) this.arrive()
     this.seatWaiting()
   }
 
@@ -65,7 +70,8 @@ export class Salon implements SalonGame {
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
-      hunger: 100, thirst: 100, bag: []
+      hunger: 100, thirst: 100, bag: [],
+      morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null
     }
   }
 
@@ -76,7 +82,7 @@ export class Salon implements SalonGame {
       return true
     }
     this.autosave = 0
-    return persist(this.store, this.state)
+    return (this.lastSave = persist(this.store, this.state))
   }
 
   reset() {
@@ -387,6 +393,7 @@ export class Salon implements SalonGame {
   }
 
   private seatWaiting() {
+    if (this.night) return
     const s = this.state
     const desks = ([0, 1, 2, 3] as const).slice(0, stationCount(s))
     const assign = (guest: Guest) => {
@@ -598,20 +605,41 @@ export class Salon implements SalonGame {
     if (this.autosave >= 1) this.save()
   }
 
+  /** Hunger and thirst fall over `seconds` of the shift clock (half the time is passed in outside the shift). */
+  private drain(seconds: number) {
+    const s = this.state
+    s.hunger = Math.max(0, s.hunger - hungerRate * seconds)
+    s.thirst = Math.max(0, s.thirst - thirstRate * seconds)
+  }
+
   private advance(seconds: number) {
     const s = this.state
     const time = s.helperTime
     const greeting = greetingSeconds(s)
-    // Split long frames at every deadline. Only work already in progress ages during a step.
-    while (seconds > 0 && s.phase !== 'closed') {
+    // Split long frames at every deadline. Only work already in progress ages during a step. The whole frame is used:
+    // a long one runs on from the morning through the shift into the evening, and stops only at midnight.
+    while (seconds > 0) {
+      if (s.phase === 'morning') {
+        const dt = Math.min(seconds, morningSeconds - s.morning)
+        seconds -= dt
+        this.autosave += dt
+        this.drain(dt / 2)
+        if (dt >= morningSeconds - s.morning) {
+          s.morning = morningSeconds
+          this.open()
+        } else s.morning += dt
+        continue
+      }
+      if (atMidnight(s)) break
       const open = s.phase === 'open'
+      const evening = !open // closing or closed: the evening clock runs, staff or not
       const staff = s.guests.filter(g => g.staff && g.location === 'station')
       const welcome = s.team.greeter && s.guests.find(g => g.location === 'entrance')
       const payment = s.team.cashier && s.till[0]
       const chore = s.team.cleaner && (s.dry ? 'plant' : s.dirt.length ? 'dirt' + s.dirt[0] : null)
-      if (!open && !staff.length && !payment && !chore) break
+      const toMidnight = evening ? eveningSeconds(s.stoppedAt) - s.afterHours : Infinity
       const boundary = nextArrival(s)
-      const dt = Math.min(seconds,
+      const dt = Math.min(seconds, toMidnight,
         open ? boundary - s.elapsed : Infinity,
         open && s.elapsed < balance.noon ? balance.noon - s.elapsed : Infinity,
         welcome ? greeting - time.greeter : Infinity,
@@ -624,12 +652,21 @@ export class Salon implements SalonGame {
       if (payment) time.cashier += dt
       if (chore) time.cleaner += dt
       for (const guest of staff) guest.remaining -= dt
+      if (evening) {
+        // Hunger and thirst fall at half rate outside the shift.
+        this.drain(dt / 2)
+        if (dt < toMidnight) s.afterHours += dt
+        // Midnight, read with the same rounding as atMidnight (a step can land a hair short): the clock stops here
+        // until the owner goes to bed. Save the cutoff at once.
+        if (dt >= toMidnight || atMidnight(s)) {
+          s.afterHours = eveningSeconds(s.stoppedAt)
+          this.autosave = 1
+        }
+      }
       if (open) {
         const beforeNoon = s.elapsed < balance.noon
         s.elapsed += dt
-        // Hunger and thirst follow the shift clock only: never after 17:00, while staff finish up.
-        s.hunger = Math.max(0, s.hunger - hungerRate * dt)
-        s.thirst = Math.max(0, s.thirst - thirstRate * dt)
+        this.drain(dt)
         s.guests = s.guests.filter(g => {
           if ((g.location !== 'wait' && g.location !== 'entrance') || g.patience < 0) return true
           g.patience -= dt
@@ -728,6 +765,9 @@ export class Salon implements SalonGame {
 
   private stopArrivals() {
     const s = this.state
+    // The evening clock runs from here: 17:00, or the minute the owner closed early.
+    s.stoppedAt = Math.floor(clockMinutes(s))
+    s.afterHours = 0
     s.phase = 'closing'
     s.helperTime.greeter = 0
     s.missed += s.guests.filter(g => g.location === 'entrance').length
@@ -737,7 +777,10 @@ export class Salon implements SalonGame {
 
   private checkClosed() {
     const s = this.state
-    if (!s.guests.length && s.phase === 'closing' && !(s.team.cleaner && (s.dry || s.dirt.length))) s.phase = 'closed'
+    if (!s.guests.length && s.phase === 'closing' && !(s.team.cleaner && (s.dry || s.dirt.length))) {
+      s.phase = 'closed'
+      s.report = this.snapshot()
+    }
   }
 
   private forecast() {
@@ -750,18 +793,132 @@ export class Salon implements SalonGame {
     s.forecast = Math.min(baseline + 3, Math.max(2, baseline + Math.round(average) - 3 + display - penalty))
   }
 
-  nextDay() {
+  /** Start the closing report's day over at 07:00: no guest, no bills (endDay settled them). */
+  private resetDay() {
     const s = this.state
-    if (s.phase !== 'closed' || !settleDay(s)) return false
     this.calendar()
     this.forecast()
-    Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'open', expected: s.forecast,
+    Object.assign(s, { day: s.day + 1, elapsed: 0, phase: 'morning', morning: 0, afterHours: 0, expected: s.forecast,
       arrivalGroup: stationCount(s), arrived: 0, roster: dayOrder(s.day + 1), rosterFrom: 0,
       missed: 0, declined: 0, receipts: [], substitutes: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     Object.assign(s.restock, { spent: 0, orders: 0 })
     resetDaily(s)
     this.forecast()
+  }
+
+  /** 09:00: élan opens and the first guest of the day arrives, once. */
+  private open() {
+    const s = this.state
+    s.phase = 'open'
+    s.elapsed = 0
     this.arrive()
+    this.autosave = 1
+  }
+
+  /**
+   * Settle the day's bills, the only place they are paid. With `loans`, borrow first while short (bedtime);
+   * without, a shortfall refuses. Finalizes the report with what was paid and borrowed.
+   */
+  private endDay(loans: boolean) {
+    const s = this.state
+    if (s.phase !== 'closed') return false
+    const debt = s.studio.debt
+    if (loans) while (bills(s).shortfall && borrow(s)) { /* one loan at a time until the bills are covered */ }
+    const due = bills(s).total
+    if (!settleDay(s)) return false
+    const report = this.snapshot()
+    const loan = s.studio.debt - debt
+    s.report = { ...report, billsDue: due, billsPaid: due, loan, debt: s.studio.debt, loanUnread: loan > 0 || report.loanUnread }
+    return true
+  }
+
+  /** Whether the bed can end the day: only once élan has closed, and not straight after waking. */
+  canSleep(): 'ok' | 'morning' | 'open' {
+    const phase = this.state.phase
+    return phase === 'closed' ? 'ok' : phase === 'morning' ? 'morning' : 'open'
+  }
+
+  /** Midnight has come and the owner has not gone to bed: the day must end now, staff and guests or not. */
+  get bedtimeDue() {
+    return atMidnight(this.state)
+  }
+
+  /** The last write to the save failed (the save on disk is older than the game in memory). */
+  get unsaved() {
+    return !this.lastSave
+  }
+
+  /**
+   * Go to bed: close for the night if midnight forced it, pay the bills (borrowing if short), and wake at 07:00 the
+   * next day. Runs on a staged copy and publishes it only after its one storage write succeeds: a failure leaves the
+   * game and the save as they were.
+   */
+  sleep(): 'slept' | 'refused' | 'unsaved' {
+    if (this.canSleep() !== 'ok' && !this.bedtimeDue) return 'refused'
+    const live = this.state
+    this.state = structuredClone(live)
+    this.advancing = true // save() only flags the autosave while advancing: the one write is below
+    this.night = true // nobody is seated during the night close
+    let saved = false
+    try {
+      if (this.bedtimeDue && this.state.phase !== 'closed') this.closeForNight()
+      this.state.bedtime = Math.min(midnight, Math.floor(clockMinutes(this.state)))
+      if (!this.endDay(true)) return 'refused'
+      this.resetDay()
+      saved = persist(this.store, this.state)
+      this.lastSave = saved
+      return saved ? 'slept' : 'unsaved'
+    } finally {
+      this.advancing = false
+      this.night = false
+      if (saved) this.autosave = 0
+      else this.state = live
+    }
+  }
+
+  /**
+   * Midnight with élan still finishing up: staff finish their sets, the till pays in order, everyone else is missed
+   * and the chores wait for tomorrow.
+   */
+  private closeForNight() {
+    const s = this.state
+    for (const guest of s.guests.filter(g => g.staff && g.location === 'station')) {
+      const senior = s.team.technicians[guest.technician!] === 'senior'
+      this.complete(guest, senior ? balance.seniorQuality : balance.staffQuality)
+    }
+    while (s.till.length) if (!this.checkout(s.till[0])) break
+    s.missed += s.guests.length
+    s.guests = []
+    s.till = []
+    s.helperTime.greeter = 0
+    s.phase = 'closed'
+    s.report = this.snapshot()
+  }
+
+  /** Today's report, keeping its read status while nothing the player saw in it has changed since. */
+  private snapshot(): DayReport {
+    const s = this.state
+    const now = reportOf(s)
+    const old = s.report
+    return old && activity(old) === activity(now) ? { ...now, unread: old.unread, loanUnread: old.loanUnread } : now
+  }
+
+  /** The closing report has been read (in the salon, or at waking). */
+  readReport() {
+    // Closed for the night, the panel shows the report live (evening purchases included): mark that one read, not
+    // the copy taken at closing, so bedtime does not count what the player just read as news.
+    if (this.state.phase === 'closed' && this.state.report?.day === this.state.day) this.state.report = this.snapshot()
+    const r = this.state.report
+    if (!r || (!r.unread && !r.loanUnread)) return
+    r.unread = false
+    r.loanUnread = false
+    this.save()
+  }
+
+  nextDay() {
+    if (!this.endDay(false)) return false
+    this.resetDay()
+    this.open()
     this.save()
     return true
   }

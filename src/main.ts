@@ -289,6 +289,9 @@ function open() {
     bag.update()
     const minutes=clockMinutes(s)
     if (!painting()) world.update(dt,paused,minutes,s.phase==='closed')
+    // Walking the salon floor costs Stamina (a page that lost the salon to another tab changes nothing).
+    const walked=world.takeWalked()
+    if (!restored) game.walk(walked)
     // Midnight: bed, unless a set is being painted (the clock holds until the paint screen closes).
     if (game.bedtimeDue && !bedtime && !painting() && !restored && game.state.look) goToBed()
     if (!bedtime && !paused && !sweeping && !world.departing() && s.phase==='closed' && !reported) transition()

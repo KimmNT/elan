@@ -110,9 +110,16 @@ function dress() {
   map.walk.dress(look)
   for (const room of Object.values(rooms)) room?.dress(look)
 }
-/** Hungry or thirsty: the owner walks slower and frowns on the street and in every room (cheap to repeat). */
+/**
+ * Walking costs Stamina: charge what the owner walked on the street and in the rooms since the last frame. Then,
+ * hungry, thirsty or tired, the owner walks slower and frowns on the street and in every room (cheap to repeat).
+ */
 function needs() {
   if (!game || !map) return
+  let metres = map.walk.takeWalked()
+  for (const room of Object.values(rooms)) metres += room?.takeWalked() ?? 0
+  // A page that lost the salon to another tab changes nothing in it.
+  if (!away) game.walk(metres)
   const pace = walkFactor(game.state), sad = unhappy(game.state)
   map.walk.needs(pace, sad)
   for (const room of Object.values(rooms)) room?.needs(pace, sad)

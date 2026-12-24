@@ -47,6 +47,8 @@ export class World implements SalonWorld {
   private employees = new Map<string, Employee>()
   private stationCount = 1
   private playerPath: Point[] = []
+  // Metres the owner walked since the page last asked (takeWalked); the page charges them to Stamina.
+  private walked = 0
   private destinationRing: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
   private cleanerBroom: T.Group
   private wateringCan: T.Group
@@ -278,6 +280,12 @@ export class World implements SalonWorld {
       employee.model.dispose()
       this.employees.delete(key)
     }
+  }
+
+  takeWalked() {
+    const metres = this.walked
+    this.walked = 0
+    return metres
   }
 
   departing() {
@@ -598,6 +606,7 @@ export class World implements SalonWorld {
         else {
           root.position.x=step.x
           root.position.z=step.z
+          this.walked+=travel
           root.rotation.y=Math.atan2(dx,dz)
           if (travel===length) this.playerPath.shift()
           this.player.pose(dt,true,false)
@@ -626,6 +635,8 @@ export class World implements SalonWorld {
     // Even a one-frame tap should face the step that cleared the furniture.
     const movedX = root.position.x - x, movedZ = root.position.z - z
     const walking = movedX !== 0 || movedZ !== 0
+    // Only what really moved costs Stamina: a step into the furniture moves nothing.
+    this.walked += Math.hypot(movedX, movedZ)
     if (walking) root.rotation.y = Math.atan2(movedX, movedZ)
     this.player.pose(dt, walking, false)
   }

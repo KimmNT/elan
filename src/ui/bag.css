@@ -50,6 +50,10 @@
 .needs .need-icon svg { width: 100%; height: auto; }
 .needs .bag-icon svg { width: 1.15em; height: 1.15em; }
 .needs .need.low .need-icon { color: var(--needs-low); }
+.needs .need-icon[hidden],
+.needs .need-level[hidden] { display: none; }
+/* Strength's level, in the middle of its ring in place of an icon. */
+.needs .need-level { font-weight: 700; font-size: .9em; line-height: 1; font-variant-numeric: tabular-nums; }
 .needs .need-low {
   position: absolute;
   right: -.2em;

@@ -623,7 +623,9 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
   }
   let owner = still(new Person(scene, 2, 'player', look)),
     pace = 1,
-    sad = false
+    sad = false,
+    // Metres walked since the page last asked (takeWalked).
+    walked = 0
   const ownerShadow = contact(door.x, door.z)
   // Townsfolk looks (hair, skin, clothes) set the three shopkeepers apart; the salon's staff all share one uniform.
   // Home has no host.
@@ -765,6 +767,7 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
     let moving = false
     if (length > 0.001) {
       const s = Math.min(speed * pace * dt, path.length && !keys.size ? length : Infinity)
+      const from = position
       // Slide along walls and furniture: try each axis on its own.
       const x = { x: position.x + (dx / length) * s, z: position.z }
       if (Math.abs(dx) > 0.001 && free(x)) {
@@ -777,6 +780,8 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
         moving = true
       }
       if (!moving) path = []
+      // Only the distance really moved counts toward Stamina (takeWalked).
+      walked += Math.hypot(position.x - from.x, position.z - from.z)
       const turn = Math.atan2(dx, dz) - yaw
       yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 16)
       locate()
@@ -831,11 +836,17 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       owner = still(new Person(scene, 2, 'player', next))
       owner.mood(sad)
     },
-    /** Phase 4: walk speed and frown from the owner's hunger and thirst. */
+    /** Phase 4: walk speed and frown from the owner's hunger, thirst and Stamina. */
     needs(walk: number, unhappy: boolean) {
       pace = walk
       sad = unhappy
       owner.mood(unhappy)
+    },
+    /** Metres the owner walked since the last call, then zero. */
+    takeWalked() {
+      const metres = walked
+      walked = 0
+      return metres
     },
     /** Stand the owner just inside the door, facing in, or (waking at home) beside the bed, facing the room. */
     enter(at: 'door' | 'bed' = 'door') {

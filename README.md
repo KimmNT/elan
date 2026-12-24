@@ -30,7 +30,7 @@ Use `npm test` for simulation checks and `npm run build` to type-check and build
 
 ## Continue on another machine
 
-Install Git and Node.js 24. On a new machine, clone [KimmNT/elan](https://github.com/KimmNT/elan) and open the repository root in Codex. For an existing checkout, push any work from your previous machine, then run `git status -sb` and `git pull --ff-only` on a clean `main`. Run `npm ci` on first setup and whenever the lockfile changes. Use `npm run dev` to play.
+Install Git and Node.js 24. On a new machine, clone [KimmNT/elan](https://github.com/KimmNT/elan) and open the repository root in Codex. For an existing checkout, push any work from your previous machine, then run `git status -sb` and `git pull --ff-only` on a clean `dev`. Development happens on `dev`; `main` changes only when Codex merges an owner-approved release (see [AGENTS.md](AGENTS.md#branches-and-releases)). Run `npm ci` on first setup and whenever the lockfile changes. Use `npm run dev` to play.
 
 Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before resuming work. The repository includes the code, assets, instructions, project skills and development notes. Create the sessions below in the same checkout on each machine. Git does not transfer live chats, model selections, installed packages or browser saves. Keep the same local URL to reuse a save in the same browser profile.
 

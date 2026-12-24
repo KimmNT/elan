@@ -33,6 +33,7 @@ export interface SalonWorld {
   sync(state: WorldState): void
   update(dt: number, paused: boolean, minutes: number, closed: boolean): void // minutes: the salon clock (clockMinutes)
   departing(): boolean
+  takeWalked(): number // metres the owner walked since the last call, then zero
   release(): void // the bag opened: drop held keys and a queued walk
   sweep(id: string, done: () => void): void
   arrived(id: number): boolean

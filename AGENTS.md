@@ -6,6 +6,10 @@ Read [the first playable brief](docs/first-playable.md) for the current mileston
 
 Read the [project log](docs/project-log.md) when starting a session. Record each new issue, important decision, fix, workaround and remaining verification step there in the same change. Include reproduction steps and the regression check when relevant. Link GitHub issues when available. Keep this information in tracked files with relative links so another machine can resume from a pull. The [README](README.md#codex-sessions) lists session roles and model settings.
 
+## Branches and releases
+
+Commit and push all development to `dev`. Never commit or push to `main`, and never merge a release yourself. Codex merges `dev` into `main` only after the owner explicitly approves that release (workflow set December 24, 2026).
+
 ## Game updates
 
 Update the public landing page in [index.html](index.html) with every game update, in the same change. Add a dated, player-facing entry at the top of the Updates section, keeping earlier entries below it. Keep the development status, features, interactive lookbook, artwork and links accurate for the current build. Distinguish work in progress from features players can use. Check the page at phone and desktop widths before handing off the update.

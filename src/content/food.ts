@@ -2,6 +2,8 @@
  * Meals and drinks the owner buys in town and carries in the bag (Phase 4). Names stay English here and are
  * translated where they are shown.
  */
+import { isTired } from './body.ts'
+
 export type FoodPlace = 'restaurant' | 'cafe'
 
 export type Food = {
@@ -42,9 +44,10 @@ export const hungerRate = 75 / 420
 
 type Needs = { hunger: number; thirst: number }
 export const isLow = (value: number) => value < low
-/** The owner's walk speed: 0.8 for each low stat, so 0.64 with both. */
-export const walkFactor = (s: Needs) => (isLow(s.hunger) ? slowFactor : 1) * (isLow(s.thirst) ? slowFactor : 1)
-export const unhappy = (s: Needs) => isLow(s.hunger) || isLow(s.thirst)
+/** The owner's walk speed: 0.8 for each low stat (hunger, thirst, and Stamina when tired), so 0.64 with two. */
+export const walkFactor = (s: Needs & { stamina?: number }) =>
+  (isLow(s.hunger) ? slowFactor : 1) * (isLow(s.thirst) ? slowFactor : 1) * (isTired(s.stamina) ? slowFactor : 1)
+export const unhappy = (s: Needs & { stamina?: number }) => isLow(s.hunger) || isLow(s.thirst) || isTired(s.stamina)
 
 const level = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 100)
 /**

@@ -46,8 +46,10 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
     path: Point[] = [],
     yaw = 0,
     nearby: Place | null = null,
-    // Hungry or thirsty, the owner walks slower (walkFactor: 0.8 per low need).
-    pace = 1
+    // Hungry, thirsty or tired, the owner walks slower (walkFactor: 0.8 per low need).
+    pace = 1,
+    // Metres walked since the page last asked (takeWalked).
+    walked = 0
 
   const tapped = new Set<keyof typeof movement>()
   function stop() {
@@ -116,6 +118,8 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
       dz = position.z - before.z
     const moving = Math.hypot(dx, dz) > 0.0001
     if (moving) {
+      // Real steps only (a blocked step moves nothing): the page charges them to Stamina (takeWalked).
+      walked += Math.hypot(dx, dz)
       const delta = Math.atan2(dx, dz) - yaw
       yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * Math.min(1, dt * 19)
       locate()
@@ -126,10 +130,16 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
     step,
     stop,
     dress: actors.dress,
-    /** Phase 4: walk speed and frown from the owner's hunger and thirst. */
+    /** Phase 4: walk speed and frown from the owner's hunger, thirst and Stamina. */
     needs(walk: number, unhappy: boolean) {
       pace = walk
       actors.mood(unhappy)
+    },
+    /** Metres the owner walked since the last call, then zero. */
+    takeWalked() {
+      const metres = walked
+      walked = 0
+      return metres
     },
     arrive,
     walkTo,

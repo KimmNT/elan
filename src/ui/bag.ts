@@ -1,14 +1,16 @@
 import type { SalonGame } from '../game/api.ts'
 import { bagColumns, bagSize, foodById, isLow, type Food } from '../content/food.ts'
 import { t } from '../i18n/index.ts'
-import { createElement, Backpack, GlassWater, TriangleAlert, Utensils } from 'lucide'
+import { createElement, Backpack, Dumbbell, GlassWater, TriangleAlert, Utensils, Zap } from 'lucide'
+import { statRings, type Stat } from './stats.ts'
+import { isTired } from '../content/body.ts'
 import './bag.css'
 
 /**
- * Phase 4: the owner's stats bar (hunger, thirst), the bag button and the 4 × 3 bag, shared by the salon and the
- * town. The bag does not pause the shift, so it is not one of the salon's dialogs. While it is open it owns the
- * keyboard (a capture listener on window stops every other key handler), and the page releases held keys and queued
- * walks through `release`, so the owner stands still until it closes.
+ * Phase 4: the owner's stats bar (a ring for every stat: hunger, thirst, Stamina, Strength), the bag button and the
+ * 4 × 3 bag, shared by the salon and the town. The bag does not pause the shift, so it is not one of the salon's
+ * dialogs. While it is open it owns the keyboard (a capture listener on window stops every other key handler), and the
+ * page releases held keys and queued walks through `release`, so the owner stands still until it closes.
  */
 export type BagHost = {
   /** Where the stats bar goes. */
@@ -33,15 +35,18 @@ export const foodIcon = (food: Food) => {
   return `<svg viewBox="0 0 32 32" aria-hidden="true">${shape}</svg>`
 }
 
-const needs = ['hunger', 'thirst'] as const
+/** Every stat is a ring (statRings decides what each shows); an icon in the middle, or Strength's level. */
+const stats: Stat[] = ['hunger', 'thirst', 'stamina', 'strength']
+const icons = { hunger: Utensils, thirst: GlassWater, stamina: Zap, strength: Dumbbell }
 
-function needMeter(need: typeof needs[number]) {
-  return `<span class="need" data-need="${need}" role="meter" aria-valuemin="0" aria-valuemax="100">
+function needMeter(stat: Stat) {
+  return `<span class="need" data-need="${stat}" role="meter" aria-valuemin="0" aria-valuemax="100">
     <svg class="need-ring" viewBox="0 0 36 36" aria-hidden="true">
       <circle cx="18" cy="18" r="16" />
       <circle class="need-fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="100" />
     </svg>
     <span class="need-icon" aria-hidden="true"></span>
+    <span class="need-level" aria-hidden="true" hidden></span>
     <span class="need-low" aria-hidden="true" hidden></span>
   </span>`
 }
@@ -50,13 +55,12 @@ export function createBag(host: BagHost) {
   const bar = document.createElement('div')
   bar.className = 'needs'
   bar.innerHTML = `
-    <div class="meters">${needs.map(needMeter).join('')}</div>
+    <div class="meters">${stats.map(needMeter).join('')}</div>
     <button type="button" class="bag-button" aria-haspopup="dialog" aria-expanded="false"><span class="bag-icon" aria-hidden="true"></span><span class="bag-n"></span></button>`
   host.bar.append(bar)
   const button = bar.querySelector<HTMLButtonElement>('.bag-button')!
   // Icons, not words, on the bar (the words stay in the labels for screen readers and tooltips).
-  bar.querySelector('[data-need="hunger"] .need-icon')!.append(createElement(Utensils))
-  bar.querySelector('[data-need="thirst"] .need-icon')!.append(createElement(GlassWater))
+  for (const stat of stats) bar.querySelector(`[data-need="${stat}"] .need-icon`)!.append(createElement(icons[stat]))
   for (const low of bar.querySelectorAll('.need-low')) low.append(createElement(TriangleAlert))
   button.querySelector('.bag-icon')!.append(createElement(Backpack))
 
@@ -82,7 +86,7 @@ export function createBag(host: BagHost) {
   let open = false, selected = 0, shown = '', drawn = '', toastTimer = 0
   // The page's other top-level parts, made inert while the bag is open so nothing behind it can take focus or a key.
   let quieted: HTMLElement[] = []
-  let wasLow: { hunger: boolean; thirst: boolean } | null = null
+  let wasLow: { hunger: boolean; thirst: boolean; stamina: boolean } | null = null
 
   function say(text: string) {
     toast.textContent = text
@@ -96,19 +100,25 @@ export function createBag(host: BagHost) {
     bar.hidden = !game
     if (!game) return
     const s = game.state
+    const rings = statRings(s)
     // The low flags are in the key: 25 → 24.99 slows the walk while the rounded number stays 25.
-    const key = [Math.ceil(s.hunger), Math.ceil(s.thirst), isLow(s.hunger), isLow(s.thirst), s.bag.join()].join()
+    const key = rings.map(r => [r.fill, r.now, r.max, r.low, r.centre].join(':')).join() + '|' + s.bag.join()
     if (key === shown) return
     shown = key
-    for (const need of needs) {
-      const meter = bar.querySelector<HTMLElement>(`[data-need="${need}"]`)!
-      const value = s[need], low = isLow(value)
-      meter.classList.toggle('low', low)
-      meter.querySelector<SVGCircleElement>('.need-fill')!.style.strokeDashoffset = String(100 - Math.ceil(value))
-      meter.querySelector<HTMLElement>('.need-low')!.hidden = !low
-      const label = t(need === 'hunger' ? 'Hunger {n} of 100' : 'Thirst {n} of 100', { n: String(Math.ceil(value)) }) + (low ? ' · ' + t('Low') : '')
+    for (const ring of rings) {
+      const meter = bar.querySelector<HTMLElement>(`[data-need="${ring.stat}"]`)!
+      meter.classList.toggle('low', ring.low)
+      meter.querySelector<SVGCircleElement>('.need-fill')!.style.strokeDashoffset = String(100 - ring.fill)
+      meter.querySelector<HTMLElement>('.need-low')!.hidden = !ring.low
+      // Strength shows its level in the middle in place of its icon.
+      const level = meter.querySelector<HTMLElement>('.need-level')!
+      level.hidden = ring.centre === null
+      level.textContent = ring.centre ?? ''
+      meter.querySelector<HTMLElement>('.need-icon')!.hidden = ring.centre !== null
+      const label = t(ring.label, ring.values) + (ring.low ? ' · ' + t('Low') : '')
       meter.setAttribute('aria-label', label)
-      meter.setAttribute('aria-valuenow', String(Math.ceil(value)))
+      meter.setAttribute('aria-valuemax', String(ring.max))
+      meter.setAttribute('aria-valuenow', String(ring.now))
       meter.title = label
     }
     const bagLabel = t('Bag {n}/12', { n: String(s.bag.length) })
@@ -116,10 +126,14 @@ export function createBag(host: BagHost) {
     button.setAttribute('aria-label', bagLabel)
     button.title = bagLabel
     // Warn once each time a need drops below the line, not when a page opens with it already low.
-    const now = { hunger: isLow(s.hunger), thirst: isLow(s.thirst) }
+    const now = { hunger: isLow(s.hunger), thirst: isLow(s.thirst), stamina: isTired(s.stamina) }
     if (wasLow) {
-      // Both can cross at once (Skip wait): say both.
-      const notes = [now.hunger && !wasLow.hunger && t('You’re getting hungry'), now.thirst && !wasLow.thirst && t('You’re getting thirsty')].filter(Boolean)
+      // Several can cross at once (Skip wait): say each.
+      const notes = [
+        now.hunger && !wasLow.hunger && t('You’re getting hungry'),
+        now.thirst && !wasLow.thirst && t('You’re getting thirsty'),
+        now.stamina && !wasLow.stamina && t('You’re getting tired'),
+      ].filter(Boolean)
       if (notes.length) say(notes.join(' · '))
     }
     wasLow = now

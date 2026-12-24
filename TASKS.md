@@ -1,3 +1,20 @@
+# Stamina, and the Strength ring (Stamina and Strength, step 2)
+
+[Design](docs/superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md)
+
+- [x] Design written (owner: only walking drains, sleep refills, Strength sets the tank, rings for every stat)
+- [x] Model: `src/content/body.ts`, `walk(metres)`, sleep refills to the tank, save version 14, tests (`tests/stamina.test.mjs`)
+- [x] Walking counted on the salon floor, the street and every room (real movement only)
+- [x] Story doc updated
+- [x] Codex commits its hunger and thirst rings (30f89d7); Codex reviews the design (no blockers)
+- [x] Stamina and Strength rings on the stats bar, "You’re getting tired" note, Vietnamese strings
+- [x] Live check: street and salon walking drain; the ring turns low and the note fires below 25; sleep refills to 100; rings at 390 and 1280
+- [ ] Live check still open: a normal played day (shift + town trip) ends above the low line; tune 0.08/m if not
+- [x] Landing entry, project log, landing gate (exit 0, receipt recorded)
+- [x] Release workflow: development on `dev` (created from main at 30f89d7), recorded in AGENTS.md, README and the project log
+- [x] Codex code review (ok; fixed its two notes: "below 25 points" on the landing page, the idle-drain test now steps out so the clock moves), tsc, `npm test` 178/178, build, commit and push to `dev`
+- Next: step 3, the gym and Strength progress
+
 # Home and the daily clock (Stamina and Strength, step 1)
 
 [Design](docs/superpowers/specs/2026-12-23-home-and-daily-clock-design.md) · [plan](docs/superpowers/plans/2026-12-23-home-and-daily-clock.md)

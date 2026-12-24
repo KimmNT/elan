@@ -12,6 +12,7 @@ import { browserStore, load, persist, type Store } from '../storage/progress.ts'
 import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
+import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
 import { activity, reportOf } from './report.ts'
 
@@ -70,7 +71,7 @@ export class Salon implements SalonGame {
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
-      hunger: 100, thirst: 100, bag: [],
+      hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0,
       morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null
     }
   }
@@ -731,6 +732,13 @@ export class Salon implements SalonGame {
     return this.keepOrUndo(() => s.bag.splice(slot, 1))
   }
 
+  /** The owner walked: Stamina falls by the metre (never below 0). The next autosave keeps it. */
+  walk(metres: number) {
+    if (!Number.isFinite(metres) || metres <= 0) return
+    const s = this.state
+    s.stamina = Math.max(0, s.stamina - metres * staminaPerMetre)
+  }
+
   /** Food changes save at once; when the save fails (storage full, a newer save elsewhere) the change is undone. */
   private keepOrUndo(change: () => void) {
     const s = this.state
@@ -865,6 +873,8 @@ export class Salon implements SalonGame {
       this.state.bedtime = Math.min(midnight, Math.floor(clockMinutes(this.state)))
       if (!this.endDay(true)) return 'refused'
       this.resetDay()
+      // A night's sleep: Stamina back to the full tank, in the same one write.
+      this.state.stamina = staminaMax(this.state.strength)
       saved = persist(this.store, this.state)
       this.lastSave = saved
       return saved ? 'slept' : 'unsaved'

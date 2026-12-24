@@ -793,8 +793,10 @@ export const vi: Record<string, string> = {
   // Phase 4: hunger, thirst, the bag, and the restaurant and café.
   'Hunger': 'Đói', 'Thirst': 'Khát', 'Low': 'Thấp',
   'Hunger {n} of 100': 'Đói {n} trên 100', 'Thirst {n} of 100': 'Khát {n} trên 100',
+  'Stamina {n} of {max}': 'Thể lực {n} trên {max}', 'Strength level {n}': 'Sức mạnh cấp {n}',
   'Bag {n}/12': 'Túi {n}/12', 'Bag': 'Túi', 'Close': 'Đóng', 'Empty slot': 'Ô trống', 'Choose an item': 'Chọn một món',
   'You’re getting hungry': 'Bạn bắt đầu thấy đói', 'You’re getting thirsty': 'Bạn bắt đầu thấy khát',
+  'You’re getting tired': 'Bạn bắt đầu thấy mệt',
   'Your bag is empty. Buy food at the restaurant and drinks at the café.': 'Túi đang trống. Mua đồ ăn ở nhà hàng và đồ uống ở quán cà phê.',
   'Hunger +{n}': 'Đói +{n}', 'Thirst +{n}': 'Khát +{n}', 'Eat': 'Ăn', 'Drink': 'Uống', 'Drop': 'Bỏ đi',
   'Noodle soup': 'Phở', 'Rice bowl': 'Cơm tô', 'Sandwich': 'Bánh mì kẹp', 'Iced tea': 'Trà đá', 'Coffee': 'Cà phê',

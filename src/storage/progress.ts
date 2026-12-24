@@ -10,6 +10,7 @@ import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { pets, validName, isPot, styles } from '../content/home.ts'
 import { withNeeds } from '../content/food.ts'
+import { withBody } from '../content/body.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'elan.salon'
@@ -95,7 +96,8 @@ function withRestock<T extends State>(s: T): T {
     // A damaged report never costs the salon: it is dropped here and rebuilt after loading when the salon is closed.
     if (s.report === undefined || (s.report !== null && !validReport(s.report))) s.report = null
   }
-  return withNeeds(s)
+  // Version 14 adds Stamina and Strength: older saves start rested at Strength 1.
+  return withBody(withNeeds(s))
 }
 const validSwap = (x: State['substitutes'][number]) => !!x && text(x.name) && text(x.wanted) && text(x.got)
 function validReport(r: DayReport) {
@@ -227,7 +229,7 @@ function loadSave(store: Store | null, initial: State): State {
     if (!raw) return initial
     const save = JSON.parse(raw)
     // Every branch passes through withRestock, which also fills in Phase 4's hunger, thirst and bag (version 12).
-    if (save?.version >= 9 && save.version <= 13) {
+    if (save?.version >= 9 && save.version <= 14) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
       if (save.version === 9) stockUp(save.state)
@@ -310,7 +312,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 13, state }))
+    store.setItem(key, JSON.stringify({ version: 14, state }))
     return true
   } catch { return false }
 }

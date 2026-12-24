@@ -15,6 +15,17 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-24 · Development moves to `dev`
+
+- **Decision (owner, relayed by Codex).** All development is committed and pushed to `dev`. Nobody commits or pushes to `main` or merges a release on their own; Codex merges `dev` into `main` only after the owner explicitly approves each release. `dev` was created from `main` at 30f89d7. Recorded in [AGENTS.md](../AGENTS.md#branches-and-releases) and the [README](../README.md#codex-sessions).
+
+## 2026-12-24 · Stamina, and the Strength ring
+
+- [x] **Built** from the [design](superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md) (Codex: no blockers). Only walking drains Stamina (0.08 per metre, real movement only: a step into a wall or the bicycle costs nothing), on the salon floor, the street and every room. Sleeping refills it to the tank, which Strength sets (100 at level 1, plus 20 per level). Below 25 the owner walks slower and frowns, and a note says "You’re getting tired". Save version 14; older saves start rested at Strength 1.
+- **Rings for every stat.** The stats bar now draws hunger, thirst, Stamina and Strength from one list ([stats.ts](../src/ui/stats.ts)). Strength shows its level in the middle and fills toward the next level; it stays at level 1 until the gym (step 3).
+- [x] **Checked.** TypeScript; `npm test` 178/178 (new [stamina](../tests/stamina.test.mjs) and [stats ring](../tests/stats.test.mjs) tests). Live in Playwright: 13.8 m on the street took Stamina from 25.8 to 24.7 and turned the ring low; the note fired when crossing the line; the salon floor drains too; sleeping refilled it to 100; the four rings fit at 390 px and 1280 px.
+- **Still to check.** The drain rate over a normal played day (a shift and a town trip should end above the low line); the Vietnamese labels in the real UI.
+
 ## 2026-12-23 · Home and the daily clock
 
 - [x] **Built** from the [design](superpowers/specs/2026-12-23-home-and-daily-clock-design.md) (reviewed by Codex; rounds 2 and 3 are cited in it) and the [plan](superpowers/plans/2026-12-23-home-and-daily-clock.md). Save version 13 adds the `morning` phase and `morning`, `stoppedAt`, `afterHours`, `bedtime` and `report` ([salon.ts](../src/game/salon.ts), [clock.ts](../src/game/clock.ts), [report.ts](../src/game/report.ts)). The day runs 07:00 → 09:00 (élan opens itself) → 17:00 → midnight; off-shift time moves at 3.5 game minutes a second. `sleep()` closes for the night if needed, settles the bills in `endDay` (borrowing 500 at a time), and wakes the save at 07:00 in one storage write.

@@ -138,13 +138,15 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 - The apartment is on the existing street. The player walks home, enters the apartment and goes to bed. Closing the salon leaves the player where they are.
 - The apartment has a bed for rest, a sofa and a wardrobe. Players can change outfits only at home. The Décor store will sell home furnishings and decorations that players can reposition in the apartment.
 
-**Stamina and Strength (agreed December 23, planned)**
+**Stamina and Strength (decided December 24; Stamina in progress, the gym next)**
 
-- **Stamina** joins hunger and thirst on the stats bar, as an icon. It drains through the day and a little in the evening, and sleeping in the apartment's bed refills it; going to bed earlier means waking up fuller.
-- Low stamina makes the owner **walk slower** and show a **tired face**, like low hunger or thirst.
-- **Strength** is earned with a workout mini-game at a new gym on the street. A workout costs stamina, and the Strength it earns lands when the owner sleeps (recovery).
-- Strength makes stamina drain slower and tiredness slow the owner down less. It changes how the owner feels and moves, never the business (guests, staff, prices).
+- **Stamina** is today's energy. Only **walking** drains it: on the salon floor, on the street and in every room. Standing, painting and time passing cost nothing. Sleeping in the bed refills it to full.
+- Below 25 the owner is tired: they **walk slower** and **frown**, like low hunger or thirst.
+- **Strength** is how fit the owner is over time. It sets the size of the Stamina tank (100 at level 1, plus 20 per level), while every metre costs the same, so a stronger owner walks further before getting tired.
+- Strength grows at a new **gym** on the street (the next step). It changes how the owner feels and moves, never the business (guests, staff, prices).
+- **Every stat is a ring** on the stats bar: hunger, thirst, Stamina, and Strength (its level in the middle, filling toward the next level).
 - The bag stays at 12 slots whatever the owner's Strength.
+- Design: [Stamina, and the Strength ring](superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md).
 
 **Decided December 23 (built)**
 

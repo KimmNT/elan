@@ -1,25 +1,8 @@
 import * as T from 'three'
 import { move, route, floorHeight, type Point } from './paths.ts'
 import { createWalkers } from './walkers.ts'
-import type { Place } from './street.ts'
+import { stops, type Place } from './layout.ts'
 import type { Look } from '../content/wardrobe.ts'
-
-// Arrive on the pavement, clear of the café chairs and parked bicycle.
-const stops: Record<Place, Point> = {
-  home: { x: -37, z: 2.2 },
-  decor: { x: -31, z: 2.2 },
-  library: { x: -24, z: 2.1 },
-  rentWest: { x: -18, z: 2.3 },
-  restaurant: { x: -12, z: 2.75 },
-  cafe: { x: -6.15, z: 2.58 },
-  salon: { x: 0, z: 1.63 },
-  shop: { x: 6, z: 2.55 },
-  supply: { x: 12, z: 2.2 },
-  fashion: { x: 18, z: 2.2 },
-  cityhall: { x: 24, z: 2.1 },
-  rentEast: { x: 30, z: 2.3 },
-  park: { x: -4, z: 10.85 },
-}
 const movement = {
   KeyW: [0, -1],
   KeyS: [0, 1],

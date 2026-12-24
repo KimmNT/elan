@@ -3,6 +3,8 @@ import { frameTown } from './camera.ts'
 import { createWalk } from './walk.ts'
 import { floorHeight } from './paths.ts'
 import { makeStreet, places, type Place } from './street.ts'
+import { rows, rowsCovering, type RowId } from './layout.ts'
+import { placeAt } from './hits.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { Interior, Spot } from './interior.ts'
 
@@ -52,7 +54,7 @@ export function createMap(
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
   const scene = new T.Scene()
-  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 95)
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 110)
   const print = printPass()
   const street = makeStreet(scene)
   const walk = createWalk(scene, nearChanged, look)
@@ -73,7 +75,8 @@ export function createMap(
   scene.add(sky, sun, ...lanterns)
   const horizon = new T.Color()
   scene.background = horizon
-  scene.fog = new T.Fog('#ffdcb7', 41, 57)
+  // The haze starts past the back row (about 55 units from the camera in the map view) and hides the far blocks.
+  scene.fog = new T.Fog('#ffdcb7', 58, 80)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let room: Interior | null = null,
     held = () => false,
@@ -98,6 +101,32 @@ export function createMap(
     shadowX = 0,
     shadowZ = 0,
     shadowHalf = 0
+  // How opaque each row is drawn: a row standing between the camera and the owner fades so they stay in sight.
+  const rowIds = Object.keys(rows) as RowId[]
+  const shown = Object.fromEntries(rowIds.map(id => [id, 1])) as Record<RowId, number>
+  /** Ease every row towards its wanted opacity; true while any row is still changing. */
+  function fadeRows(dt: number) {
+    // Only the map views show every row whole: on foot the row stays faded while a place's card is open too.
+    const covering = onFoot ? rowsCovering(walk.position) : []
+    let changing = false
+    for (const id of rowIds) {
+      const want = covering.includes(id) ? 0.25 : 1,
+        was = shown[id]
+      if (was === want) continue
+      const step = reduced.matches ? 1 : Math.min(1, dt * 6)
+      shown[id] = Math.abs(want - was) < 0.01 ? want : was + (want - was) * step
+      for (const material of street.rows[id].materials) {
+        const transparent = shown[id] < 1
+        if (material.transparent !== transparent) {
+          material.transparent = transparent
+          material.needsUpdate = true
+        }
+        material.opacity = shown[id]
+      }
+      changing = true
+    }
+    return changing
+  }
   function placeSun() {
     sun.position.set((night ? 12 : -12) + shadowX, 19, 10 + shadowZ)
     sun.target.position.set(shadowX, 0, shadowZ)
@@ -123,7 +152,7 @@ export function createMap(
       const { x, y, z } = places[key]
       point.set(x, y, z).project(camera)
       const pin = pins[key]
-      pin.style.visibility = Math.abs(point.x) <= 0.97 ? '' : 'hidden'
+      pin.style.visibility = Math.abs(point.x) <= 0.97 && Math.abs(point.y) <= 1 ? '' : 'hidden'
       pin.style.left = ((point.x + 1) * width) / 2 + 'px'
       pin.style.top = Math.max(width > 760 && height > 520 ? 140 : 99, ((1 - point.y) * height) / 2) + 'px'
     }
@@ -205,6 +234,8 @@ export function createMap(
         if (Math.abs(focus - was.focus) > 1e-4 || Math.abs(depth - was.depth) > 1e-4) gliding = true
       }
     }
+    // A row fading in or out keeps the frames coming until it settles.
+    if (fadeRows(dt)) gliding = true
     dirty = false
     const t = reduced.matches ? 0 : now * 0.00042
     street.boat.position.set(-1.78 + Math.sin(t * 0.57) * 2.52, -0.53 + 0.034 * Math.sin(t * 3), 6.2)
@@ -217,19 +248,12 @@ export function createMap(
     }
   }
   requestAnimationFrame(draw)
-  // One simple hit volume per place keeps pointer moves independent of scenery detail.
   const ray = new T.Raycaster()
-  const bounds = keys.map((key) => {
-    const { x, y } = places[key]
-    const half = key === 'cityhall' ? 3.1 : 2.86
-    return key === 'park'
-      ? new T.Box3(new T.Vector3(-10, 0, 8.4), new T.Vector3(11, 1, 22))
-      : new T.Box3(new T.Vector3(x - half, 0, -4.9), new T.Vector3(x + half, y - 0.6, key === 'salon' ? 0.68 : -0.14))
-  })
   function hit(e: MouseEvent) {
     if (selected) return null
     ray.setFromCamera(new T.Vector2((e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2), camera)
-    return keys.find((_, i) => ray.ray.intersectsBox(bounds[i])) ?? null
+    // On foot a click passes through a faded row to the ground behind it (hits.ts).
+    return placeAt(ray.ray, onFoot ? walk.position : null)
   }
   const floor = new T.Plane(new T.Vector3(0, 1, 0), 0)
   function pointOnStreet(e: MouseEvent) {
@@ -243,7 +267,8 @@ export function createMap(
     walk.walkTo({ x: p.x, z: p.z })
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
-  // In the map views a sideways drag pans along the street, so narrow screens can reach every building.
+  // In the map views a sideways drag pans along the town, so narrow screens can reach every building. All three rows
+  // always fit the map's height (camera.ts), so there is nothing to pan north or south.
   let drag: { x: number; focus: number; moved: boolean } | null = null
   // Inside a store every pointer goes to the room first, so a tap never reaches a street building behind it.
   const ndc = (e: MouseEvent): [number, number] => [(e.clientX / width) * 2 - 1, 1 - (e.clientY / height) * 2]

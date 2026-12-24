@@ -1,3 +1,19 @@
+# A town in three rows (before the gym)
+
+[Design](docs/superpowers/specs/2026-12-24-three-row-town-design.md)
+
+- [x] Layout agreed with the owner: three rows of five, four shops for rent, gym lot beside home
+- [x] Design written; builder check answered (front row faces the camera, park keeps its props, map views keep pins and don't fade)
+- [x] Owner approves the design (Library moved beside City Hall, a fourth shop for rent)
+- [x] Plan and build: layout, routing, camera, three rows drawn, gym and `rentNorth` cards, row fade
+- [x] Live checks: all 15 doors reached by fast travel, cross-row walks, the fade on the lane, map views at 390 and 1280; midnight walk home from the Library's end by test
+- [ ] Frame rate against the previous build (the Playwright browser read 1.5 fps on both; check in a normal window)
+- [ ] Entering each room on a real trip from the salon (rooms are unchanged; doors checked in the demo only)
+- [x] Landing entry, project log, story doc
+- [x] Reviews: fresh reviewer (lane taps, card fade) and Codex (camera cut, walk lengths, taps through faded rows), all fixed; owner chose the alley beside élan and kept every road as it is
+- [x] Codex review (round 4: ok to commit), commit and push to `dev`
+- Then: step 3, the gym
+
 # Stamina, and the Strength ring (Stamina and Strength, step 2)
 
 [Design](docs/superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md)

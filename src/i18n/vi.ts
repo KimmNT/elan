@@ -30,6 +30,10 @@ export const vi: Record<string, string> = {
   'Nail supply': 'Cửa hàng đồ nail',
   'Visit City Hall': 'Ghé tòa thị chính',
   'Visit the library': 'Ghé thư viện',
+  'Gym': 'Phòng tập',
+  'Visit the gym': 'Ghé phòng tập',
+  'Weights, a mat and a coach, beside your townhouse. It opens soon: training here will build Strength.':
+    'Tạ, thảm tập và huấn luyện viên, ngay cạnh nhà phố của bạn. Phòng tập sắp mở cửa: tập ở đây sẽ tăng Sức mạnh.',
   'Look at the menu': 'Xem thực đơn',
   'Visit the nail supply store': 'Ghé cửa hàng đồ nail',
   'Visit the fashion store': 'Ghé cửa hàng thời trang',

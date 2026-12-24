@@ -3,6 +3,7 @@ import { defaultLook, type Look } from '../content/wardrobe.ts'
 import { Person } from '../world/people.ts'
 import { finish, group, oval } from '../world/props.ts'
 import { floorHeight, move, route, standing, walkable } from './paths.ts'
+import { rows, type RowId } from './layout.ts'
 
 type Point = { x: number; z: number }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -93,15 +94,21 @@ export function createWalkers(scene: T.Scene, look: Look = defaultLook('female')
   // Lily no longer stands outside the café: since Phase 4 she sits at her table inside it (src/town/interior.ts).
   // Neighbours who stroll back and forth along their own stretch of pavement, and pause for the owner.
   // Lanes that share a stretch keep at least 0.45 apart, so neighbours pass rather than walk through each other.
+  // Three on the main street, two on the lane and two on the front row's pavement (z is in front of each row).
   const strollers = [
-    { person: 4, from: -7.8, to: 7.8, z: 3.85, phase: -1.4 },
-    { person: 2, from: -32, to: -10, z: 2.85, phase: 0.3, man: true },
-    { person: 8, from: -20, to: 4, z: 3.35, phase: 2.1, man: true },
-    { person: 3, from: 8, to: 32, z: 3.4, phase: 1 },
-    { person: 7, from: 14, to: 31, z: 3.85, phase: 4 },
-    { person: 5, from: -31, to: -16, z: 3.85, phase: 5.2, man: true },
-    { person: 6, from: 2, to: 20, z: 2.85, phase: 3.3 },
-  ].map(lane => ({ ...lane, body: new Person(scene, lane.person, 'guest', undefined, undefined, lane.man), pace: 2.5 / (lane.to - lane.from) }))
+    { person: 4, from: -7.8, to: 7.8, z: 3.85, row: 'middle', phase: -1.4 },
+    { person: 8, from: -15, to: 4, z: 3.35, row: 'middle', phase: 2.1, man: true },
+    { person: 6, from: 2, to: 15, z: 2.85, row: 'middle', phase: 3.3 },
+    { person: 2, from: -15, to: -2, z: 2.85, row: 'back', phase: 0.3, man: true },
+    { person: 3, from: 0, to: 15, z: 3.4, row: 'back', phase: 1 },
+    { person: 7, from: 12, to: 24, z: 3.85, row: 'front', phase: 4 },
+    { person: 5, from: -24, to: -12, z: 3.85, row: 'front', phase: 5.2, man: true },
+  ].map(({ row, ...lane }) => ({
+    ...lane,
+    z: rows[row as RowId].z + lane.z,
+    body: new Person(scene, lane.person, 'guest', undefined, undefined, lane.man),
+    pace: 2.5 / (lane.to - lane.from),
+  }))
   // Neighbours who stand still outside the shops.
   const standers = standing.map(spot => ({ ...spot, body: new Person(scene, spot.person, 'guest', undefined, undefined, spot.man) }))
   const cat = makeCat(scene)

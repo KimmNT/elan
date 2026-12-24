@@ -1,6 +1,6 @@
 import {
-  createElement, BookOpen, Brush, Coffee, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun, Sparkles,
-  UtensilsCrossed,
+  createElement, BookOpen, Brush, Coffee, Dumbbell, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun,
+  Sparkles, UtensilsCrossed,
 } from 'lucide'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
@@ -459,10 +459,10 @@ function roomPrompt(spot: Spot | null) {
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
-  cityhall: Landmark, library: BookOpen, rentWest: KeyRound, restaurant: UtensilsCrossed, cafe: Coffee,
-  salon: Flower2, shop: KeyRound, supply: Brush, fashion: Shirt, decor: Sofa, rentEast: KeyRound, park: Trees,
-  home: House,
-}
+  cityhall: Landmark, library: BookOpen, rentBack: KeyRound, rentNorth: KeyRound, restaurant: UtensilsCrossed,
+  cafe: Coffee, salon: Flower2, shop: KeyRound, supply: Brush, fashion: Shirt, decor: Sofa, rentEast: KeyRound,
+  park: Trees, home: House, gym: Dumbbell,
+} satisfies Record<Place, unknown>
 const card = find('section'),
   dialog = find<HTMLDialogElement>('dialog')
 const time = find('button#time')
@@ -500,7 +500,9 @@ const walkHint = matchMedia('(pointer: coarse)').matches ? 'Tap the street to wa
 const actionLabels: Record<Place, string> = {
   cityhall: 'Visit City Hall',
   library: 'Visit the library',
-  rentWest: 'View shop',
+  rentBack: 'View shop',
+  rentNorth: 'View shop',
+  gym: 'Visit the gym',
   restaurant: 'Enter the restaurant',
   salon: 'Enter élan',
   cafe: 'Enter the café',
@@ -521,7 +523,9 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
   fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.'],
   decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
-  rentWest: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
+  gym: ['Gym', 'Weights, a mat and a coach, beside your townhouse. It opens soon: training here will build Strength.'],
+  rentBack: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
+  rentNorth: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
   rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
 }
 

@@ -68,17 +68,22 @@ Collect scenes, dialogue and possible endings in the [story notebook](story.md).
 - The Nail supply store charges 15% less than the computer for the same polish, art and cases. Fashion and Décor charge computer prices.
 - Anything bought in the fashion, manicure supply or décor store is delivered straight to the salon and wardrobe, as a computer purchase is. It does not go in the bag.
 
-### The street (built December 22)
+### The town in three rows (built December 24)
 
-One long street that the camera follows. Buildings stand 6 units apart, west to east:
+The single long street (built December 22) became three rows, because a straight line of a dozen buildings no longer made sense (owner, December 24; [design](superpowers/specs/2026-12-24-three-row-town-design.md)). Every row faces south, with its pavement in front. Lots stand 6 units apart, west to east:
 
-Décor · Library · *For rent* · Restaurant · Café · **élan** · *For rent* · Nail supply · Fashion · City Hall · *For rent*
+- **Back row, on the lane:** Home · Gym · *For rent* · Décor · *For rent*
+- **Middle row, the main street:** Nail supply · *the shop next door* · **élan** · Fashion · *For rent*
+- the canal, with an arched bridge into the park and a flat bridge into the gap west of the café
+- **Front row:** Restaurant · Café · the park · City Hall · Library
 
-- City Hall stands at the east end because the view looks slightly west, so a tower at the west end was cut off at the top of the screen.
-- The three shops for rent are spread out, as the owner asked: one next to élan, one between the library and the restaurant, and one at the far east end.
-- Every building has its own look, sign, pin, walk stop and card. Only the café, the park and the shop next door have scenes so far. The others say they open soon.
-- Seven neighbours stroll the pavement and one stands outside each new building.
-- The map views zoom out to the whole street on wide screens. On tall screens they keep the walking width and pan with a sideways drag.
+- The owner picked the order, and moved the Library from the back row to the front, beside City Hall, so the back row holds a fourth shop for rent.
+- The shop next door keeps its scene and its pedicure spa preview; it now stands west of élan.
+- The gym stands beside the owner’s townhouse and says it opens soon. It is the next step of Stamina and Strength.
+- An alley between élan and the shop next door runs straight through to the lane (owner’s pick, December 24), and footpaths round both ends of the main street join the lane to it too. With the alley, every building on this side of the canal is under 30 steps from élan’s door; the restaurant and the café, across the canal, are about 39.
+- On foot, the camera follows the owner along their row. A row standing between the camera and the owner fades, so the owner stays in sight.
+- The map views show all three rows. On tall screens they keep the walking width and pan with a sideways drag.
+- Seven neighbours stroll the three pavements, and one stands outside each building that opens soon.
 
 ### The shopkeeper’s house
 

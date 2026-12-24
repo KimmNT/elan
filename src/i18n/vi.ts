@@ -872,7 +872,6 @@ export const vi: Record<string, string> = {
   'Margot from the nail supply takes her tea with two sugars and pretends she does not.': 'Margot ở tiệm đồ nail uống trà hai muỗng đường mà cứ giả vờ là không.',
   'Busy hands get thirsty. Keep a drink in your bag.': 'Tay bận thì dễ khát. Giữ sẵn một đồ uống trong túi nhé.',
   // Home and the daily clock
-  'Yesterday at élan': 'Hôm qua ở élan',
   'Bills paid': 'Hóa đơn đã trả',
   'Bedtime pays {due} coins. You are {n} short, so élan takes a loan when you go to bed.': 'Đi ngủ sẽ trả {due} xu. Bạn còn thiếu {n}, nên élan sẽ vay khi bạn đi ngủ.',
   'Bedtime pays {due} coins and leaves {left}. You can stay to clean or decorate.': 'Đi ngủ sẽ trả {due} xu và còn lại {left}. Bạn có thể ở lại dọn dẹp hoặc trang trí.',
@@ -898,5 +897,9 @@ export const vi: Record<string, string> = {
   'Closed · opens at {time}': 'Đã đóng cửa · mở lúc {time}',
   'élan opens at 09:00 · {time}': 'élan mở cửa lúc 09:00 · {time}',
   'élan is closed for the night · {time}': 'élan đã đóng cửa nghỉ đêm · {time}',
-  'Back to the room': 'Quay lại phòng',
+  // Sleeping and waking
+  'Good night': 'Chúc ngủ ngon',
+  'Good morning': 'Chào buổi sáng',
+  'élan borrowed {n} coins last night to pay the bills. Repay it from Bills in the salon.':
+    'Đêm qua élan đã vay {n} xu để trả hóa đơn. Hãy trả nợ ở mục Hóa đơn trong tiệm.',
 }

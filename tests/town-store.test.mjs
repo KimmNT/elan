@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { storePrice } from '../src/content/recipes.ts'
-import { outing, wakingReport } from '../src/town/visit.ts'
+import { outing, wakingLoan } from '../src/town/visit.ts'
 import { clockMinutes, clockText, morningSeconds } from '../src/game/clock.ts'
 
 /** The header's clock: the game's own time, which these tests expect in the 17:00 hour (closing or closed). */
@@ -221,19 +221,26 @@ test('the morning header says when élan opens, on the salon clock', () => {
   assert.deepEqual(trip.status(), ['élan opens at 09:00 · {time}', { time: '07:35' }])
 })
 
-test('waking after a bedtime loan shows yesterday’s report and the loan, without visiting the salon', () => {
+test('waking after a bedtime loan tells only the loan; there is no morning summary', () => {
   const game = managed()
   untilClosed(outing(game), game)
   game.readReport()
   game.state.cash = 0
   assert.equal(game.sleep(), 'slept')
-  const waking = wakingReport(game.state)
-  assert.ok(waking)
-  assert.equal(waking.day, game.state.day - 1)
-  assert.ok(waking.loan > 0)
-  assert.equal(waking.loanUnread, true)
+  const loan = wakingLoan(game.state)
+  assert.ok(loan > 0)
+  assert.equal(loan, game.state.report.loan)
   game.readReport()
-  assert.equal(wakingReport(game.state), null)
+  assert.equal(wakingLoan(game.state), 0)
+})
+
+test('waking after a night with no loan says nothing, even if the closing report was never read', () => {
+  const game = managed()
+  untilClosed(outing(game), game)
+  game.state.cash = 5000
+  assert.equal(game.sleep(), 'slept')
+  assert.equal(game.state.report.unread, true)
+  assert.equal(wakingLoan(game.state), 0)
 })
 
 test('the shift pauses while a store is open, as at the salon computer', () => {

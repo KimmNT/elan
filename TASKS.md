@@ -1,3 +1,11 @@
+# Good night, good morning (owner's requests, December 24)
+
+- [x] Bug: staff walk out again when the owner comes back into the closed salon (reproduced live, root cause in `commute`, fixed, re-checked live)
+- [x] Night fade for every way into bed; morning card on waking
+- [x] No morning summary; a bedtime loan shows as a note on waking (tests/town-store.test.mjs RED → GREEN)
+- [x] Records: landing page entry and Bills copy, project log, story doc
+- [x] Codex review (3 rounds: loan note visibility, reload during the card, clock and input frozen under the cards, inert page), then commit and push to `dev`
+
 # The gym (Stamina and Strength, step 3)
 
 [Design](docs/superpowers/specs/2026-12-24-gym-design.md) · [Plan](docs/superpowers/plans/2026-12-24-gym.md)

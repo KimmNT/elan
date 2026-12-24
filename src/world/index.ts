@@ -24,6 +24,8 @@ export interface WorldState {
   wallHex?: string
   floor?: string
   look?: Look | null
+  /** After hours: staff drawn for the first time now (the owner came back in) have already gone home. */
+  closed?: boolean
   /** Phase 4: the owner's walk speed (0.8 per low need) and whether they frown. */
   walk?: number
   unhappy?: boolean

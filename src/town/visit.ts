@@ -1,19 +1,20 @@
-import type { DayReport, SalonGame, State } from '../game/api.ts'
+import type { SalonGame, State } from '../game/api.ts'
 import type { Store } from '../ui/shop.ts'
 import { clockMinutes, clockText, shiftEnd, wake, opens } from '../game/clock.ts'
 
 /** What the town hands to a store's frame: the salon, which store, and how to step back onto the street. */
 export type StoreVisit = { game: SalonGame; store: Store; leave: () => void }
-/** What the town hands to the home frame: the salon, the wardrobe or last night's report, and how to close it. */
-export type HomeVisit = { game: SalonGame; show: 'wardrobe' | 'yesterday'; leave: () => void }
+/** What the town hands to the home frame (the wardrobe): the salon, and how to close it. */
+export type HomeVisit = { game: SalonGame; leave: () => void }
 
 /**
- * Last night's report to show on waking ("Yesterday at élan"): a report of an earlier day the owner has not read, or
- * a bedtime loan they have not seen. `null` once read (`readReport()`), or before the first night.
+ * What waking up tells the owner: only a loan élan took at bedtime to pay the bills, which they have not seen yet.
+ * There is no morning summary (the owner's call, December 24): the bills are on the closing report in the salon.
+ * 0 once seen (`readReport()`), after a night without a loan, or before the first night.
  */
-export function wakingReport(s: State): DayReport | null {
+export function wakingLoan(s: State): number {
   const r = s.report
-  return r && r.day !== s.day && (r.unread || r.loanUnread) ? r : null
+  return r && r.day !== s.day && r.loanUnread ? r.loan : 0
 }
 
 /**

@@ -547,6 +547,67 @@ iframe.store {
   letter-spacing: 0.15em;
   text-transform: uppercase;
 }
+/* A bedtime loan, told once on waking: above the footer, wrapping on a phone, kept at short heights. */
+#loan-note {
+  position: fixed;
+  left: 50%;
+  bottom: 76px;
+  z-index: 5;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: max-content;
+  max-width: min(30rem, calc(100vw - 24px));
+  padding: 12px 10px 12px 18px;
+  border-radius: 18px;
+  background: #fff8ec;
+  color: #2c2a22;
+  box-shadow: 0 6px 22px #0005;
+  font: 600 15px/1.4 Nunito, sans-serif;
+}
+#loan-note p {
+  margin: 0;
+}
+#loan-note button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #efe3cf;
+  color: inherit;
+  cursor: pointer;
+}
+#loan-note button:focus-visible {
+  outline: 3px solid #2f5d4e;
+  outline-offset: 2px;
+}
+#loan-note svg {
+  width: 18px;
+  height: 18px;
+}
+/* Waking: the morning card, warm and light, with the sun rising as in the salon's old day change. */
+#bedtime.morning {
+  background: radial-gradient(ellipse at 50% 35%, #fff4d8, #e2bd96);
+  color: #524534;
+}
+#bedtime svg {
+  animation: rise 1.2s ease both;
+}
+@keyframes rise {
+  from {
+    transform: translateY(0.4em);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bedtime svg {
+    animation: none;
+  }
+}
 /* Talking to a shopkeeper: a box along the bottom of the store, the room still in view above it. */
 section.talk {
   inset: auto 50% 16px auto;

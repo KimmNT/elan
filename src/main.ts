@@ -65,7 +65,7 @@ function snapshot(): WorldState {
     dry:s.dry, pets:Object.keys(s.petNames) as Pet[], cuddled:[...s.cuddled], plants:s.plants, dirt:s.dirt,
     lamp:s.lampOn, decor:s.decorOn, display:s.display,
     wall:s.studio.wall, wallHex:s.studio.wallHex, floor:s.studio.floor,
-    walk:walkFactor(s), unhappy:unhappy(s)
+    walk:walkFactor(s), unhappy:unhappy(s), closed:s.phase==='closed'
   }
   return state
 }
@@ -262,8 +262,6 @@ function open() {
   let watered = game.state.watered.length, dry = game.state.dry
   // The 23:30 warning shows once a day. A save already past it at load (or at midnight) does not warn again.
   let warned = clockMinutes(game.state)>=warning ? game.state.day : 0
-  // Last night's report (and a bedtime loan) opens once, the first time the owner is in the salon the morning after.
-  if (game.state.look && game.state.phase!=='closed' && (game.state.report?.unread || game.state.report?.loanUnread)) ui.yesterday()
   let lastFrame=performance.now(), lastWorld=''
   function frame(now:number) {
     const dt=Math.max(0,Math.min(.2,(now-lastFrame)/1000))

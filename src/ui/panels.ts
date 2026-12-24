@@ -163,14 +163,6 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     panel(t('Day {n} · Salon closed',{n:s.day}),t('Closing report'),
       reportBody(reportOf(s),{due:due.total,shortfall:due.shortfall,cash:s.cash,nextDay:s.day+1}),actions,'receipt')
   }
-  /** Last night's report, at waking or back in the salon the morning after, until it has been read once. */
-  function yesterday() {
-    const r=game.state.report
-    if (!r || game.state.phase==='closed' || r.day===game.state.day) return false
-    game.readReport()
-    panel(t('Day {n}',{n:r.day}),t('Yesterday at élan'),reportBody(r),[['Back to salon',back,'primary']],'receipt')
-    return true
-  }
 
   function practice(d:Design,returnToBook:()=>void){
     back()
@@ -275,5 +267,5 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     dialog.querySelector('.help')!.before(tiles)
     actions.insertAdjacentHTML('afterbegin','<a href="./index.html">'+t('Home')+'</a>')
   }
-  return {menu,creator,consult,checkout,report,yesterday,upgrades,computer,pet,plant}
+  return {menu,creator,consult,checkout,report,upgrades,computer,pet,plant}
 }

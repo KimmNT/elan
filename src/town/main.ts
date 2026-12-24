@@ -1,6 +1,6 @@
 import {
   createElement, BookOpen, Brush, Coffee, Dumbbell, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun,
-  Sparkles, UtensilsCrossed,
+  Sparkles, Sunrise, UtensilsCrossed, X,
 } from 'lucide'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
@@ -13,7 +13,7 @@ import { createMap } from './map.ts'
 import { browserStore, savedLook, sharedStore } from '../storage/progress.ts'
 import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
-import { outing, wakingReport, type HomeVisit, type StoreVisit } from './visit.ts'
+import { outing, wakingLoan, type HomeVisit, type StoreVisit } from './visit.ts'
 import { playHere } from '../ui/elsewhere.ts'
 import { createInterior, type Interior, type Room, type Spot } from './interior.ts'
 import { createTalk, hostOf } from './talk.ts'
@@ -36,6 +36,17 @@ const tracked = sharedStore(browserStore())
 const stale = () => !!tracked?.stale
 let game = owner ? new Salon(tracked) : null
 let trip = game ? outing(game) : null
+// Waking (`at=home&wake`): from the first frame until the morning card clears, the clock stands at 07:00 and the
+// owner cannot move, open the bag or use anything. Set here, before the street is built and the URL is cleaned.
+let dawn = !!trip && params.get('at') === 'home' && params.has('wake')
+/**
+ * While a card covers the page, nothing under it takes focus or a click (Tab then Enter would otherwise still follow
+ * the header link or press the bed button): every part of the page but the cards is inert.
+ */
+function holdPage(on: boolean) {
+  for (const part of document.body.children) if (part.id !== 'bedtime') (part as HTMLElement).inert = on
+}
+if (dawn) holdPage(true)
 // Another tab or window that opens élan's salon or town takes the salon over; this page then stops and waits.
 let away = false
 // Phase 4's stats bar and bag (only when the owner walked out of a salon). It reads `game` afresh on every use.
@@ -156,7 +167,7 @@ function say(text: string) {
 // `bedtime` is set from the first step until the page leaves for the waking URL, and freezes every other action.
 let bedtime: 'bed' | 'cutoff' | 'walking' | 'fading' | 'sleeping' | null = null
 /** 00:00 locks play at once, even while the street is still being built and the walk home has not started. */
-const bedLocked = () => !!bedtime || !!game?.bedtimeDue
+const bedLocked = () => dawn || !!bedtime || !!game?.bedtimeDue
 let walkStarted = 0
 const check: BedtimeCheck = { stillHere: () => claim?.stillHere() ?? false, day: 0, stale }
 // The 23:30 warning shows once a day; a page loaded past it does not repeat it.
@@ -177,7 +188,7 @@ function bedClock() {
   }
   if (game!.bedtimeDue && !bedtime) goToBed()
   // The walk ends at the townhouse door; a walk held up for 40 s (blocked, or a hidden tab) goes to bed anyway.
-  if (bedtime === 'walking' && (map.walk.near === 'home' || performance.now() - walkStarted > 40000)) sleepNow()
+  if (bedtime === 'walking' && (map.walk.near === 'home' || performance.now() - walkStarted > 40000)) fade()
 }
 /** 00:00: save the cutoff, then walk home (on the street), fade (in a store or the restaurant or café) or sleep (at home). */
 function goToBed() {
@@ -200,10 +211,9 @@ function goToBed() {
   workout.cancel()
   if (dialog.open) dialog.close()
   use.hidden = true
-  // Without WebGL 2 there is no street to walk: sleep at once (bedClock waits for the street otherwise).
-  if (!map) return sleepNow()
+  // Without WebGL 2 there is no street to walk: fade to bed at once (bedClock waits for the street otherwise).
+  if (!map) return fade()
   map.lock(true)
-  if (inStore === 'home') return sleepNow()
   if (inStore) return fade()
   // visit() is refused from here on, so close a place card directly.
   current = null
@@ -212,24 +222,100 @@ function goToBed() {
   changeStyle('walk')
   map.select(null)
   map.walk.stop()
-  if (map.walk.near === 'home') return sleepNow()
+  if (map.walk.near === 'home') return fade()
   bedtime = 'walking'
   walkStarted = performance.now()
   say(t('Time for bed'))
   map.walk.approach('home')
 }
-/** Inside a room at midnight the street walk cannot run: fade to "Time for bed" there, then sleep. */
-function fade() {
-  bedtime = 'fading'
+/** A full-screen card over the town: the night one as the owner goes to sleep, the morning one as they wake. */
+function dayCard(morning: boolean, icon: typeof Moon, title: string, note: string) {
   const overlay = document.createElement('div')
   overlay.id = 'bedtime'
+  overlay.classList.toggle('morning', morning)
   overlay.setAttribute('role', 'status')
   const sub = document.createElement('small')
-  sub.textContent = t('Midnight · élan is closed')
-  overlay.append(createElement(Moon), t('Time for bed'), sub)
+  sub.textContent = note
+  overlay.append(createElement(icon), title, sub)
   document.body.append(overlay)
+  return overlay
+}
+/**
+ * Every way into bed ends here: the night card fades in ("Good night" from the bed, "Time for bed" at midnight), then
+ * the owner sleeps. The waking page starts on the same dark card, so the two pages read as one animation.
+ */
+function fade(title = t('Time for bed'), note = t('Midnight · élan is closed')) {
+  bedtime = 'fading'
+  // The page leaves for the waking URL next; a Retry box (a failed save) is added after this, so it stays usable.
+  holdPage(true)
+  const overlay = dayCard(false, Moon, title, note)
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 160 : 1350
   overlay.animate([{ opacity: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 1 }], duration).onfinish = sleepNow
+}
+/**
+ * Waking: last night's dark card gives way to "Day N · Good morning", which fades into the bedroom. A loan élan took
+ * at bedtime is the only news (there is no morning summary; the bills were on the closing report in the salon).
+ */
+function wakeUp() {
+  map?.lock(true)
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const morning = dayCard(true, Sunrise, t('Day {n}', { n: game!.state.day }), t('Good morning'))
+  const night = dayCard(false, Moon, '', '')
+  night.replaceChildren()
+  night.animate([{ opacity: 1 }, { opacity: 0 }], reduce ? 120 : 700).onfinish = () => night.remove()
+  const shown = morning.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], reduce ? 400 : 2600)
+  shown.onfinish = () => {
+    morning.remove()
+    dawn = false
+    holdPage(false)
+    map?.lock(false)
+    loanNote()
+  }
+}
+/**
+ * A bedtime loan élan has not told the owner about yet: a note above the footer that wraps on a phone and stays at
+ * short heights (where the footer hint is hidden), until it is closed. It comes from the save, not the waking URL,
+ * so a reload during the morning card still shows it. It counts as seen only once it is on screen, in a visible tab,
+ * on this page's own, current copy of the same day.
+ */
+function loanNote() {
+  if (!game || away || bedtime || dawn || find('#loan-note')) return
+  const loan = wakingLoan(game.state)
+  if (!loan) return
+  const day = game.state.day
+  const note = document.createElement('aside')
+  note.id = 'loan-note'
+  note.setAttribute('role', 'status')
+  const text = document.createElement('p')
+  text.textContent = t('élan borrowed {n} coins last night to pay the bills. Repay it from Bills in the salon.', { n: loan })
+  const close = document.createElement('button')
+  close.type = 'button'
+  close.setAttribute('aria-label', t('Close'))
+  close.append(createElement(X))
+  note.append(text, close)
+  document.body.append(note)
+  // Always just above the footer, whose height changes with the width (it wraps on a phone) and with its button.
+  const footer = find('footer')
+  const place = () => { note.style.bottom = `${Math.max(12, innerHeight - footer.getBoundingClientRect().top + 10)}px` }
+  const watch = new ResizeObserver(place)
+  watch.observe(footer)
+  addEventListener('resize', place)
+  place()
+  close.onclick = () => {
+    watch.disconnect()
+    removeEventListener('resize', place)
+    note.remove()
+  }
+  const seen = () => {
+    if (document.hidden) return
+    document.removeEventListener('visibilitychange', seen)
+    if (!note.isConnected || !game || away || bedtime || stale() || !claim?.stillHere()) return
+    if (game.state.day !== day || wakingLoan(game.state) !== loan) return
+    game.readReport()
+  }
+  document.addEventListener('visibilitychange', seen)
+  // Two frames: the note has been laid out and painted before it is marked as read.
+  requestAnimationFrame(() => requestAnimationFrame(seen))
 }
 /**
  * End the day (bills, loans, report) in one write, then wake at home on the next morning. From here on `bedtime` is
@@ -254,7 +340,8 @@ function bed() {
   check.day = game!.state.day
   map.lock(true)
   map.room?.stop()
-  sleepNow()
+  use.hidden = true
+  fade(t('Good night'), t('élan is closed for the night'))
 }
 if (trip) {
   showStatus()
@@ -268,7 +355,7 @@ if (trip) {
     bar: needsBar,
     game: () => (away ? null : game),
     // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
-    allowed: () => !away && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && mode === 'walk',
+    allowed: () => !away && !dawn && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && mode === 'walk',
     release: () => {
       map?.walk.stop()
       map?.room?.stop()
@@ -287,7 +374,9 @@ if (trip) {
     bag?.update()
     // Talking to a host, browsing their catalog or menu, or a gym workout (its card, game and result) pauses the
     // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
-    if (!away && !document.hidden) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || !!document.querySelector('iframe.store'))
+    // Nor are the night card (the owner sleeps at the minute they lay down) and the morning card (07:00 holds).
+    const carded = dawn || bedtime === 'bed' || bedtime === 'fading'
+    if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || !!document.querySelector('iframe.store'))
     last = now
     showStatus()
     // A door that opens or closes while the owner stands at it changes its button.
@@ -309,15 +398,15 @@ if (trip) {
 const stores: Place[] = ['supply', 'fashion', 'decor']
 let closeStore = () => false
 let shopping: Store | 'home' | null = null
-/** At home: the wardrobe, or last night's report on waking, in a frame like a store's catalog. */
-function openHome(show: HomeVisit['show']) {
+/** At home: the wardrobe, in a frame like a store's catalog. */
+function openHome() {
   if (away || bedtime || !game || document.querySelector('iframe.store')) return
   refresh()
   shopping = 'home'
   map.room?.stop()
   const frame = document.createElement('iframe')
   frame.className = 'store'
-  frame.title = t(show === 'wardrobe' ? 'Wardrobe' : 'Yesterday at élan')
+  frame.title = t('Wardrobe')
   const teardown = () => {
     if (!frame.isConnected) return false
     shopping = null
@@ -328,7 +417,6 @@ function openHome(show: HomeVisit['show']) {
   closeStore = teardown
   ;(window as Window & { elanHome?: HomeVisit }).elanHome = {
     game,
-    show,
     leave: () => {
       if (!teardown() || away) return
       dress()
@@ -491,7 +579,7 @@ function roomAct(spot: Spot) {
   if (spot === 'wardrobe') {
     map.room?.stop()
     roomPrompt(null)
-    return openHome('wardrobe')
+    return openHome()
   }
   if (inStore === 'home') return
   map.room?.stop()
@@ -738,6 +826,10 @@ if (!canvas.getContext('webgl2', { antialias: true })) {
   find('#pins').hidden = true
   find('nav').hidden = true
   time.hidden = true
+  // No bedroom to wake in, so no morning card: the clock runs from 07:00 at once.
+  dawn = false
+  holdPage(false)
+  loanNote()
 } else {
   await document.fonts.load('600 28px Fraunces').catch(() => {})
   setup()
@@ -788,8 +880,8 @@ function setup() {
   })
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    // Going to bed (or walking home at midnight): the keys do nothing until the next morning loads.
-    if (bedtime) return
+    // Going to bed (or walking home at midnight), or the morning card: the keys do nothing until the bedroom shows.
+    if (bedtime || dawn) return
     // In a store the keys walk the room; while talking or shopping they belong to the talk box or the catalog.
     if (inStore) {
       // Escape closes a menu even when focus has moved off it (to Dusk, say); its own handler stops the key otherwise.
@@ -833,7 +925,9 @@ function setup() {
   })
   if (waking) {
     enterStore('home', 'bed')
-    // Last night's report (or a bedtime loan) opens once, before the owner steps out, unless élan already showed it.
-    if (game && wakingReport(game.state)) openHome('yesterday')
+    wakeUp()
+  } else {
+    // A bedtime loan not yet seen (the page reloaded during the morning card, say) is told here instead.
+    loanNote()
   }
 }

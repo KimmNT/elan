@@ -235,6 +235,12 @@ export class World implements SalonWorld {
         model.root.position.set(x,0,z)
         model.root.rotation.y=yaw
         employee={model,serving,destination:{x,z},yaw,path:[],speed:0}
+        // Coming back in after hours (or hiring then): the staff went home at closing, so they are not drawn at their
+        // posts to walk out a second time. They step in through the door when the salon opens.
+        if (state.closed) {
+          employee.away=true
+          model.root.visible=false
+        }
         this.employees.set(key,employee)
       } else if (employee.leaving || employee.away) {
         // Keep walking out; the new post is used when the salon opens again.

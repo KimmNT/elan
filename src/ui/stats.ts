@@ -1,5 +1,5 @@
 import { isLow } from '../content/food.ts'
-import { isTired, staminaMax } from '../content/body.ts'
+import { isTired, staminaMax, topStrength } from '../content/body.ts'
 
 /**
  * What each ring on the stats bar shows. Every stat is a ring: hunger and thirst out of 100, Stamina against the
@@ -25,7 +25,9 @@ const need = (stat: 'hunger' | 'thirst', value: number, label: string): Ring => 
 }
 
 export function statRings(s: Stats): Ring[] {
-  const tank = staminaMax(s.strength), stamina = Math.ceil(s.stamina), progress = Math.round(s.strengthProgress * 100)
+  // At the top level there is no next level to fill toward: the ring shows full.
+  const top = s.strength >= topStrength
+  const tank = staminaMax(s.strength), stamina = Math.ceil(s.stamina), progress = top ? 100 : Math.min(99, Math.round(s.strengthProgress * 100)) // full only at the level-up itself
   return [
     need('hunger', s.hunger, 'Hunger {n} of 100'),
     need('thirst', s.thirst, 'Thirst {n} of 100'),
@@ -35,7 +37,7 @@ export function statRings(s: Stats): Ring[] {
     },
     {
       stat: 'strength', fill: progress, now: progress, max: 100, low: false,
-      label: 'Strength level {n}', values: { n: String(s.strength) }, centre: String(s.strength),
+      label: top ? 'Strength level {n} (max)' : 'Strength level {n}', values: { n: String(s.strength) }, centre: String(s.strength),
     },
   ]
 }

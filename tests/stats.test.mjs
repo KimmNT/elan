@@ -32,3 +32,17 @@ test('the strength ring carries the level for its badge and fills toward the nex
   assert.equal(r.centre, '2')
   assert.deepEqual(r.values, { n: '2' })
 })
+
+test('an unfinished strength ring never reads 100%', () => {
+  const r = ring(state({ strength: 2, strengthProgress: 0.99952 }), 'strength')
+  assert.equal(r.fill, 99)
+  assert.equal(r.now, 99)
+})
+
+test('at the top level (10) the strength ring shows full and says it is the most', () => {
+  const r = ring(state({ strength: 10, strengthProgress: 0, stamina: 280 }), 'strength')
+  assert.equal(r.fill, 100)
+  assert.equal(r.now, 100)
+  assert.equal(r.centre, '10')
+  assert.equal(r.label, 'Strength level {n} (max)')
+})

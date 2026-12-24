@@ -5,15 +5,16 @@ import type { Look } from '../content/wardrobe.ts'
 import { contactTexture } from './walkers.ts'
 import type { Store } from '../ui/shop.ts'
 import type { FoodPlace } from '../content/food.ts'
+import type { Station } from '../content/gym.ts'
 import { t } from '../i18n/index.ts'
 
-/** A room the owner can walk into: the three stores, (Phase 4) the restaurant and the café, and the owner's home. */
-export type Room = Store | FoodPlace | 'home'
+/** A room the owner can walk into: the three stores, (Phase 4) the restaurant and the café, the owner's home and the gym. */
+export type Room = Store | FoodPlace | 'home' | 'gym'
 /**
- * Where the owner can stand inside a room: by the counter, at the door back to the street, at Lily's café table, or
- * at home by the bed, the sofa or the wardrobe.
+ * Where the owner can stand inside a room: by the counter, at the door back to the street, at Lily's café table, at
+ * home by the bed, the sofa or the wardrobe, or in the gym at one of its three stations (the coach is at the counter).
  */
-export type Spot = 'keeper' | 'door' | 'lily' | 'bed' | 'sofa' | 'wardrobe'
+export type Spot = 'keeper' | 'door' | 'lily' | 'bed' | 'sofa' | 'wardrobe' | Station
 type Point = { x: number; z: number }
 type Block = { x0: number; x1: number; z0: number; z1: number }
 
@@ -39,6 +40,24 @@ const theme: Record<Room, { wall: number; floor: number; trim: number; person: n
   cafe: { wall: 0xe4ece2, floor: 0xc49a6c, trim: 0x5f8a73, person: 7 },
   // No host at home (`person` is unused there).
   home: { wall: 0xf3e6d8, floor: 0xb68a62, trim: 0xc07a62, person: 0 },
+  // Coach Marcus at the gym's front desk.
+  gym: { wall: 0xe3e7e6, floor: 0x8f857c, trim: 0x4f6d8a, person: 4, man: true },
+}
+// The gym: the weight bench along the back wall on the left, the punching bag hanging to its right, and the jump-rope
+// mat in the open floor at the front. Each station has a spot in front of it where the owner stands to train.
+// The bench stands a little off the wall, so the bar across its head has room for both plates.
+const benchBlock: Block = { x0: -3.5, x1: -1.9, z0: -2.75, z1: -2.1 }
+const benchAt: Point = { x: -2.7, z: -1.5 }
+const bagHang: Point = { x: -0.6, z: -2.3 }
+const bagBlock: Block = { x0: -0.9, x1: -0.3, z0: -2.6, z1: -2.0 }
+const bagAt: Point = { x: -0.6, z: -1.4 }
+const ropeMat: Point = { x: 1.4, z: 1.2 }
+const ropeAt: Point = { x: 1.4, z: 1.2 }
+/** Each station and where the owner stands to use it, facing the bench or the bag, or out of the room on the mat. */
+export const gymStations: Record<Station, { at: Point; yaw: number }> = {
+  bench: { at: benchAt, yaw: Math.PI },
+  bag: { at: bagAt, yaw: Math.PI },
+  rope: { at: ropeAt, yaw: 0 },
 }
 // Home: the bed's head against the back wall on the right, the wardrobe on the back wall to the left, the sofa along
 // the right wall at the front facing the room. Each has a spot in front of it where the owner stands to use it.
@@ -391,6 +410,8 @@ function decorate(scene: T.Scene, store: Room, blocks: Block[]) {
     oval(scene, 1.0, 1.4, -1.55, 0.12, 0.06, 0.12, 0x759d95)
   } else if (store === 'home') {
     furnish(scene, blocks)
+  } else if (store === 'gym') {
+    equip(scene, blocks)
   } else {
     dining(scene, store, blocks)
   }
@@ -586,6 +607,57 @@ function furnish(scene: T.Scene, blocks: Block[]) {
   pendant(scene, 0.4, 0.4, 0xf3d9a8)
 }
 
+/** The gym's three stations, a mirror and posters, and the coach's desk (the shell's counter). */
+function equip(scene: T.Scene, blocks: Block[]) {
+  const steel = 0x8d949a, dark = 0x34383c, pad = 0x2f4e6a, plate = 0x2b2b2e
+  // A bar lying along x: a thin steel cylinder turned on its side, with a weight plate at each end.
+  const bar = (x: number, y: number, z: number, length: number) => {
+    cylinder(scene, x, y, z, 0.025, 0.025, length, steel).rotation.z = Math.PI / 2
+    for (const side of [-1, 1]) cylinder(scene, x + side * (length / 2 - 0.12), y, z, 0.2, 0.2, 0.07, plate).rotation.z = Math.PI / 2
+  }
+  // The weight bench: a padded bench along the back wall, uprights at its head and the bar resting on them.
+  const { x0, x1, z0, z1 } = benchBlock, bx = (x0 + x1) / 2, bz = (z0 + z1) / 2
+  for (const x of [x0 + 0.25, x1 - 0.25]) box(scene, x, 0.2, bz, 0.08, 0.4, 0.3, dark)
+  box(scene, bx, 0.45, bz, x1 - x0 - 0.2, 0.12, 0.34, pad, 0.05)
+  for (const z of [z0 + 0.06, z1 - 0.06]) box(scene, x0 + 0.3, 0.6, z, 0.06, 1.2, 0.06, dark)
+  // The bar crosses the bench's head (along z on the uprights), so it is drawn here turned the other way.
+  cylinder(scene, x0 + 0.3, 1.2, bz, 0.025, 0.025, 1.1, steel).rotation.x = Math.PI / 2
+  for (const side of [-1, 1]) cylinder(scene, x0 + 0.3, 1.2, bz + side * 0.42, 0.18, 0.18, 0.07, plate).rotation.x = Math.PI / 2
+  blocks.push(benchBlock)
+  // A rack of dumbbells beside the bench.
+  box(scene, -1.45, 0.3, -2.75, 0.5, 0.6, 0.36, dark)
+  for (let i = 0; i < 3; i++) bar(-1.45, 0.66 - i * 0.2, -2.75, 0.42)
+  blocks.push({ x0: -1.75, x1: -1.15, z0: -3, z1: -2.5 })
+  // The punching bag on a chain from a ceiling mount.
+  box(scene, bagHang.x, 3.12, bagHang.z, 0.4, 0.08, 0.4, dark)
+  cylinder(scene, bagHang.x, 2.55, bagHang.z, 0.012, 0.012, 1.1, steel)
+  cylinder(scene, bagHang.x, 1.35, bagHang.z, 0.24, 0.24, 1.0, 0xa5352f)
+  cylinder(scene, bagHang.x, 1.87, bagHang.z, 0.25, 0.25, 0.06, dark)
+  cylinder(scene, bagHang.x, 0.83, bagHang.z, 0.25, 0.25, 0.06, dark)
+  blocks.push(bagBlock)
+  // The jump-rope mat on the open floor, with the rope lying on it.
+  box(scene, ropeMat.x, 0.012, ropeMat.z, 1.5, 0.024, 1.1, 0x5f7f96, 0.01)
+  const rope = new T.Mesh(new T.TorusGeometry(0.4, 0.014, 6, 28, Math.PI * 1.6), new T.MeshStandardMaterial({ color: 0xe07a3f }))
+  rope.rotation.x = -Math.PI / 2
+  rope.position.set(ropeMat.x + 0.45, 0.04, ropeMat.z + 0.25)
+  scene.add(rope)
+  for (const a of [0, Math.PI * 1.6]) cylinder(scene, ropeMat.x + 0.45 + Math.cos(a) * 0.4, 0.05, ropeMat.z + 0.25 - Math.sin(a) * 0.4, 0.03, 0.03, 0.1, dark)
+  // A wide mirror on the back wall behind the bag, a poster over the bench and a towel on the desk.
+  box(scene, -0.2, 1.7, -half.z + 0.03, 2.2, 1.3, 0.03, 0xb9cdd6, 0.01)
+  box(scene, -0.2, 1.7, -half.z + 0.015, 2.32, 1.42, 0.02, steel, 0.01)
+  picture(scene, -2.7, 2.15, 0.9, 0.7, c => {
+    c.fillStyle = '#4f6d8a'
+    c.fillRect(0, 0, 256, 200)
+    c.fillStyle = '#f6efe6'
+    c.fillRect(48, 92, 160, 16)
+    for (const x of [40, 64, 192, 216]) c.fillRect(x - 8, 60, 16, 80)
+  })
+  box(scene, 1.3, 1.1, -1.55, 0.5, 0.06, 0.32, 0xf4f1ea)
+  for (const x of [1.15, 2.85]) pendant(scene, x, -1.62, 0x4f6d8a)
+  plant(scene, 3.55, 0, 2.4, 0.85)
+  blocks.push({ x0: 3.25, x1: 3.85, z0: 2.1, z1: 2.7 }) // the pot is solid
+}
+
 export function createInterior(store: Room, look: Look | undefined, onNear: (spot: Spot | null) => void) {
   const scene = new T.Scene()
   scene.background = new T.Color('#2d2621')
@@ -657,9 +729,12 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
     return !blocks.some(b => p.x > b.x0 - margin && p.x < b.x1 + margin && p.z > b.z0 - margin && p.z < b.z1 + margin)
   }
   // Each spot and where the owner stands to use it, nearest first when two overlap.
+  const gym = store === 'gym'
   const spots = (): [Spot, Point][] => home
     ? [['bed', bedAt], ['wardrobe', wardrobeAt], ['sofa', sofaAt], ['door', door]]
-    : [['keeper', talk], ['door', door], ...(lilyHere ? [['lily', lilyTalk] as [Spot, Point]] : [])]
+    : gym
+      ? [['keeper', talk], ['bench', benchAt], ['bag', bagAt], ['rope', ropeAt], ['door', door]]
+      : [['keeper', talk], ['door', door], ...(lilyHere ? [['lily', lilyTalk] as [Spot, Point]] : [])]
   function locate() {
     const here = seated ? sofaAt : position
     const next = spots().find(([, p]) => Math.hypot(here.x - p.x, here.z - p.z) < reach)?.[0] ?? null
@@ -822,6 +897,13 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
         [() => ray.ray.intersectsBox(hitKeeper) || ray.ray.intersectsBox(counterBox), 'keeper', talk],
         [() => ray.ray.intersectsBox(doorBox), 'door', door],
         [onLily, 'lily', lilyTalk],
+        ...(gym
+          ? ([
+              [() => ray.ray.intersectsBox(blockBox(benchBlock, 1.4)), 'bench', benchAt],
+              [() => ray.ray.intersectsBox(new T.Box3(new T.Vector3(bagBlock.x0, 0.8, bagBlock.z0), new T.Vector3(bagBlock.x1, 1.9, bagBlock.z1))), 'bag', bagAt],
+              [() => ray.ray.intersectsBox(new T.Box3(new T.Vector3(ropeMat.x - 0.75, 0, ropeMat.z - 0.55), new T.Vector3(ropeMat.x + 0.75, 0.05, ropeMat.z + 0.55))), 'rope', ropeAt],
+            ] as [() => boolean, Spot, Point][])
+          : []),
       ]
 
   return {
@@ -909,6 +991,14 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       if (!home || near !== 'sofa') return false
       stop()
       seated = true
+      return true
+    },
+    /** Gym only: a game starts at the station the owner stands by. Stop, and stand at it facing the equipment. */
+    train(station: Station) {
+      if (!gym || near !== station) return false
+      stop()
+      position = { ...gymStations[station].at }
+      yaw = gymStations[station].yaw
       return true
     },
     /** Café only: whether Lily is at her table (not one of the salon's current guests). Hides her and her spot. */

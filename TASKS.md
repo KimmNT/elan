@@ -1,3 +1,22 @@
+# The gym (Stamina and Strength, step 3)
+
+[Design](docs/superpowers/specs/2026-12-24-gym-design.md) · [Plan](docs/superpowers/plans/2026-12-24-gym.md)
+
+- [x] Design agreed with the owner; builder check (clock pauses in a game, Stamina +20 on a level-up); Codex review (five requirements, then ok)
+- [x] Owner approves the design and the plan
+- [x] 1. Training rules: gains, costs, scoring of the three games, Strength cap 10 (tests/gym.test.mjs, RED → GREEN)
+- [x] 2. Saving a workout: `train()` with rollback and a result (tests/train.test.mjs, RED → GREEN)
+- [x] 3. The room: gym interior, stations, coach (live: bench, bag, rope mat, Coach Marcus at the desk)
+- [x] 4. The workout panel: three games, result, refusals (Strength ring "max" at 10: tests/stats.test.mjs RED → GREEN)
+- [x] 5. Town wiring: entering, input ownership, clock pause, attempts, bedtime, reload, demo card, strings (Vietnamese: tests/gym.test.mjs RED → GREEN)
+- [x] Live checks (Playwright): all three games by keyboard; bench by touch at 390; level-up with carry-over and +20 Stamina; clock held during a game; Escape stop costs nothing; B and walking keys held; tired refusal; coach; reload lands outside; another tab's claim cancels a game with nothing saved; 23:59 game holds the clock, then one fade and wake at home with progress kept; demo card
+- [x] Records: landing page (Updates entry, needs and planned copy; gate OK at 390 and 1280), project log, story doc, plan copied in
+- [x] Fresh reviewer: no blockers; minors fixed (Space on buttons, focus on room click, focus after refresh, card only at the station, double click on Start)
+- [x] Codex round 1: three blockers fixed (Space keyup, panel owns the page, tired message and walking-only claims) plus its minors; tests RED → GREEN, suite 215/215
+- [x] Codex round 2: "OK to commit to dev"
+- [x] Commit "feat: the gym" and push to `dev`
+- [ ] Open: rope timing by touch, frame rate in the gym, plant collision live (owner's browser)
+
 # A town in three rows (before the gym)
 
 [Design](docs/superpowers/specs/2026-12-24-three-row-town-design.md)

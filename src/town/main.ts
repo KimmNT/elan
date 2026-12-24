@@ -21,6 +21,8 @@ import { createMenu } from './menu.ts'
 import { lilyInSalon, lilyScene } from '../content/food-hosts.ts'
 import { unhappy, walkFactor, type FoodPlace } from '../content/food.ts'
 import { createBag } from '../ui/bag.ts'
+import { createWorkout } from '../ui/workout.ts'
+import { canTrain, coach, stations, topStrength, type Station } from '../content/gym.ts'
 import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
@@ -46,6 +48,7 @@ function lose() {
   closeStore()
   menu.hide()
   talk.hide()
+  workout.cancel()
   map?.room?.stop()
 }
 const claim = game && playHere(lose)
@@ -66,6 +69,9 @@ function refresh() {
     bedtime = 'sleeping'
     return location.reload()
   }
+  // A workout belongs to the old copy: end it before the game is swapped, so its result can never reach the new one.
+  const training = workout.open
+  workout.cancel()
   // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
   const store = shopping
   closeStore()
@@ -79,6 +85,11 @@ function refresh() {
   // A store reopens on the new copy; the home frame (wardrobe, last night's report) just closes.
   if (store && store !== 'home') openStore(store)
   else if (browsing && inStore) talk.resume()
+  else if (training) {
+    // The cancelled panel held focus: give it back to the prompt, as closing the panel does.
+    roomPrompt(map?.room?.near ?? null)
+    use.focus({ preventScroll: true })
+  }
 }
 function showStatus() {
   if (!trip) return
@@ -186,6 +197,7 @@ function goToBed() {
   closeStore()
   menu.hide()
   talk.hide()
+  workout.cancel()
   if (dialog.open) dialog.close()
   use.hidden = true
   // Without WebGL 2 there is no street to walk: sleep at once (bedClock waits for the street otherwise).
@@ -256,7 +268,7 @@ if (trip) {
     bar: needsBar,
     game: () => (away ? null : game),
     // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
-    allowed: () => !away && !bedLocked() && !talk.open && !menu.open && !shopping && !current && !dialog.open && mode === 'walk',
+    allowed: () => !away && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && mode === 'walk',
     release: () => {
       map?.walk.stop()
       map?.room?.stop()
@@ -273,9 +285,9 @@ if (trip) {
     needs()
     seatLily()
     bag?.update()
-    // Talking to a host or browsing their catalog or menu pauses the shift; walking about the room does not.
-    // A frame delivered while the tab is hidden is not shift time either.
-    if (!away && !document.hidden) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || !!document.querySelector('iframe.store'))
+    // Talking to a host, browsing their catalog or menu, or a gym workout (its card, game and result) pauses the
+    // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
+    if (!away && !document.hidden) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || !!document.querySelector('iframe.store'))
     last = now
     showStatus()
     // A door that opens or closes while the owner stands at it changes its button.
@@ -368,7 +380,7 @@ const talk = createTalk(
   () => {
     talk.hide()
     if (inStore && isFoodRoom(inStore)) menu.show(inStore)
-    else if (inStore && inStore !== 'home') openStore(inStore)
+    else if (inStore && inStore !== 'home' && inStore !== 'gym') openStore(inStore)
     roomPrompt(null)
   },
   () => {
@@ -384,6 +396,40 @@ const menu = createMenu(
     if (inStore) talk.resume()
   },
 )
+/**
+ * The gym's workout panel. A game belongs to the salon copy and day it started on: a refreshed game, another tab's
+ * claim, a newer save or midnight means its result is not this page's to save (`train` returns null).
+ */
+let attempt: { game: Salon; day: number } | null = null
+const workout = createWorkout({
+  check: () => {
+    if (!game || away || bedLocked() || inStore !== 'gym') return 'late'
+    // Charge the metres walked since the last frame first, so a 25 shown on the ring is the 25 the rule reads.
+    needs()
+    const can = canTrain(game.state)
+    return can === 'ok' ? null : can
+  },
+  begun: () => {
+    attempt = game ? { game, day: game.state.day } : null
+  },
+  train: result => {
+    const mine = attempt
+    attempt = null
+    if (!game || !mine || away || bedLocked() || mine.game !== game || mine.day !== game.state.day) return null
+    if (!check.stillHere() || stale()) return null
+    const before = game.state.strength
+    const status = game.train(result)
+    const strength = game.state.strength
+    return { status, strength, levelled: status === 'trained' && strength > before, top: strength >= topStrength && strength > before }
+  },
+  strength: () => game?.state.strength ?? 1,
+  onClose: () => {
+    attempt = null
+    if (!inStore) return
+    roomPrompt(map.room?.near ?? null)
+    use.focus({ preventScroll: true })
+  },
+})
 /** Lily sits in the café unless she is one of the salon's current guests; she leaves a talk if she is called away. */
 function seatLily() {
   const here = !lilyInSalon(game?.state.guests ?? [])
@@ -397,7 +443,7 @@ function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
   map.walk.stop()
   const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
   seatLily()
-  map.enterRoom(room, roomAct, () => talk.open || menu.open || !!shopping || !!bedtime, at)
+  map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || !!shopping || !!bedtime, at)
   // The map views, place pins and fast travel are for the street; a store visit is on foot.
   find('nav').hidden = true
   find('#pins').hidden = true
@@ -411,6 +457,7 @@ function leaveStore() {
   const store = inStore
   talk.hide()
   menu.hide()
+  workout.cancel()
   closeStore()
   inStore = null
   map.leaveRoom()
@@ -422,8 +469,19 @@ function leaveStore() {
   use.focus({ preventScroll: true })
 }
 function roomAct(spot: Spot) {
-  if (!inStore || away || talk.open || menu.open || shopping || bedtime) return
+  if (!inStore || away || talk.open || menu.open || workout.open || shopping || bedtime) return
   if (spot === 'door') return leaveStore()
+  // The gym: a station opens its game's card (the owner stands at it); the coach only greets. No host, no catalog.
+  if (inStore === 'gym') {
+    if (isStation(spot)) {
+      // Only an owner standing at the station opens its card: `train` puts them on it, or refuses when they are not near.
+      if (map.room?.train(spot)) workout.start(spot)
+    } else if (spot === 'keeper') {
+      map.room?.stop()
+      talk.coach()
+    }
+    return roomPrompt(null)
+  }
   // Home: the bed, the sofa and the wardrobe; there is no host to talk to.
   if (spot === 'bed') return bed()
   if (spot === 'sofa') {
@@ -447,15 +505,18 @@ const spotLabels: Partial<Record<Spot, string>> = {
   bed: 'Go to bed',
   sofa: 'Sit on the sofa',
   wardrobe: 'Open the wardrobe',
+  bench: 'Use the weight bench',
+  rope: 'Use the jump rope',
+  bag: 'Use the punching bag',
 }
+const isStation = (spot: Spot): spot is Station => (stations as Spot[]).includes(spot)
 function roomPrompt(spot: Spot | null) {
   if (!inStore) return
-  use.hidden = !spot || talk.open || menu.open || !!shopping || !!bedtime
+  use.hidden = !spot || talk.open || menu.open || workout.open || !!shopping || !!bedtime
   if (!spot) return
   const label = spotLabels[spot]
-  find('#use span').textContent = label
-    ? t(label)
-    : t('Talk to {name}', { name: spot === 'lily' ? lilyScene.name : hostOf(inStore as Exclude<Room, 'home'>).name })
+  const host = () => (spot === 'lily' ? lilyScene.name : inStore === 'gym' ? coach.name : hostOf(inStore as Exclude<Room, 'home' | 'gym'>).name)
+  find('#use span').textContent = label ? t(label) : t('Talk to {name}', { name: t(host()) })
 }
 const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
@@ -523,7 +584,8 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
   fashion: ['Fashion', 'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.'],
   decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
-  gym: ['Gym', 'Weights, a mat and a coach, beside your townhouse. It opens soon: training here will build Strength.'],
+  // Seen only in the demo town too: there is no Strength to train without a salon day.
+  gym: ['Gym', 'A weight bench, a jump rope and a punching bag, with Coach Marcus at the desk. Each short game costs Stamina and builds Strength. Walk out of your salon in élan to train here.'],
   rentBack: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
   rentNorth: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
   rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
@@ -594,7 +656,7 @@ function visit(key: Place | null) {
     keep()
     return location.assign(trip!.home())
   }
-  if (key && (foodRooms.includes(key) || (trip && (stores.includes(key) || key === 'home')))) {
+  if (key && (foodRooms.includes(key) || (trip && (stores.includes(key) || key === 'home' || key === 'gym')))) {
     // A closed door does not open; someone already inside when it closes finishes what is open, then steps out.
     const closed = closedNote(key)
     if (closed) return say(closed)
@@ -685,7 +747,8 @@ function setup() {
   map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
   // A reload while in a store starts on the pavement outside it.
   const at = params.get('at') as Room | null
-  if (at && (foodRooms.includes(at) || (trip && (stores.includes(at) || at === 'home')))) map.walk.arrive(at)
+  // The gym too: a reload during a workout starts outside its door, with no game in progress and nothing counted.
+  if (at && (foodRooms.includes(at) || (trip && (stores.includes(at) || at === 'home' || at === 'gym')))) map.walk.arrive(at)
   // Waking (`at=home&wake`, from the bed or midnight): start inside the townhouse, beside the bed.
   const waking = !!trip && at === 'home' && params.has('wake')
   if (params.has('at') || params.has('wake')) {
@@ -735,6 +798,11 @@ function setup() {
         return
       }
       if (shopping || away) return
+      // A workout holds every key: its own handler takes them; one that reached the page goes back to the panel.
+      if (workout.open) {
+        workout.focus()
+        return
+      }
       // Escape ends a conversation even when focus has moved off the talk box (to Dusk, say).
       if (talk.open) {
         if (e.code === 'Escape') talk.close()

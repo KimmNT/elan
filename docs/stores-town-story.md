@@ -79,7 +79,7 @@ The single long street (built December 22) became three rows, because a straight
 
 - The owner picked the order, and moved the Library from the back row to the front, beside City Hall, so the back row holds a fourth shop for rent.
 - The shop next door keeps its scene and its pedicure spa preview; it now stands west of élan.
-- The gym stands beside the owner’s townhouse and says it opens soon. It is the next step of Stamina and Strength.
+- The gym stands beside the owner’s townhouse. It is open whenever the owner is awake, with three stations and Coach Marcus (see Stamina and Strength below).
 - An alley between élan and the shop next door runs straight through to the lane (owner’s pick, December 24), and footpaths round both ends of the main street join the lane to it too. With the alley, every building on this side of the canal is under 30 steps from élan’s door; the restaurant and the café, across the canal, are about 39.
 - On foot, the camera follows the owner along their row. A row standing between the camera and the owner fades, so the owner stays in sight.
 - The map views show all three rows. On tall screens they keep the walking width and pan with a sideways drag.
@@ -143,12 +143,13 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 - The apartment is on the existing street. The player walks home, enters the apartment and goes to bed. Closing the salon leaves the player where they are.
 - The apartment has a bed for rest, a sofa and a wardrobe. Players can change outfits only at home. The Décor store will sell home furnishings and decorations that players can reposition in the apartment.
 
-**Stamina and Strength (decided December 24; Stamina in progress, the gym next)**
+**Stamina and Strength (decided December 24; Stamina and the gym built)**
 
-- **Stamina** is today's energy. Only **walking** drains it: on the salon floor, on the street and in every room. Standing, painting and time passing cost nothing. Sleeping in the bed refills it to full.
+- **Stamina** is today's energy. **Walking** drains it (on the salon floor, on the street and in every room), and so does each game at the gym. Standing, painting, eating and time passing cost nothing. Only sleeping in the bed refills it, to full.
 - Below 25 the owner is tired: they **walk slower** and **frown**, like low hunger or thirst.
 - **Strength** is how fit the owner is over time. It sets the size of the Stamina tank (100 at level 1, plus 20 per level), while every metre costs the same, so a stronger owner walks further before getting tired.
-- Strength grows at a new **gym** on the street (the next step). It changes how the owner feels and moves, never the business (guests, staff, prices).
+- Strength grows at the **gym** on the lane. Three short games (weight bench, jump rope, punching bag) each cost 15 Stamina and end OK, Good or Great, which fills 5, 10 or 15% of the Strength ring at level 1, less at each later level. A full ring is a level; the current Stamina rises by 20 at once. Strength tops out at level 10. The clock stops during a game. Coach Marcus at the desk explains the rules. Strength changes how the owner feels and moves, never the business (guests, staff, prices).
+- Design: [the gym](superpowers/specs/2026-12-24-gym-design.md).
 - **Every stat is a ring** on the stats bar: hunger, thirst, Stamina, and Strength (a dumbbell with its level as a small corner badge, filling toward the next level).
 - The bag stays at 12 slots whatever the owner's Strength.
 - Design: [Stamina, and the Strength ring](superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md).

@@ -13,6 +13,7 @@ import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } 
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
+import { canTrain, trained, type Result } from '../content/gym.ts'
 import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
 import { activity, reportOf } from './report.ts'
 
@@ -737,6 +738,21 @@ export class Salon implements SalonGame {
     if (!Number.isFinite(metres) || metres <= 0) return
     const s = this.state
     s.stamina = Math.max(0, s.stamina - metres * staminaPerMetre)
+  }
+
+  /**
+   * A finished gym game: pay its Stamina, fill the Strength ring and level up, in one write. Refused when tired or at
+   * level 10. A failed write puts all three body fields back, so no level can reach a later autosave.
+   */
+  train(result: Result): 'trained' | 'tired' | 'top' | 'unsaved' {
+    const s = this.state
+    const refusal = canTrain(s)
+    if (refusal !== 'ok') return refusal
+    const before = { stamina: s.stamina, strength: s.strength, strengthProgress: s.strengthProgress }
+    Object.assign(s, trained(s, result))
+    if (this.save()) return 'trained'
+    Object.assign(s, before)
+    return 'unsaved'
   }
 
   /** Food changes save at once; when the save fails (storage full, a newer save elsewhere) the change is undone. */

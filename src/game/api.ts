@@ -158,8 +158,8 @@ export interface State {
   hunger: number // 0–100, falls with the shift clock; below 25 the owner walks slower
   thirst: number // 0–100, as hunger
   bag: string[] // food ids, one per slot, at most 12
-  stamina: number // 0 to staminaMax(strength); only walking drains it, sleep refills it; below 25 the owner walks slower
-  strength: number // whole level, at least 1; sets the stamina tank (the gym raises it, step 3)
+  stamina: number // 0 to staminaMax(strength); walking and gym games drain it, sleep refills it; below 25 the owner walks slower
+  strength: number // whole level, 1 to 10; sets the stamina tank (the gym raises it)
   strengthProgress: number // 0–1 toward the next Strength level
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
@@ -207,6 +207,9 @@ export interface SalonGame {
   // The owner walked `metres` (salon floor, street or a room): Stamina falls by staminaPerMetre each, never below 0.
   // Kept by the next autosave, not written at once.
   walk(metres: number): void
+  // A finished gym game (src/content/gym.ts): costs Stamina, fills the Strength ring, levels up with carry-over. One
+  // write; refused when tired or at level 10; on a failed write nothing changes. Show a reward only for 'trained'.
+  train(result: 'ok' | 'good' | 'great'): 'trained' | 'tired' | 'top' | 'unsaved'
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   stepOut(): boolean // the owner walks out: day one's first guest gets ordinary patience (once); saves if changed
   nextDay(): boolean // only when closed

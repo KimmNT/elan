@@ -1,5 +1,6 @@
 import { shopkeepers, trendingStyles, type Shopkeeper } from '../content/shopkeepers.ts'
 import { foodHosts, lilyScene } from '../content/food-hosts.ts'
+import { coach } from '../content/gym.ts'
 import { t, tn } from '../i18n/index.ts'
 import type { Room } from './interior.ts'
 
@@ -134,6 +135,25 @@ export function createTalk(onShop: () => void, onClose: () => void) {
       scene()
       panel.hidden = false
       focusReply('lily0')
+    },
+    /** The gym's coach: a greeting, how training works, goodbye. No host, no catalog. */
+    coach() {
+      lily = false
+      name.textContent = t(coach.name)
+      const greet = () => {
+        line.textContent = t(coach.greeting)
+        replies.replaceChildren(
+          reply('tips', 'How does training work?', () => {
+            line.textContent = t(coach.tips)
+            replies.replaceChildren(reply('bye', 'Thanks, Coach', close))
+            focusReply('bye')
+          }),
+          reply('bye', 'Goodbye', close),
+        )
+      }
+      greet()
+      panel.hidden = false
+      focusReply('tips')
     },
     /** Back from the catalog or menu: the replies again, with the host's greeting line kept short. */
     resume() {

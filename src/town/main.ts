@@ -6,6 +6,7 @@ import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
 import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
 import { defaultLook } from '../content/wardrobe.ts'
+import type { Pet } from '../content/home.ts'
 import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
 import { places, type Place } from './street.ts'
@@ -131,6 +132,18 @@ function dress() {
   shownLook = key
   map.walk.dress(look)
   for (const room of Object.values(rooms)) room?.dress(look)
+}
+// Every pet the owner has follows them on the street and into each room, Ginger first (the demo street keeps its
+// cat). A pet bought in the Décor store joins the line straight away.
+const ownedPets = (): Pet[] => (game ? (Object.keys(game.state.petNames) as Pet[]) : ['cat'])
+let shownPets = ''
+function petLine() {
+  if (!map) return
+  const pets = ownedPets()
+  if (pets.join() === shownPets) return
+  shownPets = pets.join()
+  map.walk.setPets(pets)
+  for (const room of Object.values(rooms)) room?.setPets(pets)
 }
 /**
  * Walking costs Stamina: charge what the owner walked on the street and in the rooms since the last frame. Then,
@@ -405,6 +418,7 @@ if (trip) {
     if (bedtime === 'sleeping') return
     refresh()
     dress()
+    petLine()
     syncLight()
     needs()
     seatLily()
@@ -568,6 +582,7 @@ function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
   inStore = store
   map.walk.stop()
   const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
+  room.setPets(ownedPets())
   seatLily()
   map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || !!shopping || !!bedtime, at)
   // The map views, place pins and fast travel are for the street; a store visit is on foot.

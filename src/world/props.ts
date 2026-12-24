@@ -261,18 +261,20 @@ export function companion(parent: T.Object3D, id: Pet, x: number, z: number) {
   const cream = 0xffebd1
   if (tux || bunny) base.scale.setScalar(.85)
   oval(base, 0, .09, 0, .51, .11, .36, dog ? 0x72929b : bunny ? 0xbb8898 : 0x939074)
-  const back=oval(base,.08,.30,-.04,.30,.185,.22,fur)
+  // The animal lying on the cushion: hidden while it is up and following the owner round the salon.
+  const animal = group(base, 0, 0, 0)
+  const back=oval(animal,.08,.30,-.04,.30,.185,.22,fur)
   const eyes:T.Mesh[]=[],glints:T.Mesh[]=[]
-  for (const side of [-1, 1]) oval(base, -.18 + side * .09, .208, .19, .073, .05, .105, cream)
-  const head = group(base, -.16, .393, .082)
+  for (const side of [-1, 1]) oval(animal, -.18 + side * .09, .208, .19, .073, .05, .105, cream)
+  const head = group(animal, -.16, .393, .082)
   oval(base,0,.059,0,.511,.068,.362,dog?0x476374:bunny?0x996677:0x68694c)
   oval(base,0,.08,0,.517,.027,.37,0xe9c697)
   if (id==='cat') for(let i=0;i<3;i++) {
-    oval(base,.12+i*.062,.475-i*.015,-.05,.021,.015,.093,dark)
+    oval(animal,.12+i*.062,.475-i*.015,-.05,.021,.015,.093,dark)
   }
   if(dog) {
-    cylinder(base,-.14,.316,.056,.177,.186,.062,0xb34d3d)
-    oval(base,-.015,.277,.221,.036,.038,.019,gold)
+    cylinder(animal,-.14,.316,.056,.177,.186,.062,0xb34d3d)
+    oval(animal,-.015,.277,.221,.036,.038,.019,gold)
   }
   oval(head, 0, 0, 0, .197, .17, .17, fur)
   if (tux) oval(head, 0, -.025, .132, .055, .104, .046, cream)
@@ -297,11 +299,11 @@ export function companion(parent: T.Object3D, id: Pet, x: number, z: number) {
     oval(head,side*.036,-.05,.155,.063,.055,.051,cream)
   }
   oval(head,0,-.025,.202,dog?.038:.022,dog?.027:.016,.017,dog?0x33261f:0xb3615a)
-  const tail = group(base,.28,.29,-.08)
+  const tail = group(animal,.28,.29,-.08)
   if (bunny) oval(tail,.084,.06,0,.09,.09,.09,cream)
   else if (dog) oval(tail,.096,.096,0,.052,.17,.055,fur).rotation.z=-.7
   else oval(tail,-.09,-.034,.257,.215,.052,.061,dark)
-  return (petted: boolean, time=0) => {
+  return Object.assign((petted: boolean, time=0) => {
     const breath=Math.sin(time*2.25)
     const blink=Math.max(0,1-Math.abs(time-.84)*6)
     back.scale.y=.185+breath*.009
@@ -311,7 +313,7 @@ export function companion(parent: T.Object3D, id: Pet, x: number, z: number) {
     if(!dog && !bunny)tail.rotation.y=.22*breath
     for(const eye of eyes)eye.scale.y=.026-.022*blink
     for(const glint of glints)glint.visible=blink<.5
-  }
+  }, { animal })
 }
 const arrangements = {
   'Rainy season': { vase: 0x9eafac, petals: [0x95a5be, 0x8881ae, 0xc6cbe1, 0xc6abc8], center: 0xe5d7a7 },

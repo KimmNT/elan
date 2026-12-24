@@ -1,3 +1,13 @@
+# All your pets follow you (owner's request, December 24)
+
+- [x] Shared follower logic (tests/follow.test.mjs RED → GREEN, 7 tests)
+- [x] Walking models for cat, kitten, dog, rabbit
+- [x] Street and every town room show the owned pets in a line; a pet adopted in town joins
+- [x] Salon: get up and follow when the owner walks, back to bed after ~4 s still, petted pet settles at once
+- [x] Records: landing page entry, project log
+- [x] Codex round 1 blocker: pets stacked on reset in tight spots (Home door, élan pin); fixed, two four-pet tests RED → GREEN
+- [x] Codex review (OK to commit to dev), then commit and push to `dev`
+
 # Coins in town (owner's request, December 24)
 
 - [x] Coin chip beside the bag in the town, live with the salon's business, "+n" on a payment

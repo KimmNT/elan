@@ -1,6 +1,8 @@
 import { lighting, contact } from './lighting.ts'
 import * as T from 'three'
-import { isPet, isPot, visiblePot } from '../content/home.ts'
+import { isPet, isPot, visiblePot, type Pet } from '../content/home.ts'
+import { createFollowers } from './follow.ts'
+import { walkingPet } from './pets.ts'
 import { careTargets, dirtTargets, type CareTarget } from './care.ts'
 import { box, cylinder, group } from './props.ts'
 import { Person } from './people.ts'
@@ -142,7 +144,11 @@ export class World implements SalonWorld {
     this.room.setPlants(state.plants, Boolean(state.dry))
     const latest = state.cuddled?.find(id => !this.state.cuddled?.includes(id))
     this.room.care.setPets(state.pets ?? [], state.cuddled ?? [], latest)
-    if (latest && !first) this.petTime = this.elapsed
+    this.syncPets(state.pets ?? [])
+    if (latest && !first) {
+      this.petTime = this.elapsed
+      this.settlePet(latest)
+    }
     if (!state.cuddled?.length) this.petTime = -Infinity
     this.room.care.setDirt(state.dirt ?? [])
     this.state = state
@@ -338,7 +344,7 @@ export class World implements SalonWorld {
     return guest.place==='desk' || (guest.place==='bench' && guest.index<(this.stationCount>=3?6:3))
   }
 
-  private walkable(point: Point, player = false, ignoreEmployees = false) {
+  private walkable(point: Point, player = false, ignoreEmployees = false, beds = true) {
     const { x, z } = point
     const maxX=this.stationCount>=3 ? width/2+wingWidth-.34 : 4.46
     if (x < -4.46 || x > maxX || z < -3.14 || z > 3.25) return false
@@ -346,7 +352,8 @@ export class World implements SalonWorld {
     if (x > (player ? 3.75 : 4.26) && x < 4.84 && z > .55) return false
     if (this.stationCount>=3 && x>(player?wingBenchX-.45:wingBenchX-.12) && z>.55) return false
     if (x < -3.60 && z < -2.25) return false
-    if (this.state.pets?.some(id => difference(point, careTargets[id].point) < .47)) return false
+    // A pet walking to or from its bed (beds = false) may cross the beds; nobody else does.
+    if (beds && this.state.pets?.some(id => difference(point, careTargets[id].point) < .47)) return false
     if (player && !ignoreEmployees && [...this.employees.values()].some(employee =>
       !employee.away && difference(point,employee.model.root.position)<.40)) return false
     return !deskX.some((center, i) => i < this.stationCount
@@ -419,6 +426,118 @@ export class World implements SalonWorld {
       previous=next
     }
     return true
+  }
+
+  /**
+   * The owner's pets: while the owner walks they get up from their beds and trot after them in a line (follow.ts);
+   * once the owner has stood still for a few seconds they walk back and lie down, out of the guests' way. A pet the
+   * owner pets settles in its bed at once, so the heart shows over it.
+   */
+  private petLine: Pet[] = []
+  private petWalkers = new Map<Pet, { model: ReturnType<typeof walkingPet>; inBed: boolean; home: Point[] }>()
+  private pack = createFollowers(0)
+  private following = false
+  private ownerStill = 0
+  private lastOwner: Point = { x: 0, z: 0 }
+  private petGround = {
+    clear: (a: Point, b: Point) => {
+      const steps = Math.max(1, Math.ceil(difference(a, b) / .1))
+      for (let i = 1; i <= steps; i++) {
+        const p = { x: T.MathUtils.lerp(a.x, b.x, i / steps), z: T.MathUtils.lerp(a.z, b.z, i / steps) }
+        if (!this.walkable(p, false, true, false)) return false
+      }
+      return true
+    },
+    route: (a: Point, b: Point) => this.route(a, b),
+  }
+
+  private syncPets(pets: Pet[]) {
+    if (pets.join() === this.petLine.join()) return
+    for (const walker of this.petWalkers.values()) walker.model.dispose()
+    this.petWalkers.clear()
+    this.petLine = [...pets]
+    for (const id of pets) {
+      const model = walkingPet(this.scene, id)
+      contact(model.root, 0, 0, .5, .62, .5)
+      model.root.visible = false
+      this.room.care.setLying(id, true)
+      this.petWalkers.set(id, { model, inBed: true, home: [] })
+    }
+    this.pack = createFollowers(pets.length)
+    this.following = false
+    // Count only real steps from here: loading the page (or adopting a pet) is not the owner setting off.
+    const owner = this.player.root.position
+    this.lastOwner = { x: owner.x, z: owner.z }
+  }
+
+  /** A pet the owner just petted lies down in its bed (it gets up again on the next walk after a rest). */
+  private settlePet(id: Pet) {
+    const walker = this.petWalkers.get(id)
+    if (!walker) return
+    walker.inBed = true
+    walker.home = []
+    walker.model.root.visible = false
+    this.room.care.setLying(id, true)
+  }
+
+  private movePets(dt: number) {
+    if (!this.petLine.length) return
+    const owner = this.player.root.position
+    const moved = difference(owner, this.lastOwner) > .002
+    this.lastOwner = { x: owner.x, z: owner.z }
+    this.ownerStill = moved ? 0 : this.ownerStill + dt
+    if (moved && !this.following) {
+      // The owner sets off: every pet gets up from where it is (its bed, or half way home) and falls in behind.
+      this.following = true
+      const points = this.petLine.map((id, i) => {
+        const walker = this.petWalkers.get(id)!
+        const resting = walker.inBed
+        walker.inBed = false
+        walker.home = []
+        walker.model.root.visible = true
+        this.room.care.setLying(id, false)
+        return resting ? { ...careTargets[id].point } : { ...this.pack.pets[i].point }
+      })
+      this.pack.place(points, owner)
+    }
+    if (this.following && this.ownerStill > 4) {
+      // A rest: each pet walks back to its bed and lies down.
+      this.following = false
+      this.petLine.forEach((id, i) => {
+        const walker = this.petWalkers.get(id)!
+        if (!walker.inBed) walker.home = this.route(this.pack.pets[i].point, careTargets[id].point)
+      })
+    }
+    if (this.following) this.pack.update(owner, 0, dt, this.petGround)
+    this.petLine.forEach((id, i) => {
+      const walker = this.petWalkers.get(id)!
+      if (walker.inBed) return
+      const pet = this.pack.pets[i]
+      let walking = this.following && pet.moving
+      if (!this.following) {
+        // On the way home: along the planned path at a trot, then onto the cushion.
+        let budget = dt * 2.6
+        while (budget > 0 && walker.home.length) {
+          const next = walker.home[0], gap = difference(pet.point, next)
+          if (gap <= budget) { pet.point = { ...next }; walker.home.shift(); budget -= gap } else {
+            pet.point = { x: T.MathUtils.lerp(pet.point.x, next.x, budget / gap), z: T.MathUtils.lerp(pet.point.z, next.z, budget / gap) }
+            budget = 0
+          }
+          const angle = Math.atan2(next.x - pet.point.x, next.z - pet.point.z)
+          if (gap > .01) pet.yaw += Math.atan2(Math.sin(angle - pet.yaw), Math.cos(angle - pet.yaw)) * Math.min(1, dt * 14)
+          walking = true
+        }
+        if (!walker.home.length) {
+          this.settlePet(id)
+          this.redraw = true
+          return
+        }
+      }
+      walker.model.root.position.set(pet.point.x, 0, pet.point.z)
+      walker.model.root.rotation.y = pet.yaw
+      walker.model.pose(dt, walking)
+      this.redraw = true
+    })
   }
 
   private pathLength(from: Point, path: Point[]) {
@@ -868,6 +987,7 @@ export class World implements SalonWorld {
         if(this.room.care.glance(this.elapsed)) this.redraw=true
       }
       this.movePlayer(step)
+      this.movePets(step)
       this.updateActors(step)
       for (const [key,employee] of this.employees) {
         if (this.commute(key,employee,closed,step)) continue

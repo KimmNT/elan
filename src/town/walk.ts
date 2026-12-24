@@ -113,6 +113,7 @@ export function createWalk(scene: T.Scene, onNear: (place: Place | null) => void
     step,
     stop,
     dress: actors.dress,
+    setPets: actors.setPets,
     /** Phase 4: walk speed and frown from the owner's hunger, thirst and Stamina. */
     needs(walk: number, unhappy: boolean) {
       pace = walk

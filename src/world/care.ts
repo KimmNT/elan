@@ -103,6 +103,11 @@ export function buildCare(scene: T.Scene) {
         if (id === latest) heartModel.position.copy(bed.position)
       }
     },
+    /** A pet lying on its bed, or up and following the owner (its cushion stays where it is). */
+    setLying(id: Pet, lying: boolean) {
+      const pet = animals.find(a => a.id === id)
+      if (pet) pet.setPetted.animal.visible = lying
+    },
     // Limit extra frames to an occasional glance, staggered across the pet beds.
     glance(elapsed:number) {
       let changing=false

@@ -3,6 +3,9 @@ import { Person } from '../world/people.ts'
 import { box, canvasMaterial, cylinder, flowers, manicure, oval, plant, wood } from '../world/props.ts'
 import type { Look } from '../content/wardrobe.ts'
 import { contactTexture } from './walkers.ts'
+import type { Pet } from '../content/home.ts'
+import { createFollowers } from '../world/follow.ts'
+import { walkingPet } from '../world/pets.ts'
 import type { Store } from '../ui/shop.ts'
 import type { FoodPlace } from '../content/food.ts'
 import type { Station } from '../content/gym.ts'
@@ -758,6 +761,26 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       if (!free({ x: T.MathUtils.lerp(a.x, b.x, i / steps), z: T.MathUtils.lerp(a.z, b.z, i / steps) })) return false
     return true
   }
+  // The owner's pets follow them round the room in a line (follow.ts), on the same free floor as the owner.
+  const ground = { clear, route: (a: Point, b: Point) => route(a, b) }
+  let petModels: { id: Pet; model: ReturnType<typeof walkingPet>; shadow: T.Mesh }[] = []
+  let pack = createFollowers(0)
+  function setPets(next: Pet[]) {
+    if (next.join() === petModels.map(m => m.id).join()) return
+    for (const { model, shadow } of petModels) {
+      model.dispose()
+      shadow.removeFromParent()
+      shadow.geometry.dispose()
+      ;(shadow.material as T.Material).dispose()
+    }
+    petModels = next.map(id => {
+      const shadow = contact(position.x, position.z)
+      shadow.scale.set(0.6, 0.8, 1)
+      return { id, model: walkingPet(scene, id), shadow }
+    })
+    pack = createFollowers(next.length)
+    pack.reset(position, yaw, ground)
+  }
   /**
    * A walking route around the furniture: a breadth-first search over a 0.2-unit grid of free floor, then cut to the
    * fewest straight legs. A target on blocked ground ends at the nearest free spot reached.
@@ -866,6 +889,14 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
     ownerShadow.position.set(at.x, 0.015, at.z)
     owner.root.rotation.y = seated ? -Math.PI / 2 : yaw
     owner.pose(dt, moving, seated)
+    pack.update(position, yaw, dt, ground)
+    pack.pets.forEach((pet, i) => {
+      const { model, shadow } = petModels[i]
+      model.root.position.set(pet.point.x, 0, pet.point.z)
+      model.root.rotation.y = pet.yaw
+      shadow.position.set(pet.point.x, 0.014, pet.point.z)
+      model.pose(dt, pet.moving)
+    })
     if (keeper) {
       // The shopkeeper looks towards the owner once they come close.
       const facing = Math.hypot(position.x - keeperAt.x, position.z - keeperAt.z) < 3.2
@@ -938,7 +969,10 @@ export function createInterior(store: Room, look: Look | undefined, onNear: (spo
       yaw = at === 'bed' && home ? 0 : Math.PI / 2
       near = null
       locate()
+      // The pets come in with the owner (or wake beside the bed).
+      pack.reset(position, yaw, ground)
     },
+    setPets,
     stop,
     step,
     key(code: string, down: boolean) {

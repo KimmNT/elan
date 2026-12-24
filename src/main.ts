@@ -1,6 +1,6 @@
 import { symbol } from './ui/pictures.ts'
 import { createElement, Moon, Droplets } from 'lucide'
-import { isPet, isPot, potIds, petIds, pots, type Pet } from './content/home.ts'
+import { floorSpots, isPet, isPot, potIds, petIds, pots, type Pet } from './content/home.ts'
 import { Salon } from './game/salon.ts'
 import { browserStore, sharedStore } from './storage/progress.ts'
 import { playHere } from './ui/elsewhere.ts'
@@ -45,8 +45,8 @@ function notify(text:string) {
   messageTimer = window.setTimeout(()=>box.hidden=true,2200)
 }
 const here = { entrance:'door',wait:'bench',station:'desk',till:'till' } as const
-const careIds = [...potIds,...petIds,'dirt0','dirt1','dirt2'] as const
-function isCare(id:string):id is CareTarget { return isPet(id) || isPot(id) || /^dirt[012]$/.test(id) }
+const careIds = [...potIds,...petIds,...floorSpots(4).map(i=>`dirt${i}` as const)]
+function isCare(id:string):id is CareTarget { return isPet(id) || isPot(id) || /^dirt\d$/.test(id) }
 function snapshot(): WorldState {
   const s=game.state
   let door = 0, bench = 0
@@ -259,7 +259,7 @@ function open() {
       && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]'))
       && world.target('outside')?.near) act('outside')
   })
-  let watered = game.state.watered.length, dry = game.state.dry
+  let watered = game.state.watered.length
   // The 23:30 warning shows once a day. A save already past it at load (or at midnight) does not warn again.
   let warned = clockMinutes(game.state)>=warning ? game.state.day : 0
   let lastFrame=performance.now(), lastWorld=''
@@ -297,8 +297,8 @@ function open() {
       warned=s.day
       notify(t('It’s getting late. Head home before midnight.'))
     }
-    if (s.watered.length>watered || (dry && !s.dry)) {
-      const id = dry && !s.dry ? 'plant' : s.watered.at(-1)!
+    if (s.watered.length>watered) {
+      const id = s.watered.at(-1)!
       const target=world.target(id)
       if (target) {
         const drop=createElement(Droplets)
@@ -311,7 +311,6 @@ function open() {
       }
     }
     watered=s.watered.length
-    dry=s.dry
     // The moon from 16:00 until 07:30, when the morning has brightened.
     const dusk=minutes>=16*60 || minutes<7.5*60
     if(sun.hasAttribute('hidden')!==dusk) sun.toggleAttribute('hidden',dusk)
@@ -323,7 +322,7 @@ function open() {
     get('care').classList.toggle('low',s.cleanliness<80)
     get('meter').style.width=s.cleanliness+'%'
     const checklist=[
-      t(s.dry?'Water the tall plant (+25)':'Plant watered'),
+      s.dry.length?t(s.dry.length===1?'Water {n} plant (+25 each)':'Water {n} plants (+25 each)',{n:s.dry.length}):t('Plants watered'),
       s.dirt.length?t(s.dirt.length===1?'Sweep {n} dirty spot (+15 each)':'Sweep {n} dirty spots (+15 each)',{n:s.dirt.length}):t('Floor clean'),
       t('Pets greeted · {n} / {total}',{n:s.cuddled.length,total:Object.keys(s.petNames).length}),
       t(s.cleanliness<80?'Below 80% · booking penalty':'Keep 80% for full bookings')
@@ -339,7 +338,7 @@ function open() {
     for (const [id,pin] of Object.entries(pins)) {
       const g=actions[id]
       const target=world.target(id)
-      const chore=isCare(id) && (target?.near || id.startsWith('dirt') || (id==='plant' && s.dry))
+      const chore=isCare(id) && (target?.near || id.startsWith('dirt') || (isPot(id) && s.dry.includes(id)))
       const hide=busy() || !target || (!g && !chore && id!=='computer' && id!=='outside')
       if (pin.hidden!==hide) pin.hidden=hide
       if (pin.hidden || !target) continue
@@ -347,7 +346,7 @@ function open() {
       if (id==='computer') text(caption,t('Computer'))
       else if (id==='outside') text(caption,target.near?t('E · Walk outside'):t('Walk outside'))
       else if (isPet(id)) text(caption,s.petNames[id]!)
-      else if (isPot(id)) text(caption,t(id==='plant' && s.dry?'Water plant':pots[id]))
+      else if (isPot(id)) text(caption,t(s.dry.includes(id)?'Water plant':pots[id]))
       else if (isCare(id)) text(caption,t('Sweep'))
       else if (g) {
         const name=g.name

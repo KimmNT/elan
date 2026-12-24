@@ -28,7 +28,7 @@ function richGame() {
 }
 
 function tidy(game) {
-  if (game.state.dry) assert.ok(game.care('plant'))
+  for (const id of [...game.state.dry]) assert.ok(game.care(id))
   for (const spot of [...game.state.dirt]) assert.ok(game.care('dirt' + spot))
 }
 

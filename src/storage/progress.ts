@@ -8,7 +8,7 @@ import { reportOf } from '../game/report.ts'
 import { canManage, greetingSeconds, helperSeconds, initialTeam, nextArrival, stationCount } from '../game/team.ts'
 import { freshStudio, validStudio } from '../game/studio.ts'
 
-import { pets, validName, isPot, styles } from '../content/home.ts'
+import { floorSpots, pets, potIds, validName, isPot, styles, wiltShare } from '../content/home.ts'
 import { withNeeds } from '../content/food.ts'
 import { withBody } from '../content/body.ts'
 
@@ -96,8 +96,18 @@ function withRestock<T extends State>(s: T): T {
     // A damaged report never costs the salon: it is dropped here and rebuilt after loading when the salon is closed.
     if (s.report === undefined || (s.report !== null && !validReport(s.report))) s.report = null
   }
+  // Version 15: every plant wilts on its own. An older save's one dry plant was the tall plant; its daily "watered"
+  // list meant only that a pot had had a drink, so plants whose wilt time has already passed today count as done
+  // (none wilts the moment the save loads) and the rest wilt later today.
+  if (s && typeof s === 'object' && typeof (s.dry as unknown) === 'boolean') oldPlants(s, s.dry as unknown as boolean)
   // Version 14 adds Stamina and Strength: older saves start rested at Strength 1.
   return withBody(withNeeds(s))
+}
+/** Today's plants from a save with one dry flag (the tall plant): later wilt times still come, passed ones are done. */
+function oldPlants(s: State, tall: boolean) {
+  s.dry = tall ? ['plant'] : []
+  s.watered = potIds.filter(id => !s.dry.includes(id) && s.phase !== 'morning'
+    && wiltShare(s.day, id) * s.duration <= s.elapsed)
 }
 const validSwap = (x: State['substitutes'][number]) => !!x && text(x.name) && text(x.wanted) && text(x.got)
 function validReport(r: DayReport) {
@@ -137,10 +147,11 @@ function valid(s: State) {
     || !Array.isArray(s.watered) || !unique(s.watered) || !s.watered.every(isPot)
     || !Array.isArray(s.supplies) || !unique(s.supplies)
     || !s.supplies.every(id => supplies.some(item => item.id === id && item.price > 0))
-    || typeof s.dry !== 'boolean' || !s.petNames?.cat
+    || !Array.isArray(s.dry) || !unique(s.dry) || !s.dry.every(isPot) || s.dry.some(id => s.watered.includes(id))
+    || !s.petNames?.cat
     || !Object.entries(s.petNames).every(([key,name]) => Object.hasOwn(pets,key) && validName(name))
     || !Array.isArray(s.cuddled) || !unique(s.cuddled) || !s.cuddled.every(id => Object.hasOwn(s.petNames,id)) || !Array.isArray(s.dirt)
-    || !unique(s.dirt) || !s.dirt.every(index => count(index) && index <= 2)
+    || !unique(s.dirt) || !s.dirt.every(index => count(index) && floorSpots(stationCount(s)).includes(index))
     || s.day < 1 || s.duration <= 0 || s.expected < 2 || s.expected > maxBookings
     // Only the morning, before 09:00, has no arrivals yet: no guest, no shift time, nothing at the till or paid.
     || (s.phase === 'morning' ? s.arrived !== 0 || s.elapsed !== 0 || s.guests?.length || s.till?.length || s.receipts?.length : s.arrived < 1)
@@ -182,7 +193,7 @@ function migrateV2(s: State) {
     [rename(name), visits.map(renameBill)]))
   // Start old saves with clean floors. Respect the current hour for the plant.
   s.dirt = []
-  s.dry = s.elapsed >= balance.noon
+  oldPlants(s, s.elapsed >= balance.noon)
   s.cuddled = []
   return s
 }
@@ -229,7 +240,7 @@ function loadSave(store: Store | null, initial: State): State {
     if (!raw) return initial
     const save = JSON.parse(raw)
     // Every branch passes through withRestock, which also fills in Phase 4's hunger, thirst and bag (version 12).
-    if (save?.version >= 9 && save.version <= 14) {
+    if (save?.version >= 9 && save.version <= 15) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
       if (save.version === 9) stockUp(save.state)
@@ -252,7 +263,8 @@ function loadSave(store: Store | null, initial: State): State {
       const migrated: State = { ...earlier, studio: freshStudio(), ownerName: '', look: null, wardrobe: [] }
       if (save.version < 5) {
         migrated.plants = 'sage'
-        migrated.watered = []
+        // Plants whose time passed today were marked done when the save's one dry flag was read (oldPlants).
+        migrated.watered ??= []
         migrated.petNames = { cat: pets.cat.name }
         migrated.cuddled = petted ? ['cat'] : []
       }
@@ -312,7 +324,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 14, state }))
+    store.setItem(key, JSON.stringify({ version: 15, state }))
     return true
   } catch { return false }
 }

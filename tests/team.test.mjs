@@ -97,7 +97,7 @@ test('version 8 restores a senior, an active job, older payments, an unpaid bill
   assert.deepEqual(s.history, old.history)
   assert.deepEqual(s.receipts, old.receipts)
   assert.deepEqual(resumed.checkout(2), old.guests[0].bill)
-  assert.equal(JSON.parse(store.getItem()).version, 14)
+  assert.equal(JSON.parse(store.getItem()).version, 15)
   const again = open(store)
   assert.equal(again.checkout(2), null)
   again.tick(10)
@@ -206,17 +206,21 @@ test('helper delays survive reload, pause during painting and restart after the 
   assert.ok(game.finish(2, 95))
   assert.deepEqual(game.state.till, [1, 2])
   assert.ok(game.checkout(1))
+  // The cleaner has watered what wilted so far and starts on the new spot; the desk plant wilts part way through
+  // the sweep, and plants come before the floor, so she turns to it and the spot waits.
+  assert.deepEqual(game.state.dry, [])
   game.tick(4)
-  assert.equal(game.state.dirt.length, 0)
+  assert.deepEqual(game.state.dry, ['deskPot'])
+  assert.equal(game.state.dirt.length, 1)
   assert.deepEqual(game.state.till, [2])
   game = open(store)
   game.tick(1)
   assert.equal(game.checkout(2), null)
   assert.deepEqual(game.state.receipts.map(b => b.guestId), [1, 2])
-  game.tick(5)
-  assert.equal(game.state.dry, true)
-  game.tick(4)
-  assert.equal(game.state.dry, false)
+  // After the reload the cleaner keeps going, one chore every few seconds, until plants and floor are clear.
+  for (let i = 0; i < 60 && (game.state.dry.length || game.state.dirt.length); i++) game.tick(1)
+  assert.deepEqual(game.state.dry, [])
+  assert.deepEqual(game.state.dirt, [])
 })
 
 test('forecast starts at six and gains two per extra desk, independent of staffing and current bookings', () => {
@@ -231,9 +235,9 @@ test('forecast starts at six and gains two per extra desk, independent of staffi
   assert.ok(game.closeEarly())
   assert.ok(game.nextDay())
   assert.equal(s.expected, 12)
-  game.tick(45)
+  while (!s.dry.length) game.tick(0.5)
   assert.equal(s.forecast, 11)
-  assert.ok(game.care('plant'))
+  assert.ok(game.care(s.dry[0]))
   assert.equal(s.forecast, 12)
 })
 
@@ -253,7 +257,8 @@ test('manager mode protects a manual set on reload and runs without a cleaner af
   game.tick(150)
   assert.equal(game.state.phase, 'closed')
   assert.deepEqual(game.state.receipts.map(b => b.staff), [false, true, true, true])
-  assert.equal(game.state.dry, true)
+  // Nobody waters without a cleaner: every plant the salon shows has wilted by closing.
+  assert.equal(game.state.dry.length, 8)
   assert.equal(game.state.dirt.length, 2)
   assert.ok(game.nextDay())
   game.tick(180)
@@ -340,6 +345,8 @@ test('a migrated two-desk shift stays evenly spaced through expansion and adopts
   resumed.tick(6)
   assert.equal(resumed.state.arrived, 2)
   assert.equal(nextArrival(resumed.state), 30)
+  // Water what has wilted so far, so the closing cleanliness keeps tomorrow's bookings full.
+  for (const id of [...resumed.state.dry]) assert.ok(resumed.care(id))
   resumed.closeEarly()
   assert.ok(resumed.nextDay())
   assert.equal(resumed.state.arrivalGroup, 3)

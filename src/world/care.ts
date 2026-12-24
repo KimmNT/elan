@@ -4,6 +4,7 @@ import { companion, group, plant } from './props.ts'
 
 const pot = (x: number, z: number, height: number, sx: number, sz: number) =>
   ({ point: { x, z }, height, stand: { x: sx, z: sz }, radius: 1.24, hitOffset: .27 })
+const spot = (x: number, z: number) => ({ point: { x, z }, height: .24, stand: { x, z }, radius: .87, hitOffset: .20 })
 export const careTargets = {
   window: pot(-4.37, 2.93, 1.17, -3.75, 2.80),
   benchPot: pot(4.24, 2.91, 1.35, 3.52, 2.90),
@@ -13,17 +14,29 @@ export const careTargets = {
   counterPot: pot(4.04, -1.75, 1.53, 3.89, -2.31),
   deskPot: pot(-2.97, -1.52, 1.36, -2.97, -.64),
   secondPot: pot(-.30, -1.52, 1.36, -.30, -.64),
+  thirdPot: pot(5.75, -1.52, 1.36, 5.75, -.64),
+  fourthPot: pot(8.47, -1.52, 1.36, 8.47, -.64),
   arrangement: pot(4.06, -1.28, 1.64, 3.6, -.77),
   kitten: pot(1.13, -3.0, .64, 1.14, -2.40),
   rabbit: pot(-2.69, 3.06, .76, -2.69, 2.51),
   dog: pot(1.72, 3.01, .71, 1.72, 2.40),
   plant: { point: { x: -4.12, z: -2.72 }, height: 1.46, stand: { x: -3.87, z: -2.02 }, radius: 1.02, hitOffset: .38 },
   cat: { point: { x: 2.21, z: -2.91 }, height: .54, stand: { x: 2.18, z: -2.32 }, radius: .85, hitOffset: .19 },
-  dirt0: { point: { x: -3.06, z: .83 }, height: .24, stand: { x: -3.06, z: .83 }, radius: .87, hitOffset: .20 },
-  dirt1: { point: { x: -.32, z: 2.40 }, height: .24, stand: { x: -.32, z: 2.40 }, radius: .87, hitOffset: .20 },
-  dirt2: { point: { x: 2.96, z: 1.65 }, height: .24, stand: { x: 2.96, z: 1.65 }, radius: .87, hitOffset: .20 }
+  dirt0: spot(-3.06, .83),
+  dirt1: spot(-.32, 2.40),
+  dirt2: spot(2.96, 1.65),
+  // By the first desk, in front of the second, beside the till, the middle of the floor, near the door.
+  dirt3: spot(-1.6, .9),
+  dirt4: spot(.6, .05),
+  dirt5: spot(2.45, -.55),
+  dirt6: spot(1.3, 2.05),
+  dirt7: spot(-2.1, 2.45),
+  // In the wing, once it is open: in front of the third desk and on the way to its bench.
+  dirt8: spot(6.4, .1),
+  dirt9: spot(8.6, 1.5)
 } as const
-export const dirtTargets = ['dirt0', 'dirt1', 'dirt2'] as const
+/** The floor's dirty spots, in the order of `floorSpots` (content/home.ts). */
+export const dirtTargets = ['dirt0', 'dirt1', 'dirt2', 'dirt3', 'dirt4', 'dirt5', 'dirt6', 'dirt7', 'dirt8', 'dirt9'] as const
 export type CareTarget = keyof typeof careTargets
 
 export function buildCare(scene: T.Scene) {
@@ -84,7 +97,7 @@ export function buildCare(scene: T.Scene) {
     const point = careTargets[id].point
     const mud = new T.Mesh(mudGeometry, mudMaterial)
     mud.position.set(point.x, .014, point.z)
-    mud.rotation.set(-Math.PI / 2, 0, [-.72, .25, .84][index])
+    mud.rotation.set(-Math.PI / 2, 0, [-.72, .25, .84, -.3, .6, -.95, .1, 1.1, -.5, .45][index])
     mud.visible = false
     mud.renderOrder = 4
     mud.receiveShadow = true

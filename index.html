@@ -184,7 +184,7 @@
         <a aria-label="Open full-size hiring screenshot">
           <img src="./landing/images/staff.webp" width="1280" height="720" alt="Salon Update compares the hiring fees, skills and pay of junior and senior technicians.">
         </a>
-        <figcaption><strong>Build your team</strong>Hire a technician for each desk. A greeter meets arrivals, a cashier takes payments and a cleaner sweeps up and waters the tall plant.</figcaption>
+        <figcaption><strong>Build your team</strong>Hire a technician for each desk. A greeter meets arrivals, a cashier takes payments and a cleaner sweeps up and waters the plants.</figcaption>
       </figure>
       <figure id="accounts" hidden>
         <a aria-label="Open full-size bills screenshot">
@@ -227,8 +227,8 @@
           <select id="condition">
             <option value="100">100% · Clean and watered</option>
             <option value="85">85% · One muddy spot</option>
-            <option value="75">75% · Dry plant</option>
-            <option value="45">45% · Dry plant and two spots</option>
+            <option value="75">75% · One dry plant</option>
+            <option value="45">45% · One dry plant and two spots</option>
           </select>
           <div aria-live="polite">
             <h3 id="rating"></h3>
@@ -344,6 +344,13 @@
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
+      <article>
+        <time datetime="2026-12-24">December 24, 2026</time>
+        <div>
+          <h3>Every plant needs water</h3>
+          <p>Every pot in your salon is now a living plant, not just the tall one by the door. They dry out one by one through the day, each at its own hour, and the hours change every day. A thirsty plant droops and goes brown, and its label says “Water plant”. Walk over and give it a drink. When you open the third and fourth desks, the planters by them join in. Muddy footprints can now land anywhere on the floor, and more of them fit: up to eight, or ten once the second room is open. Each dry plant still takes 25% off cleanliness and each footprint 15%, so keep an eye on the checklist, or hire a cleaner. She waters the plant that has been dry longest before she sweeps. Plants left dry at closing stay dry the next morning.</p>
+        </div>
+      </article>
       <article>
         <time datetime="2026-12-24">December 24, 2026</time>
         <div>
@@ -770,7 +777,7 @@
       const comment = success < 75 ? 'Could we touch up those uneven edges? ' : ''
       document.querySelector('#response').textContent = '“' + comment + offer.comment + '”'
       document.querySelector('#care-tip').textContent = [
-        cleanliness < 80 ? 'Water the tall plant.' : 'Clean enough to open.',
+        cleanliness < 80 ? 'Water the plants and sweep the floor.' : 'Clean enough to open.',
         ['Time to change the display.', 'Everyday décor.', 'Christmas display in season.'][seasonalDecor + 1]
       ].join(' ')
     }

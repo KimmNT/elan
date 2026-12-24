@@ -12,7 +12,7 @@ const roles: Record<Role, [string, string, string]> = {
   senior: ['Senior technician', 'stars', ''],
   greeter: ['Greeter', 'door', 'Welcomes arrivals and sends them to an open desk.'],
   cashier: ['Cashier', 'till', 'Collects payments in order at the register.'],
-  cleaner: ['Cleaner', 'care', 'Sweeps footprints and waters the tall plant.']
+  cleaner: ['Cleaner', 'care', 'Sweeps footprints and waters the plants.']
 }
 
 function purchase(s:State, verb:string, price:number, action:string, level:number, blocked='') {

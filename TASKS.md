@@ -1,3 +1,16 @@
+# Every plant needs care (owner's request, December 24; design docs/superpowers/specs/2026-12-24-plant-care-design.md)
+
+- [x] Game rules: per-plant wilt times (staggered), dry list, cleanliness 100 − 15·spots − 25·dry, floor 0 (tests/plant-care.test.mjs RED → GREEN)
+- [x] Wing planters (desks 3/4) as plants; plants hidden with their desk/décor never wilt
+- [x] Eight floor dirt spots, two more in the wing
+- [x] Cleaner waters the longest-dry plant first, then sweeps
+- [x] Save version 15: dry list (wilt times come from the day, not the save); migrate old `dry`/`watered`
+- [x] Older tests moved to the new rule (34 failures sorted: one shared helper, save version, a v2 migration gap, one-plant assumptions)
+- [x] World: each pot shows its own wilted look; dirt spots drawn; captions
+- [x] Live check (wing save: 11 pins, 10 spots, cleaner order, brown/green pots); records (landing page entry + lookbook text, first-playable, README, GLOSSARY, project log); tsc, 234 tests, build, landing gate
+- [x] Codex review: round 1 four blockers (stuck closing, seasonal flowers never wilt, tick-size wilt, one-tile footprints), all fixed test-first; round 2 OK
+- [x] Commit and push to `dev`
+
 # All your pets follow you (owner's request, December 24)
 
 - [x] Shared follower logic (tests/follow.test.mjs RED → GREEN, 7 tests)

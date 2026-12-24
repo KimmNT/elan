@@ -1,4 +1,4 @@
-import type { Pet, PlantStyle } from '../content/home.ts'
+import type { Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Look } from '../content/wardrobe.ts'
 import { World } from './scene.ts'
 export { shopImage } from './shop-image.ts'
@@ -14,7 +14,7 @@ export interface WorldState {
   rightClick: boolean
   decor: boolean
   lamp?: boolean
-  dry?: boolean
+  dry?: Pot[] // wilting plants, longest dry first
   pets?: Pet[]
   cuddled?: Pet[]
   plants?: PlantStyle

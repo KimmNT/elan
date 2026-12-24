@@ -340,16 +340,24 @@ export function flowers(parent: T.Object3D, x: number, y: number, z: number) {
     blooms.push(petals)
     centers.push(oval(model, bloom.x, bloom.y, bloom.z + .032, .041, .041, .033, gold))
   }
+  const heads = [...blooms.flat(), ...centers].map(mesh => ({ mesh, y: mesh.position.y, scale: mesh.scale.clone() }))
+  const faded = (hex: number) => new T.Color(hex).lerp(new T.Color(0x8a6a4b), .6).getHex()
   return {
     model,
-    tint(display: string) {
+    /** Colour the arrangement for a display; a dry one hangs its heads lower, smaller and faded towards brown. */
+    tint(display: string, dry = false) {
       const palette = Object.hasOwn(arrangements, display)
         ? arrangements[display as keyof typeof arrangements] : arrangements['Rainy season']
+      const colour = (hex: number) => finish(dry ? faded(hex) : hex)
       vase.material = rim.material = finish(palette.vase)
       blooms.forEach((petals, index) => {
-        for (const petal of petals) petal.material = finish(palette.petals[index % 4])
+        for (const petal of petals) petal.material = colour(palette.petals[index % 4])
       })
-      for (const center of centers) center.material = finish(palette.center)
+      for (const center of centers) center.material = colour(palette.center)
+      for (const { mesh, y, scale } of heads) {
+        mesh.position.y = dry ? y - .09 : y
+        mesh.scale.copy(scale).multiplyScalar(dry ? .8 : 1)
+      }
     }
   }
 }

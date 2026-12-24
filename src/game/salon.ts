@@ -9,7 +9,7 @@ import type { CareTarget, DayReport, Guest, Item, Offer, RestockRule, Role, Salo
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, bills, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, type Store } from '../storage/progress.ts'
-import { isPet, isPot, visiblePot, pets, validName, type Pet, type PlantStyle } from '../content/home.ts'
+import { floorSpots, isPet, isPot, potIds, visiblePot, pets, validName, wiltShare, type Pet, type PlantStyle, type Pot } from '../content/home.ts'
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
@@ -18,7 +18,6 @@ import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shi
 import { activity, reportOf } from './report.ts'
 
 export { shop, stationCount, hirePrices }
-const spots = [0, 1, 2]
 // A small integer hash, so each day's requests are varied but repeatable after a reload.
 const mix = (n: number) => {
   let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b)
@@ -67,7 +66,7 @@ export class Salon implements SalonGame {
     return {
       ownerName: '', look: null, wardrobe: [],
       day: 1, elapsed: 0, duration: balance.duration, phase: 'open', expected: 4, arrivalGroup: 1, arrived: 0, roster: dayOrder(1), rosterFrom: 0, missed: 0, declined: 0,
-      handles: [], handle: 'monogram', dry: false, watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
+      handles: [], handle: 'monogram', dry: [], watered: [], plants: 'sage', petNames: { cat: pets.cat.name }, cuddled: [], dirt: [], cleanliness: 100,
       lampOn: false, decorOn: false, studio: freshStudio(), supplies: [], units: {}, substitutes: [], restock: freshRestock(),
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
@@ -349,6 +348,8 @@ export class Salon implements SalonGame {
     this.calendar()
     this.refreshOffers()
     this.forecast()
+    // Putting the display away can take the cleaner's last chore with it.
+    this.checkClosed()
     this.save()
     return true
   }
@@ -567,23 +568,19 @@ export class Salon implements SalonGame {
   care(target: CareTarget) {
     const s = this.state
     if (this.painting()) return false
+    // Taking away the cleaner's current chore starts their next one from the beginning.
+    if (target === this.chore()) s.helperTime.cleaner = 0
     if (isPot(target)) {
-      if (!visiblePot(target, s.owned.includes('desk'), s.decorOn)) return false
-      if (target === 'plant') {
-        if (!s.dry) return false
-        s.dry = false
-        s.helperTime.cleaner = 0
-      } else {
-        if (s.watered.includes(target)) return false
-        s.watered.push(target)
-      }
+      // Only a wilting plant takes water; once watered it stays fresh until tomorrow.
+      if (!visiblePot(target, stationCount(s), s.decorOn) || !s.dry.includes(target)) return false
+      s.dry = s.dry.filter(id => id !== target)
+      if (!s.watered.includes(target)) s.watered.push(target)
     } else if (isPet(target)) {
       if (!s.petNames[target] || s.cuddled.includes(target)) return false
       s.cuddled.push(target)
     } else {
       const index = s.dirt.findIndex(spot => target === 'dirt' + spot)
       if (index < 0) return false
-      if (index === 0 && !s.dry) s.helperTime.cleaner = 0
       s.dirt.splice(index, 1)
     }
     this.forecast()
@@ -634,16 +631,19 @@ export class Salon implements SalonGame {
       }
       if (atMidnight(s)) break
       const open = s.phase === 'open'
+      // A plant that came into view after its time (a new desk, the display) wilts before any work ages, so the
+      // result never depends on how long the frame is.
+      if (open) this.wiltDue()
       const evening = !open // closing or closed: the evening clock runs, staff or not
       const staff = s.guests.filter(g => g.staff && g.location === 'station')
       const welcome = s.team.greeter && s.guests.find(g => g.location === 'entrance')
       const payment = s.team.cashier && s.till[0]
-      const chore = s.team.cleaner && (s.dry ? 'plant' : s.dirt.length ? 'dirt' + s.dirt[0] : null)
+      const chore = s.team.cleaner && this.chore()
       const toMidnight = evening ? eveningSeconds(s.stoppedAt) - s.afterHours : Infinity
       const boundary = nextArrival(s)
       const dt = Math.min(seconds, toMidnight,
         open ? boundary - s.elapsed : Infinity,
-        open && s.elapsed < balance.noon ? balance.noon - s.elapsed : Infinity,
+        open ? this.nextWilt() - s.elapsed : Infinity,
         welcome ? greeting - time.greeter : Infinity,
         payment ? helperSeconds.cashier - time.cashier : Infinity,
         chore ? helperSeconds.cleaner - time.cleaner : Infinity,
@@ -666,7 +666,6 @@ export class Salon implements SalonGame {
         }
       }
       if (open) {
-        const beforeNoon = s.elapsed < balance.noon
         s.elapsed += dt
         this.drain(dt)
         s.guests = s.guests.filter(g => {
@@ -678,12 +677,7 @@ export class Salon implements SalonGame {
           this.autosave = 1
           return false
         })
-        if (beforeNoon && s.elapsed >= balance.noon) {
-          if (!s.dry && time.cleaner < helperSeconds.cleaner) time.cleaner = 0
-          s.dry = true
-          this.forecast()
-          this.autosave = 1
-        }
+        this.wiltDue()
         if (s.elapsed >= boundary) {
           if (s.elapsed >= s.duration) this.stopArrivals()
           else this.arrive()
@@ -799,9 +793,43 @@ export class Salon implements SalonGame {
     this.checkClosed()
   }
 
+  /** The cleaner's next chore: the plant that has been dry longest, else the oldest dirty spot. */
+  private chore(): CareTarget | null {
+    const s = this.state
+    return s.dry[0] ?? (s.dirt.length ? `dirt${s.dirt[0]}` : null)
+  }
+
+  /** Wilt every shown plant whose time has come. */
+  private wiltDue() {
+    const s = this.state
+    const wilting = this.thirsty().filter(id => this.wiltAt(id) <= s.elapsed + 1e-9)
+    if (!wilting.length) return
+    const before = this.chore()
+    s.dry.push(...wilting)
+    // A plant comes before a dirty spot: a cleaner who was sweeping turns to the plant from the start.
+    if (this.chore() !== before) s.helperTime.cleaner = 0
+    this.forecast()
+    this.autosave = 1
+  }
+
+  /** When a plant wilts today, in shift seconds. */
+  private wiltAt(id: Pot) {
+    return wiltShare(this.state.day, id) * this.state.duration
+  }
+
+  /** Plants still to wilt today: shown, not wilting yet, and not watered since they wilted today. */
+  private thirsty() {
+    const s = this.state
+    return potIds.filter(id => visiblePot(id, stationCount(s), s.decorOn) && !s.dry.includes(id) && !s.watered.includes(id))
+  }
+
+  private nextWilt() {
+    return Math.min(Infinity, ...this.thirsty().map(id => this.wiltAt(id)).filter(at => at > this.state.elapsed))
+  }
+
   private checkClosed() {
     const s = this.state
-    if (!s.guests.length && s.phase === 'closing' && !(s.team.cleaner && (s.dry || s.dirt.length))) {
+    if (!s.guests.length && s.phase === 'closing' && !(s.team.cleaner && (s.dry.length || s.dirt.length))) {
       s.phase = 'closed'
       s.report = this.snapshot()
     }
@@ -812,7 +840,12 @@ export class Salon implements SalonGame {
     const average = s.receipts.length ? s.receipts.reduce((total, b) => total + b.stars, 0) / s.receipts.length : 3
     const baseline = 6 + 2 * (stationCount(s) - 1)
     const display = s.display === null ? 0 : s.display === s.season ? 1 : -1
-    s.cleanliness = 100 - 15 * s.dirt.length - (s.dry ? 25 : 0)
+    // A plant put away with its décor no longer wilts on the floor. If the cleaner was on it, her next chore starts
+    // from the beginning.
+    const chore = this.chore()
+    s.dry = s.dry.filter(id => visiblePot(id, stationCount(s), s.decorOn))
+    if (this.chore() !== chore) s.helperTime.cleaner = 0
+    s.cleanliness = Math.max(0, 100 - 15 * s.dirt.length - 25 * s.dry.length)
     const penalty = s.cleanliness < 80 ? 1 : 0
     s.forecast = Math.min(baseline + 3, Math.max(2, baseline + Math.round(average) - 3 + display - penalty))
   }
@@ -983,7 +1016,11 @@ export class Salon implements SalonGame {
     s.guests = s.guests.filter(g => g !== guest)
     s.receipts.push(guest.bill)
     if (s.receipts.length % 2 === 1) {
-      const spot = spots.find(index => !s.dirt.includes(index))
+      // The day's order of spots over the floor; each mark moves one step on from the last (skipping marks still
+      // there), so the floor fills up in a spread even when every mark is swept straight away.
+      const order = floorSpots(stationCount(s)).sort((a, b) => mix(s.day * 53 + a) - mix(s.day * 53 + b))
+      const mark = (s.receipts.length - 1) / 2
+      const spot = order.map((_, i) => order[(mark + i) % order.length]).find(index => !s.dirt.includes(index))
       if (spot !== undefined) s.dirt.push(spot)
     }
     s.history[guest.name] = [guest.bill, ...(s.history[guest.name] ?? [])].slice(0, 4)

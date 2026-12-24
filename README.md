@@ -22,7 +22,7 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 
 **Bills** lists utilities, rent, payroll and interest. Opening tomorrow pays them once. If cash runs short at closing, choose **Bills & loan** to borrow 500 coins. Daily interest starts next shift at 2% of unpaid principal. Repay any whole amount you can spare after reserving bills. See the [prices and worked example](docs/progression.md#daily-bills-and-loans).
 
-The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water the tall plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
+The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 
 See the [future investigations](docs/future-features.md) for audio, cross-device saves and seasonal scenery.
 

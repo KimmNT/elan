@@ -192,12 +192,12 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   }
 
   function plant(id:Pot) {
-    const thirsty = id==='plant' ? game.state.dry : !game.state.watered.includes(id)
+    const thirsty = game.state.dry.includes(id)
     const actions: Action[] = [dismiss, ['Plant styles',()=>shopPanel(game,'Décor',back,practice,'Tree')]]
     if (thirsty) actions.push(['Water',()=>{game.care(id);back()},'primary'])
     const image = id==='arrangement' && game.state.display ? game.state.display === 'Rainy season' ? 'decor' : game.state.display : 'plant-'+game.state.plants
     panel(t('Salon garden'),t(pots[id]),'<img class="companion" src="'+shopImage(image)+'" alt="'+t(pots[id])+'">'+
-      '<p>'+t(thirsty ? id==='plant'?'The leaves are wilting. Water to restore 25% cleanliness.':'Give this pot a drink.':'The soil is still damp.')+'</p>',actions)
+      '<p>'+t(thirsty ? 'The leaves are wilting. Water to restore 25% cleanliness.':'The soil is still damp.')+'</p>',actions)
   }
 
   function lookbook() {

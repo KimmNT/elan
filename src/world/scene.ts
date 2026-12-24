@@ -141,7 +141,7 @@ export class World implements SalonWorld {
   sync(state: WorldState) {
     this.redraw = true
     const first = this.actors.size === 0 && this.elapsed === 0
-    this.room.setPlants(state.plants, Boolean(state.dry))
+    this.room.setPlants(state.plants, state.dry ?? [])
     const latest = state.cuddled?.find(id => !this.state.cuddled?.includes(id))
     this.room.care.setPets(state.pets ?? [], state.cuddled ?? [], latest)
     this.syncPets(state.pets ?? [])
@@ -274,7 +274,7 @@ export class World implements SalonWorld {
       show('cleaner',6,0x7b9d91,-1.9,2.82,0)
       const cleaner=this.employees.get('cleaner')!
       const root=cleaner.model.root
-      const chore=state.dry?'plant':state.dirt?.length ? dirtTargets[state.dirt[0]] : null
+      const chore=state.dry?.[0] ?? (state.dirt?.length ? dirtTargets[state.dirt[0]] : null)
       if (chore!==this.cleanerChore && !cleaner.leaving && !cleaner.away) {
         this.cleanerChore=chore ?? null
         this.cleanerBroom.visible=this.wateringCan.visible=false
@@ -645,7 +645,7 @@ export class World implements SalonWorld {
       this.rotate(root,yaw,dt)
       const swing=Math.sin(this.elapsed*Math.PI*3)
       employee.model.pose(dt,false,false,swing)
-      if (chore==='plant') {
+      if (isPot(chore)) {
         this.wateringCan.position.copy(new T.Vector3(.23,.74,.24).applyQuaternion(root.quaternion).add(root.position))
         this.wateringCan.quaternion.copy(root.quaternion)
         this.wateringCan.rotateZ(-.45-.12*swing)
@@ -786,7 +786,7 @@ export class World implements SalonWorld {
   private anchor(id: string): Anchor | null {
     if (Object.hasOwn(careTargets, id)) {
       if (isPet(id) && !this.state.pets?.includes(id)) return null
-      if (isPot(id) && !visiblePot(id,this.stationCount>=2,this.state.decor)) return null
+      if (isPot(id) && !visiblePot(id,this.stationCount,this.state.decor)) return null
       const target = id as CareTarget
       const dirtIndex = dirtTargets.findIndex(dirt => dirt === target)
       return dirtIndex >= 0 && !this.state.dirt?.includes(dirtIndex) ? null : careTargets[target]

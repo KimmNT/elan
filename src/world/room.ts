@@ -5,6 +5,7 @@ import { bench, box, builtIns, canvasMaterial, counter, flowers, group, manicure
 import { buildCare } from './care.ts'
 import { roomFinishes } from './finishes.ts'
 import type { WorldState } from './index.ts'
+import type { PlantStyle, Pot } from '../content/home.ts'
 
 export const width = 9.6
 export const depth = 7.2
@@ -73,12 +74,13 @@ export function buildRoom(scene: T.Scene) {
 
 
   const { shelfPot, cabinetPot } = builtIns(scene)
-  const plants = [
-    plant(scene, -4.37, 0, 2.93, .88),
-    plant(scene, 4.24, 0, 2.91, 1.04, 0xc0a27d),
-    plant(scene, 4.12, 0, -.34, .65, 0xb3886f),
+  // Each pot's look, by its care id: green, or wilted while it waits for water.
+  const plants: Partial<Record<Pot, (dry: boolean, style?: PlantStyle) => void>> = {
+    window: plant(scene, -4.37, 0, 2.93, .88),
+    benchPot: plant(scene, 4.24, 0, 2.91, 1.04, 0xc0a27d),
+    tillPot: plant(scene, 4.12, 0, -.34, .65, 0xb3886f),
     shelfPot, cabinetPot
-  ]
+  }
   // The extension shares an open interior edge with the original salon.
   const wing = group(scene, 0, 0, 0)
   const wingCenter = width/2 + wingWidth/2
@@ -105,7 +107,6 @@ export function buildRoom(scene: T.Scene) {
   const thirdDesk = manicure(wing, deskX[2], deskZ)
   const fourthDesk = manicure(wing, deskX[3], deskZ)
   const desks = [firstDesk,secondDesk,thirdDesk,fourthDesk]
-  for (const desk of [thirdDesk, fourthDesk]) desk.planter.visible = false
   for(const desk of desks) {
     contact(desk.table,0,0,3.25,1.63)
     contact(desk.table,0,-.81,1.22,1.28)
@@ -113,18 +114,30 @@ export function buildRoom(scene: T.Scene) {
   bench(scene, 4.16, benchZ)
   bench(wing,wingBenchX,benchZ)
   contact(wing,wingBenchX,benchZ,1.24,2.8)
-  plants.push(firstDesk.setPlant, secondDesk.setPlant, counter(scene, till.x, till.z))
+  Object.assign(plants, {
+    deskPot: firstDesk.setPlant, secondPot: secondDesk.setPlant, thirdPot: thirdDesk.setPlant,
+    fourthPot: fourthDesk.setPlant, counterPot: counter(scene, till.x, till.z)
+  })
   const care = buildCare(scene)
   const decoration = group(scene, till.x + .54, 1.016, till.z + .25)
   decoration.scale.setScalar(.82)
   const everyday = group(decoration, 0, 0, 0)
-  plants.push(plant(everyday, 0, 0, 0, .59, 0xe1c5a3))
+  const everydayPlant = plant(everyday, 0, 0, 0, .59, 0xe1c5a3)
   const seasonal = flowers(decoration, 0, 0, 0)
+  // The display is one plant whichever look is out: the everyday plant and the seasonal flowers wilt together.
+  let shown: WorldState['display'] = null
+  let displayDry = false
+  plants.arrangement = (dry, style) => {
+    everydayPlant(dry, style)
+    displayDry = dry
+    if (shown !== null) seasonal.tint(shown ?? 'Rainy season', dry)
+  }
   function setDecor(visible: boolean, display: WorldState['display']) {
     decoration.visible = visible
     everyday.visible = display === null
     seasonal.model.visible = display !== null
-    if (display !== null) seasonal.tint(display ?? 'Rainy season')
+    shown = display
+    if (display !== null) seasonal.tint(display ?? 'Rainy season', displayDry)
   }
 
   const frames = canvasMaterial(200, 256, ctx => {
@@ -174,9 +187,9 @@ export function buildRoom(scene: T.Scene) {
     hour.rotation.z=-time*Math.PI/6
     minute.rotation.z=-time*Math.PI*2
   }
-  function setPlants(style: WorldState['plants'], dry: boolean) {
-    care.setDry(dry, style)
-    for (const apply of plants) apply(false, style)
+  function setPlants(style: WorldState['plants'], dry: Pot[]) {
+    care.setDry(dry.includes('plant'), style)
+    for (const [id, apply] of Object.entries(plants)) apply!(dry.includes(id as Pot), style)
   }
   function setFinishes(wall?: string, wallHex?: string, floor?: string) {
     wallFace.material = finishes.wall(wall, wallHex)

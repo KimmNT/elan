@@ -41,7 +41,7 @@ function serve(game, id) {
 }
 
 function tidy(game) {
-  if (game.state.dry) assert.ok(game.care('plant'))
+  for (const id of [...game.state.dry]) assert.ok(game.care(id))
   for (const spot of [...game.state.dirt]) assert.ok(game.care('dirt' + spot))
 }
 
@@ -165,7 +165,7 @@ test('a version 7 salon opens with no declines and the free monogram, then saves
   assert.equal(migrated.state.handle, 'monogram')
   assert.equal(migrated.state.cash, state.cash)
   assert.ok(migrated.save())
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 14)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 15)
 })
 
 test('a save using a handle it never bought is rejected rather than trusted', () => {

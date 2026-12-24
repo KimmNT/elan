@@ -5,11 +5,11 @@
  *  No travel callbacks. Greet -> station (or wait -> station), finish -> till.
  *  Animate toward the current location. Remove the guest on checkout.
  */
-import type { Pet, PlantStyle, Pot } from '../content/home.ts'
+import type { DirtSpot, Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Studio } from './studio.ts'
 import type { Look } from '../content/wardrobe.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
-export type CareTarget = Pot | Pet | 'dirt0' | 'dirt1' | 'dirt2'
+export type CareTarget = Pot | Pet | DirtSpot
 export type Rank = 'junior' | 'senior'
 export type Helper = 'greeter' | 'cashier' | 'cleaner'
 export type Role = Rank | Helper
@@ -116,12 +116,12 @@ export interface State {
   afterHours: number // real seconds since arrivals stopped; the evening clock, capped at midnight
   bedtime: number // clock minute the owner went to bed the night before
   report: DayReport | null // the closing report, kept until it has been read, through the night
-  dry: boolean
-  watered: Pot[]
+  dry: Pot[] // wilting plants, longest dry first
+  watered: Pot[] // plants that wilted today and were watered: fresh until tomorrow
   plants: PlantStyle
   petNames: Partial<Record<Pet, string>>
   cuddled: Pet[]
-  dirt: number[] // occupied dirt spots, indices 0–2
+  dirt: number[] // occupied dirt spots (floorSpots), oldest first
   cleanliness: number // below 80 costs one guest tomorrow
   expected: number
   arrivalGroup: number // fixed at opening so buying a desk never moves today's arrivals

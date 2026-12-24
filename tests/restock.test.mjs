@@ -91,7 +91,7 @@ test('turning Auto-restock on reorders what is under its rule, charges delivery 
   assert.deepEqual(again.state.restock.rules, { ink: { on: false, under: 2, amount: 'single' } })
   assert.ok(again.setRestock({ on: true }))
   assert.equal(again.state.restock.orders, 1)
-  assert.equal(JSON.parse(st.getItem()).version, 14)
+  assert.equal(JSON.parse(st.getItem()).version, 15)
 })
 
 test('a case rule and a higher threshold order more, and the daily limit and empty wallet stop orders', () => {

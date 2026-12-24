@@ -36,7 +36,7 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Cashier** is the employee who collects guest payments in **checkout** order.
 
-**Cleaner** is the employee who sweeps footprints and waters the tall plant to maintain **cleanliness**.
+**Cleaner** is the employee who waters wilting plants (the one dry longest first) and then sweeps footprints to maintain **cleanliness**.
 
 **Manager mode** lets the **owner** leave routine visits to a **greeter**, at least one **technician** and a **cashier**, including recommendations and requests for unavailable supplies. Once confirmed it stays on for good; it is where the story starts.
 
@@ -66,7 +66,7 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Plant style** is one reusable look for every leafy plant in the salon. Each pot keeps its own watering state.
 
-**Cleanliness** is the condition of the floor and tall plant. It affects tomorrow’s expected visits separately from guest reviews and seasonal décor.
+**Cleanliness** is the condition of the floor and every plant on show: 100% less 15% per footprint and 25% per dry plant, never below 0%. It affects tomorrow’s expected visits separately from guest reviews and seasonal décor.
 
 **Closing** starts when arrivals stop. Welcomed guests still receive service and pay.
 

@@ -22,7 +22,8 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 ## 2026-12-24 · Stamina, and the Strength ring
 
 - [x] **Built** from the [design](superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md) (Codex: no blockers). Only walking drains Stamina (0.08 per metre, real movement only: a step into a wall or the bicycle costs nothing), on the salon floor, the street and every room. Sleeping refills it to the tank, which Strength sets (100 at level 1, plus 20 per level). Below 25 the owner walks slower and frowns, and a note says "You’re getting tired". Save version 14; older saves start rested at Strength 1.
-- **Rings for every stat.** The stats bar now draws hunger, thirst, Stamina and Strength from one list ([stats.ts](../src/ui/stats.ts)). Strength shows its level in the middle and fills toward the next level; it stays at level 1 until the gym (step 3).
+- **Rings for every stat.** The stats bar now draws hunger, thirst, Stamina and Strength from one list ([stats.ts](../src/ui/stats.ts)). Strength fills toward the next level; it stays at level 1 until the gym (step 3).
+- **Strength icon (owner, same day).** A bare number in the ring was confusing, so the Strength ring shows a dumbbell, with the level as a small badge in its corner (where the other rings show their low warning). Checked at 390 px and 1280 px.
 - [x] **Checked.** TypeScript; `npm test` 178/178 (new [stamina](../tests/stamina.test.mjs) and [stats ring](../tests/stats.test.mjs) tests). Live in Playwright: 13.8 m on the street took Stamina from 25.8 to 24.7 and turned the ring low; the note fired when crossing the line; the salon floor drains too; sleeping refilled it to 100; the four rings fit at 390 px and 1280 px.
 - **Still to check.** The drain rate over a normal played day (a shift and a town trip should end above the low line); the Vietnamese labels in the real UI.
 

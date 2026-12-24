@@ -35,7 +35,7 @@ export const foodIcon = (food: Food) => {
   return `<svg viewBox="0 0 32 32" aria-hidden="true">${shape}</svg>`
 }
 
-/** Every stat is a ring (statRings decides what each shows); an icon in the middle, or Strength's level. */
+/** Every stat is a ring (statRings decides what each shows); an icon in the middle, plus Strength's level as a corner badge. */
 const stats: Stat[] = ['hunger', 'thirst', 'stamina', 'strength']
 const icons = { hunger: Utensils, thirst: GlassWater, stamina: Zap, strength: Dumbbell }
 
@@ -110,11 +110,10 @@ export function createBag(host: BagHost) {
       meter.classList.toggle('low', ring.low)
       meter.querySelector<SVGCircleElement>('.need-fill')!.style.strokeDashoffset = String(100 - ring.fill)
       meter.querySelector<HTMLElement>('.need-low')!.hidden = !ring.low
-      // Strength shows its level in the middle in place of its icon.
+      // Strength keeps its dumbbell and shows its level as a small badge in the corner.
       const level = meter.querySelector<HTMLElement>('.need-level')!
       level.hidden = ring.centre === null
       level.textContent = ring.centre ?? ''
-      meter.querySelector<HTMLElement>('.need-icon')!.hidden = ring.centre !== null
       const label = t(ring.label, ring.values) + (ring.low ? ' · ' + t('Low') : '')
       meter.setAttribute('aria-label', label)
       meter.setAttribute('aria-valuemax', String(ring.max))

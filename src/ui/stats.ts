@@ -3,8 +3,8 @@ import { isTired, staminaMax } from '../content/body.ts'
 
 /**
  * What each ring on the stats bar shows. Every stat is a ring: hunger and thirst out of 100, Stamina against the
- * tank its Strength gives, and Strength as its level in the centre, filling toward the next level. Labels are English
- * keys with their values; the bar translates them.
+ * tank its Strength gives, and Strength with its level as a corner badge, filling toward the next level. Labels are
+ * English keys with their values; the bar translates them.
  */
 export type Stat = 'hunger' | 'thirst' | 'stamina' | 'strength'
 export type Ring = {
@@ -15,7 +15,7 @@ export type Ring = {
   low: boolean
   label: string
   values: Record<string, string>
-  centre: string | null // text in the middle of the ring in place of the icon (Strength's level)
+  centre: string | null // a badge in the ring's corner beside the icon (Strength's level)
 }
 type Stats = { hunger: number; thirst: number; stamina: number; strength: number; strengthProgress: number }
 

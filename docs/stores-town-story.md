@@ -144,7 +144,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 - Below 25 the owner is tired: they **walk slower** and **frown**, like low hunger or thirst.
 - **Strength** is how fit the owner is over time. It sets the size of the Stamina tank (100 at level 1, plus 20 per level), while every metre costs the same, so a stronger owner walks further before getting tired.
 - Strength grows at a new **gym** on the street (the next step). It changes how the owner feels and moves, never the business (guests, staff, prices).
-- **Every stat is a ring** on the stats bar: hunger, thirst, Stamina, and Strength (its level in the middle, filling toward the next level).
+- **Every stat is a ring** on the stats bar: hunger, thirst, Stamina, and Strength (a dumbbell with its level as a small corner badge, filling toward the next level).
 - The bag stays at 12 slots whatever the owner's Strength.
 - Design: [Stamina, and the Strength ring](superpowers/specs/2026-12-24-stamina-and-strength-rings-design.md).
 

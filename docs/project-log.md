@@ -24,6 +24,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 - [x] **Checked.** TypeScript; `npm test` 167/167 (new [clock](../tests/clock.test.mjs), [sleep](../tests/sleep.test.mjs), [bedtime](../tests/bedtime.test.mjs) and [hours](../tests/hours.test.mjs) tests, and the town store, paths and camera tests). Live in Playwright at 1280 and 390: Fashion closed at 18:07; the home room, wardrobe and sofa; the bed refusing in the morning; sleeping at 19:38 and waking on day 2 at 07:10; a 23:29 save walking home at 00:00 and waking with the 500-coin loan note; the café fade at 00:00; walking to élan at 07:13 ("Opens at 09:00"); 60 fps on the street and in the home room; both demo lighting modes.
 - **Still to check.** A full evening in the Vietnamese UI; a midnight with the owner painting at their desk (unit-tested, not played); a phone-width pass of "Yesterday at élan".
 
+## 2026-12-23 · Compact hunger and thirst rings
+
+- The two horizontal meters took up 299 px in the salon at 1600 × 900. The shared [stats bar](../src/ui/bag.ts) now uses [progress rings](../src/ui/bag.css) around the existing icons. Low values add an orange badge without shifting the bag. Hover text and screen reader labels keep the numbers.
+- **Checked** with TypeScript and Chromium. At 1600 × 900 the pair measured 104 px in the salon and 88 px in town (previously 243 px in town). Start with thirst at 18 and drink tea from the bag. Thirst rises to 63 and the warning clears. Also checked 0, 24.99, 25 and 100, Vietnamese labels in town and the [landing update](../index.html#updates) at 390 and 1280 px.
+
 ## 2026-12-23 · Story stats trimmed; Stamina and Strength agreed
 
 - **Decided (owner).** Composure, Authority and Empathy are dropped as too confusing; **Stress** is the only story stat, and replies change Stress and what each character remembers ([owner stats](stores-town-story.md#owner-stats), [story notebook](story.md)). Rent for a store depends on the conversations with its old owner and on the salon's reputation. None of these traits existed in code.

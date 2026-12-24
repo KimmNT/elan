@@ -19,20 +19,48 @@
   background: var(--needs-glass);
   box-shadow: inset 0 0 0 1px #ffe0ac40, 0 4px 12px #241c1229;
 }
-.needs .meters { display: flex; gap: 1em; }
-.needs .need { display: flex; align-items: center; gap: .45em; white-space: nowrap; }
-.needs .need-track { position: relative; width: 4.6em; height: .5em; border-radius: 99px; background: #ffffff2b; overflow: hidden; }
-.needs .need-track span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--needs-ok); transition: width .3s; }
-.needs .need.low .need-track span { background: var(--needs-low); }
+.needs .meters { display: flex; gap: .5em; padding: .2em .5em; }
+.needs .need {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: max(32px, 1.9em);
+  aspect-ratio: 1;
+}
+.needs .need-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: #ffffff38;
+  stroke-width: 3;
+}
+.needs .need-fill { stroke: var(--needs-ok); stroke-linecap: round; }
+.needs .need[aria-valuenow="0"] .need-fill { visibility: hidden; }
+.needs .need.low .need-fill { stroke: var(--needs-low); }
+@media (prefers-reduced-motion: no-preference) {
+  .needs .need-fill { transition: stroke-dashoffset .3s; }
+}
 .needs .need-icon,
 .needs .need-low,
 .needs .bag-icon { display: inline-flex; }
-.needs .need-icon svg,
+.needs .need-icon { width: 50%; }
+.needs .need-icon svg { width: 100%; height: auto; }
 .needs .bag-icon svg { width: 1.15em; height: 1.15em; }
 .needs .need.low .need-icon { color: var(--needs-low); }
-.needs .need-low { color: var(--needs-low); }
+.needs .need-low {
+  position: absolute;
+  right: -.2em;
+  bottom: -.1em;
+  padding: .08em;
+  border-radius: 50%;
+  background: #2c2620;
+  color: var(--needs-low);
+}
 .needs .need-low[hidden] { display: none; }
-.needs .need-low svg { width: 1em; height: 1em; }
+.needs .need-low svg { width: .8em; height: .8em; stroke-width: 2.5; }
 .needs .bag-button { display: inline-flex; align-items: center; gap: .4em; border: 0; font: inherit; cursor: pointer; }
 .needs .bag-button:hover { background: #3a3129e6; }
 .needs .bag-button:focus-visible,

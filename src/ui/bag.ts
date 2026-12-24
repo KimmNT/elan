@@ -33,14 +33,24 @@ export const foodIcon = (food: Food) => {
   return `<svg viewBox="0 0 32 32" aria-hidden="true">${shape}</svg>`
 }
 
+const needs = ['hunger', 'thirst'] as const
+
+function needMeter(need: typeof needs[number]) {
+  return `<span class="need" data-need="${need}" role="meter" aria-valuemin="0" aria-valuemax="100">
+    <svg class="need-ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" />
+      <circle class="need-fill" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="100" />
+    </svg>
+    <span class="need-icon" aria-hidden="true"></span>
+    <span class="need-low" aria-hidden="true" hidden></span>
+  </span>`
+}
+
 export function createBag(host: BagHost) {
   const bar = document.createElement('div')
   bar.className = 'needs'
   bar.innerHTML = `
-    <div class="meters">
-      <span class="need" data-need="hunger" role="meter" aria-valuemin="0" aria-valuemax="100"><span class="need-icon" aria-hidden="true"></span><span class="need-track"><span></span></span><span class="need-low" aria-hidden="true" hidden></span></span>
-      <span class="need" data-need="thirst" role="meter" aria-valuemin="0" aria-valuemax="100"><span class="need-icon" aria-hidden="true"></span><span class="need-track"><span></span></span><span class="need-low" aria-hidden="true" hidden></span></span>
-    </div>
+    <div class="meters">${needs.map(needMeter).join('')}</div>
     <button type="button" class="bag-button" aria-haspopup="dialog" aria-expanded="false"><span class="bag-icon" aria-hidden="true"></span><span class="bag-n"></span></button>`
   host.bar.append(bar)
   const button = bar.querySelector<HTMLButtonElement>('.bag-button')!
@@ -90,11 +100,11 @@ export function createBag(host: BagHost) {
     const key = [Math.ceil(s.hunger), Math.ceil(s.thirst), isLow(s.hunger), isLow(s.thirst), s.bag.join()].join()
     if (key === shown) return
     shown = key
-    for (const need of ['hunger', 'thirst'] as const) {
+    for (const need of needs) {
       const meter = bar.querySelector<HTMLElement>(`[data-need="${need}"]`)!
       const value = s[need], low = isLow(value)
       meter.classList.toggle('low', low)
-      meter.querySelector<HTMLElement>('.need-track span')!.style.width = Math.ceil(value) + '%'
+      meter.querySelector<SVGCircleElement>('.need-fill')!.style.strokeDashoffset = String(100 - Math.ceil(value))
       meter.querySelector<HTMLElement>('.need-low')!.hidden = !low
       const label = t(need === 'hunger' ? 'Hunger {n} of 100' : 'Thirst {n} of 100', { n: String(Math.ceil(value)) }) + (low ? ' · ' + t('Low') : '')
       meter.setAttribute('aria-label', label)

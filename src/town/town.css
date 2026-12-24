@@ -125,6 +125,65 @@ header {
   left: 26px;
   z-index: 2;
 }
+/* élan's coins beside the bag, with a short "+n" when a guest pays while the owner is out. */
+#needs .purse {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.5em 0.9em;
+  border-radius: 14px;
+  color: var(--needs-ink);
+  background: var(--needs-glass);
+  box-shadow: inset 0 0 0 1px #ffe0ac40, 0 4px 12px #241c1229;
+  font-variant-numeric: tabular-nums;
+}
+#needs .purse[hidden] {
+  display: none;
+}
+#needs .purse svg {
+  width: 1.15em;
+  height: 1.15em;
+  color: #ffd58f;
+}
+#needs .purse-gain {
+  position: absolute;
+  top: 100%;
+  right: 0.4em;
+  margin-top: 0.35em;
+  padding: 0.15em 0.5em;
+  border-radius: 10px;
+  background: #2f5d4e;
+  color: #f2fff8;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+#needs .purse.gained .purse-gain {
+  animation: gain 1.6s ease both;
+}
+@keyframes gain {
+  0% {
+    opacity: 0;
+    transform: translateY(0.3em);
+  }
+  15%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.4em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #needs .purse.gained .purse-gain {
+    animation: none;
+    opacity: 1;
+  }
+}
 /* On narrow screens Manager mode's shift pill sits just under the header: the meters go below it. */
 @media (max-width: 900px) {
   header.shift ~ #needs {

@@ -1,6 +1,6 @@
 import {
   createElement, BookOpen, Brush, Coffee, Dumbbell, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun,
-  Sparkles, Sunrise, UtensilsCrossed, X,
+  Sparkles, Sunrise, UtensilsCrossed, X, Coins,
 } from 'lucide'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
@@ -361,6 +361,43 @@ if (trip) {
       map?.room?.stop()
     },
   })
+  // élan's coins, beside the bag: the salon keeps earning (and the owner spends) while out, so the number follows the
+  // save every frame. A coin icon and a number on the bar; the words are in the label.
+  const purse = document.createElement('span')
+  purse.className = 'purse'
+  purse.setAttribute('role', 'img')
+  const purseN = document.createElement('span')
+  const purseGain = document.createElement('span')
+  purseGain.className = 'purse-gain'
+  purseGain.setAttribute('aria-hidden', 'true')
+  purse.append(createElement(Coins), purseN, purseGain)
+  needsBar.querySelector('.needs')!.append(purse)
+  let purseShown: number | null = null
+  let purseGame = game
+  let gainTimer = 0
+  function drawPurse() {
+    const cash = !game || away ? null : game.state.cash
+    const sameCopy = game === purseGame
+    purseGame = game
+    if (cash === purseShown) return
+    // A rise on the same copy is business (a guest paid at the register): show it for a moment beside the number.
+    // A newer save read from another page just shows its number.
+    if (sameCopy && cash !== null && purseShown !== null && cash > purseShown) {
+      purseGain.textContent = `+${cash - purseShown}`
+      purse.classList.remove('gained')
+      void purse.offsetWidth
+      purse.classList.add('gained')
+      clearTimeout(gainTimer)
+      gainTimer = window.setTimeout(() => purse.classList.remove('gained'), 1600)
+    }
+    purseShown = cash
+    purse.hidden = cash === null
+    if (cash === null) return
+    purseN.textContent = String(cash)
+    const label = t('{n} coins', { n: cash })
+    purse.setAttribute('aria-label', label)
+    purse.title = label
+  }
   // Time in a hidden tab is not shift time, as in the salon: start counting afresh when the tab comes back.
   document.addEventListener('visibilitychange', () => { last = performance.now() })
   const run = (now: number) => {
@@ -378,6 +415,7 @@ if (trip) {
     const carded = dawn || bedtime === 'bed' || bedtime === 'fading'
     if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || !!document.querySelector('iframe.store'))
     last = now
+    drawPurse()
     showStatus()
     // A door that opens or closes while the owner stands at it changes its button.
     const note = map?.walk.near ? closedNote(map.walk.near) : ''

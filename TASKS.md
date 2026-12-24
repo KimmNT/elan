@@ -1,3 +1,9 @@
+# Coins in town (owner's request, December 24)
+
+- [x] Coin chip beside the bag in the town, live with the salon's business, "+n" on a payment
+- [x] Records: landing page entry, project log
+- [x] Codex review (OK to commit to dev), then commit and push to `dev`
+
 # Good night, good morning (owner's requests, December 24)
 
 - [x] Bug: staff walk out again when the owner comes back into the closed salon (reproduced live, root cause in `commute`, fixed, re-checked live)

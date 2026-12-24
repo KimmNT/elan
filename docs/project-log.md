@@ -15,6 +15,12 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs desktop WebGL 2, a keyboard and mouse. Phones can use the landing page. | The latest landing page was checked at phone width. Touch movement and painting need separate design work. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-24 · Coins in town
+
+- **Owner request.** "show the price when stay outside, also keep it up-to-date with store's business." Read as élan's coins (the salon HUD's cash) shown in the town too, following the salon as it earns while the owner is out.
+- [x] **Built.** A coin chip beside the bag in the town's stats row ([town/main.ts](../src/town/main.ts) `drawPurse`, styles in [town.css](../src/town/town.css) `.purse`). It reads the save's cash every frame, so payments taken while the owner is out, and anything spent in a store, show at once. A rise on the same copy of the save shows a short "+n" under the chip; a newer save read from another page just shows its number. Icon and number only; "{n} coins" is the label. The salon's own HUD is unchanged.
+- [x] **Checked.** TypeScript, `npm test`, vite build. Live in Playwright: an open Manager-mode save (staff, 11:00) in the town; at 12:36 the cashier took 45 coins and the chip went 8677 → 8722 with "+45"; the chip and "+45" fit at 390 and 1280; landing page at 390 and 1280.
+
 ## 2026-12-24 · Good night, good morning, and staff who left stay gone
 
 - **Owner requests.** (1) An animation when sleeping, like the old day change. (2) No summary when the new day starts; the bills stay on the salon's closing report. (3) Bug: after closing, the staff walk out, the owner goes outside and comes back in, and the staff walk out again.

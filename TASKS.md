@@ -1,7 +1,39 @@
-# Store expansion (design, December 25)
+# Store expansion: the main progression goal (owner decision, December 25; guide docs/stores-town.md#store-expansion)
 
-- [ ] Require active Manager mode in every existing store before opening another. Check that the second store starts with Manager mode off and blocks a third opening until the player turns it on there too.
-- [ ] Plan the [first new store](docs/stores-town.md#store-expansion). Choose the service, study mini-game, opening requirements and cost. The player performs the service until that store unlocks technician hiring.
+élan stays a relaxed nail art and management game. NPC small talk stays optional and always ends with Goodbye. No storyline, no Stress.
+
+## Confirmed rules (requirements)
+
+- R1. Every existing store has Manager mode on before another store can open.
+- R2. The player studies the new service through mini-games before opening. Hiring never bypasses study.
+- R3. A new store opens with Manager mode off. The player serves its guests personally until that store unlocks technician hiring, then builds its own team.
+- R4. Earlier stores keep running on their own: their own guests, team, bills and reputation. (Whether stock, wallet, level and the clock are shared is open, see D6 and D7.)
+- R5. The owner stands in one store at a time, and the camera stays inside that store.
+- R6. Today's salon becomes store 1. Old saves (version 15 and every older version) carry over with no loss of orders, bills, payments, history, lookbook, staff or décor.
+
+## Open questions for the owner (not requirements; each blocks the tasks marked with it)
+
+- [ ] D1. First service: pedicure spa, lash and brow bar, hand spa or VIP suite?
+- [ ] D2. Study: at the Library, in the new shop or at the salon computer? How many mini-games, what pass mark, and can the player retry freely?
+- [ ] D3. Permit: does opening need a City Hall or mayor permit? If so, what does it ask for (fee, level, reputation)?
+- [ ] D4. Property and costs: rent or buy, opening price and daily rent? Which For rent lot comes first: the shop just west of élan (the town demo's spa preview, not a service rule), back, north or east? The service choice stays independent of the lot.
+- [ ] D5. Hiring milestone in a new store: that store's own level, its reputation, or a number of guests served? Does Manager mode there need the same three roles as today (technician, greeter, cashier)?
+- [ ] D6. Shared or per store: one wallet for all stores? Storage, inventory and restock per store? Is level owner-wide or per store?
+- [ ] D7. Days and bills: does the whole chain open and close on one clock, with bedtime paying every store's bills at once?
+
+## Implementation, in order (tests first; Codex review before each commit)
+
+- [ ] 1. Manager requirement, pure and with no UI: `managersReady(stores)` is true only when every store has Manager mode on (R1). It is one requirement of opening, not the whole eligibility (task 5). Tests: one store with Manager off fails it; on passes; two stores with the second off fail it.
+- [ ] 2. Save version 16, a list of stores (after D6 and D7: whether wallet, level, inventory and the clock are shared or per store fixes the save shape, so keep them open until then). Move each salon's own parts (guests, desks, team, bills, reputation, dirt and dry plants, décor, plus whatever D6 makes per store) into `stores[0]`; keep owner-wide parts (look, stats, bag, pets, home, settings, plus whatever D6 makes shared) where they are. Accept: migration tests from v15 and the older fixtures keep every order, bill, payment and history entry; all existing tests pass, moved where needed; an old live save loads in a disposable browser profile as store 1 with nothing lost (R6).
+- [ ] 3. Stores run in parallel. A staffed store the owner is not in keeps serving, earning and restocking, reusing the Manager mode tick that already runs while the owner is in town (R4). Today `Salon.advance` also drains the owner's needs (src/game/salon.ts `drain`), so ticking one copy per store could drain the owner twice or let one copy's save overwrite another's. Accept, by tests: per elapsed interval the owner's needs drain exactly once, however many stores tick; each store advances once per elapsed interval, and its daily bills are paid exactly once per store-day at the settlement point chosen in D7 (today `Salon.endDay` settles bills at bedtime), even across reloads and retries; a simulation tick never charges daily bills; nothing freezes or runs twice; covered for time spent in store 2, in town and overnight (D7 decides the day close).
+- [ ] 4. Study the new service (after D1, D2). Mini-games built like the gym stations, progress saved per service, and no hire can stand in for it (R2). Accept: tests for progress, pass mark and the hiring refusal; played live by mouse and by touch.
+- [ ] 5. Opening flow (after D3, D4). Order: the player chooses the service and the property first; then eligibility is checked as a whole: study passed for that service (R2), permit if one is needed, enough coins, the lot still vacant, and every store's Manager mode actually on right now (task 1). Validate everything before charging. Payment and the new store's creation are one save: a refusal, a stale tab or a failed write leaves coins and the property unchanged, and a repeated or double click cannot charge twice. Keep opening unavailable in the game until tasks 6 and 7 work (its door, its service and the initial hiring lock). Accept: a test for each refusal, for a stale tab and a failed write, for a repeat, and for a successful opening; live check.
+- [ ] 6. The new store's room and service (after D1). Its interior, its own guest flow and the service the player performs by hand; walk in and out through its own door; camera inside (R5). Accept: serve one guest end to end by mouse and by touch.
+- [ ] 7. Per-store team and Manager mode (after D5). The new store opens with Manager mode off and hiring locked until its milestone (R3); then hiring, then Manager mode with the usual confirmation. Accept: tests; turning Manager on in store 2 clears only the Manager requirement for a third store, and every other eligibility check still applies.
+- [ ] 8. Town and HUD. Show which store the owner is in, mark owned stores on the street and map, and list stores with their status (for example on the computer). Vietnamese for every new line.
+- [ ] 9. Records. Landing page entry, guide, project log, glossary, first-playable; checks at desktop and tablet sizes.
+
+**End-to-end acceptance.** From a store 1 save at level 4 with Manager mode on: study, open store 2, serve its guests personally while store 1 earns on its own, reach the hiring milestone, hire, turn on Manager mode there, and see the Manager requirement for a third store met (the rest of its eligibility still checked). Opening store 2 charges once even after a reload or a double click. Reloading at every step keeps progress, and a save from before version 16 still loads as store 1.
 
 # Pending (owner put these on hold, December 25)
 
@@ -20,8 +52,8 @@
 - [ ] Not live-checked: guest arriving mid-walk, a real tablet; the magnet practice gesture by finger was cut short when the page reloaded (Codex's edits in the same checkout)
 - [x] Records: landing page entry and platform lines, first-playable, README, project log
 - [x] vite build and landing gate
-- [ ] Codex round 2
-- [ ] Commit and push to `dev`
+- [x] Codex round 2 (OK)
+- [x] Commit and push to `dev` (91f9d90)
 
 # Every plant needs care (owner's request, December 24; design docs/superpowers/specs/2026-12-24-plant-care-design.md)
 

@@ -63,6 +63,22 @@ export function createBag(host: BagHost) {
   for (const stat of stats) bar.querySelector(`[data-need="${stat}"] .need-icon`)!.append(createElement(icons[stat]))
   for (const low of bar.querySelectorAll('.need-low')) low.append(createElement(TriangleAlert))
   button.querySelector('.bag-icon')!.append(createElement(Backpack))
+  // A mouse reads a ring's exact value in its tooltip; a finger taps the ring to see the same words for a moment.
+  const tip = document.createElement('span')
+  tip.className = 'need-tip'
+  tip.setAttribute('role', 'status')
+  tip.hidden = true
+  bar.append(tip)
+  let tipTimer = 0
+  bar.querySelector('.meters')!.addEventListener('pointerup', e => {
+    const event = e as PointerEvent
+    const meter = (event.target as Element).closest<HTMLElement>('.need')
+    if (event.pointerType === 'mouse' || !meter) return
+    tip.textContent = meter.title
+    tip.hidden = false
+    clearTimeout(tipTimer)
+    tipTimer = window.setTimeout(() => { tip.hidden = true }, 2500)
+  })
 
   const panel = document.createElement('div')
   panel.className = 'bag-layer'

@@ -1,3 +1,24 @@
+# Pending (owner put these on hold, December 25)
+
+- [ ] A second store: rent the For rent building, choose its service, staff run it in parallel; today's salon becomes store 1 (build order step 1, docs/stores-town-story.md). Needs a design talk first: services per level, rent prices, how a store comes up for rent
+- [ ] Home furnishings from the Décor store
+- [ ] Open live checks below that need the owner's normal browser (gym frame rate, Vietnamese screens)
+
+# Tap to walk on tablets (owner's request, December 25; design docs/superpowers/specs/2026-12-25-tap-to-walk-design.md)
+
+- [x] Tap rule: world/tap.ts (fingerTap, createTap, keepPath), tests/tap.test.mjs RED → GREEN, 7 tests
+- [x] Scene: shared walkToward, SalonWorld.approach(id), path origin, sync cancels only a mouse path on a setting change, canvas finger taps walk, canTap guard
+- [x] Labels: tap in reach uses once, out of reach walks over; follow-up click swallowed
+- [x] Words: hint strip, Walk outside without E, welcome / register lines, Settings, How to play, room hint in town, Vietnamese
+- [x] Rings show their value on a tap; canvas touch-action none; 44 px labels and HUD buttons on touch
+- [x] Checks: tsc, npm test, Playwright touch at 1024×768 and 768×1024 (Lily's whole visit by touch in both), town street and a room, desktop regression
+- [x] Codex round 1, two blockers fixed test-first: one shared tap per page (second finger, blur, cancel, bag or card anywhere ends a held press); follow-up click swallowed only for a touch on the same label (keyboard and mouse always pass). npm test 250
+- [ ] Not live-checked: guest arriving mid-walk, a real tablet; the magnet practice gesture by finger was cut short when the page reloaded (Codex's edits in the same checkout)
+- [x] Records: landing page entry and platform lines, first-playable, README, project log
+- [x] vite build and landing gate
+- [ ] Codex round 2
+- [ ] Commit and push to `dev`
+
 # Every plant needs care (owner's request, December 24; design docs/superpowers/specs/2026-12-24-plant-care-design.md)
 
 - [x] Game rules: per-plant wilt times (staggered), dry list, cleanliness 100 − 15·spots − 25·dry, floor 0 (tests/plant-care.test.mjs RED → GREEN)

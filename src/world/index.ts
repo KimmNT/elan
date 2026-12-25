@@ -1,6 +1,7 @@
 import type { Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Look } from '../content/wardrobe.ts'
 import { World } from './scene.ts'
+import type { Tap } from './tap.ts'
 export { shopImage } from './shop-image.ts'
 export { createOwnerPreview } from './owner-preview.ts'
 
@@ -40,10 +41,15 @@ export interface SalonWorld {
   sweep(id: string, done: () => void): void
   arrived(id: number): boolean
   target(id: string): { x: number; y: number; near: boolean } | null
+  approach(id: string): boolean // walk to a thing's stand spot (a tapped label out of reach); false if there is no way
   dispose(): void
 }
 
-/** target() returns viewport CSS coordinates for fixed-position prompts. */
-export function createWorld(canvas: HTMLCanvasElement, onAction: (target: string) => void): SalonWorld {
-  return new World(canvas, onAction)
+/**
+ * target() returns viewport CSS coordinates for fixed-position prompts. `canTap` says whether a finger tap may walk now
+ * (not while painting, with a card or the bag open, or during a transition).
+ */
+export function createWorld(canvas: HTMLCanvasElement, onAction: (target: string) => void,
+  canTap?: () => boolean, tap?: Tap): SalonWorld {
+  return new World(canvas, onAction, canTap, tap)
 }

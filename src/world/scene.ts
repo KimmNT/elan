@@ -8,6 +8,7 @@ import { box, cylinder, group } from './props.ts'
 import { Person } from './people.ts'
 import { buildRoom, benchX, benchZ, deskX, deskZ, door, till, width, wingWidth, wingBenchX } from './room.ts'
 import type { SalonWorld, WorldState } from './index.ts'
+import { createTap, keepPath, type PathOrigin, type Tap } from './tap.ts'
 import { shiftLight } from '../game/clock.ts'
 
 type Point = { x: number; z: number }
@@ -77,8 +78,12 @@ export class World implements SalonWorld {
   private settle = 0
   private hoverId?: string
   private touchStart?: Point
+  private pathOrigin: PathOrigin = 'mouse'
 
-  constructor(private canvas: HTMLCanvasElement, private onAction: (id: string) => void) {
+  // A finger on a tablet walks by tapping the floor (labels act or approach in main.ts). The tap is shared with the
+  // labels, so a finger on one cancels a press held on the other.
+  constructor(private canvas: HTMLCanvasElement, private onAction: (id: string) => void,
+    private canTap: () => boolean = () => true, private tap: Tap = createTap()) {
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4))
     this.renderer.shadowMap.enabled = true
@@ -151,6 +156,8 @@ export class World implements SalonWorld {
     }
     if (!state.cuddled?.length) this.petTime = -Infinity
     this.room.care.setDirt(state.dirt ?? [])
+    // A right-click walk ends when the movement setting changes; a tap walk carries on through every update.
+    if (this.playerPath.length && !keepPath(this.pathOrigin, !!this.state.rightClick, !!state.rightClick)) this.cancelPath()
     this.state = state
     const count = state.stationCount
     const changedLayout=count!==this.stationCount
@@ -159,7 +166,6 @@ export class World implements SalonWorld {
       this.cancelPath()
       this.iw = 0
     }
-    if (!state.rightClick) this.cancelPath()
     this.room.setStations(count)
     const lookKey = state.look ? JSON.stringify(state.look) : ''
     if (lookKey !== this.playerLook) {
@@ -304,10 +310,9 @@ export class World implements SalonWorld {
     return [...this.actors.values()].some(actor => actor.exiting)
   }
 
-  /** Stop the owner where they stand (the bag opened): held keys and a queued walk are dropped. Guests carry on. */
+  /** Stop the owner where they stand (the bag opened): held keys, a held tap and a queued walk are dropped. Guests carry on. */
   release() {
-    this.clearKeys()
-    this.cancelPath()
+    this.clearInput()
   }
 
   arrived(id: number) {
@@ -880,6 +885,7 @@ export class World implements SalonWorld {
   private clearInput = () => {
     this.clearKeys()
     this.cancelPath()
+    this.tap.cancel()
   }
   // The browser menu stays suppressed over the floor and labels; the walk itself starts on press.
   private contextMenu = (event:MouseEvent) => {
@@ -895,14 +901,28 @@ export class World implements SalonWorld {
     if (event.button !== 2 || !this.state.rightClick || this.paused || this.sweeping) return
     const hit=this.moveTarget(event)
     if (!hit) return
-    const pin=hit.pin
     event.preventDefault()
-    const anchor=pin ? this.anchor(pin.id) : null
-    const rect=this.canvas.getBoundingClientRect()
-    const cursor=new T.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2)
-    const ray=new T.Raycaster()
-    ray.setFromCamera(cursor,this.camera)
-    const floor=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
+    this.walkToward(event.clientX,event.clientY,hit.pin?.id ?? null,'mouse')
+  }
+  /** Walk to a thing's stand spot (a tapped label out of reach). False when there is no way there. */
+  approach(id: string) {
+    if (this.paused || this.sweeping || !this.anchor(id)) return false
+    return this.walkToward(0,0,id,'tap')
+  }
+  /**
+   * Walk to the stand spot of `id`, or else to the floor under a viewport point. The right-click walk and finger taps
+   * share it, with the same ring and the same way round blocked ground.
+   */
+  private walkToward(clientX: number, clientY: number, id: string | null, origin: PathOrigin) {
+    const anchor=id ? this.anchor(id) : null
+    let floor: T.Vector3 | null=null
+    if (!anchor) {
+      const rect=this.canvas.getBoundingClientRect()
+      const cursor=new T.Vector2((clientX-rect.left)/rect.width*2-1,1-(clientY-rect.top)/rect.height*2)
+      const ray=new T.Raycaster()
+      ray.setFromCamera(cursor,this.camera)
+      floor=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),new T.Vector3())
+    }
     let point: Point | null=anchor?.stand ?? floor
     if (anchor && !this.walkable(anchor.stand,true)) {
       const {x,z}=anchor.stand
@@ -912,22 +932,40 @@ export class World implements SalonWorld {
       point=alternate ?? null
     }
     this.clearInput()
-    if (!point || !this.walkable(point,true)) return
+    if (!point || !this.walkable(point,true)) return false
     this.playerPath=this.route(this.player.root.position,{x:point.x,z:point.z},true)
-    if (!this.playerPath.length) return
+    if (!this.playerPath.length) return false
+    this.pathOrigin=origin
     this.destinationRing.position.set(point.x,.029,point.z)
     this.destinationRing.visible=true
     this.redraw=true
+    return true
   }
-  private pointerMove = (event: PointerEvent) => { this.pointer = { x: event.clientX, y: event.clientY } }
+  private pointerMove = (event: PointerEvent) => {
+    this.tap.move(event)
+    if (event.pointerType === 'mouse') this.pointer = { x: event.clientX, y: event.clientY }
+  }
   private pointerLeave = () => {
     this.pointer = undefined
     this.touchStart = undefined
+    this.tap.cancel()
   }
   private pointerDown = (event: PointerEvent) => {
+    // Fingers and pens tap to walk; the mouse keeps its left-click actions.
+    if (event.pointerType !== 'mouse') {
+      if (this.canTap()) this.tap.down(event)
+      else this.tap.cancel()
+      return
+    }
     if (event.button === 0) this.touchStart = { x: event.clientX, z: event.clientY }
   }
   private pointerUp = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') {
+      // A tap on open floor walks there. Things are used through their labels, which lie above the canvas.
+      if (this.tap.up(event) && this.canTap() && !this.paused && !this.sweeping)
+        this.walkToward(event.clientX, event.clientY, null, 'tap')
+      return
+    }
     const start = this.touchStart
     this.touchStart = undefined
     this.pointerMove(event)

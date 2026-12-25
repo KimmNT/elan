@@ -588,7 +588,7 @@ function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
   // The map views, place pins and fast travel are for the street; a store visit is on foot.
   find('nav').hidden = true
   find('#pins').hidden = true
-  hint.textContent = t(walkHint)
+  hint.textContent = t(roomHint)
   params.set('at', store)
   writeParams()
   roomPrompt(room.near)
@@ -698,7 +698,10 @@ let mode: Mode = 'walk'
 const use = find<HTMLButtonElement>('#use')
 const hint = find('#hint')
 const controls = find('footer')
-const walkHint = matchMedia('(pointer: coarse)').matches ? 'Tap the street to walk' : 'WASD or right-click to walk'
+const coarse = matchMedia('(pointer: coarse)').matches
+const walkHint = coarse ? 'Tap the street to walk' : 'WASD or right-click to walk'
+// Inside a room there is no street: a finger taps the floor.
+const roomHint = coarse ? 'Tap the floor to walk' : walkHint
 const actionLabels: Record<Place, string> = {
   cityhall: 'Visit City Hall',
   library: 'Visit the library',

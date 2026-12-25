@@ -12,6 +12,9 @@ import { paint, setBrushHandle } from './manicure.ts'
 import { dressOwner } from './wardrobe.ts'
 import { languages, language, review, setLanguage, t, tn } from '../i18n/index.ts'
 
+// Touch wording only; any finger tap walks whatever the movement setting (world/tap.ts).
+const touch = matchMedia('(pointer: coarse)')
+
 export const get = (id:string) => document.getElementById(id)!
 export const dialog = document.querySelector('dialog')!
 const work = get('work')
@@ -74,6 +77,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
       panel(t('Set complete · {n}% technique',{n:bill.quality}),tn(bill.design.name),
         swatch(bill.design)+'<p>'+t(game.state.team.cashier
           ?'{name} is heading to the register. Your cashier will collect {total} coins.'
+          :touch.matches?'{name} is heading to the register. Tap the register to collect {total} coins.'
           :'{name} is heading to the register. Walk over and click to collect {total} coins.',{name:g.name,total:bill.total})+'</p>'+
         (saved(bill.design)?'<small>'+t('Already in your lookbook.')+'</small>':''),actions)
     },request,color=>game.setShade(g.id,color))
@@ -213,6 +217,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     const mouse=movement()
     panel(t('Salon settings'),t('Settings'),
       '<h3 class="setting">'+t('Movement')+'</h3>'+
+      (touch.matches?'<p>'+t('On a touch screen, tap the floor to walk there. Tap a label to walk over, then tap it again to use it. The choices below are for a mouse and keyboard.')+'</p>':'')+
       '<p>'+t('Choose how to walk around the salon. Left-click a nearby guest or object to interact.')+'</p>'+
       '<div class="choices">'+
       ['WASD','Right-click to move'].map((title,i)=>
@@ -256,7 +261,8 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel(t('Day {n} · Paused',{n:s.day}),'élan',
       '<div class="profile"><span>'+t('Level {n}',{n:s.level})+'</span><span>'+symbol('cash').outerHTML+coins(s.cash)+'</span><span>'+symbol('stars').outerHTML+t('{n} reputation',{n:s.reputation})+'</span></div>'+
-      '<details class="help"><summary>'+t('How to play')+'</summary><p>'+t('Choose WASD or right-click in Settings. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.')+'</p>'+
+      '<details class="help"><summary>'+t('How to play')+'</summary><p>'+t(touch.matches?'Tap the floor to walk. Tap a guest, desk or register label to walk over, then tap it again. Drag down each nail until the circle fills.'
+        :'Choose WASD or right-click in Settings. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.')+'</p>'+
       '<p>'+t('Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Going to bed at home pays all expenses and starts the next day. Change clothes at the wardrobe at home.')+'</p></details>'+
       '<small>'+t(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons,'pause')
     const actions=dialog.querySelector('.actions')!

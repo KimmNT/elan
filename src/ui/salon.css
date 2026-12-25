@@ -92,6 +92,13 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .summary{background:#e7e5d8;padding:.83em 1em;border-radius:10px;margin-top:1em}
 .warning{background:#873e36;color:white}
 @media(max-width:850px){.controls{display:none}#task{max-width:90vw}#guide{bottom:4.8em;font-size:.85em}}
+/* Tablets: the floor takes taps without the browser zooming or offering its own menu, buttons fit a fingertip, and
+   the tap hint stays on screen in portrait. */
+#world{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media(pointer:coarse){
+  .pin,#menu,#care,#tasks button,.needs .bag-button{min-height:44px;min-width:44px}
+  .controls{display:flex}
+}
 @media(max-width:650px),(max-height:420px){#small{background:#302f29;display:flex!important;flex-direction:column;justify-content:center;align-items:center;padding:8vw;text-align:center;gap:2em;z-index:5}}
 
 .companion{display:block;width:100%;max-height:34vh;object-fit:contain;background:#f2e5d4;border-radius:14px}

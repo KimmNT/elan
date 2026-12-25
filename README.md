@@ -2,9 +2,9 @@
 
 élan is a cozy nail salon management game. Start with one manicure desk, create sets for customers, and grow the salon through new services, equipment, and staff. Save your favorite sets in a lookbook so you and your technicians can use them again.
 
-## Play on desktop
+## Play on desktop or tablet
 
-Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop browser with WebGL 2. Progress saves locally for that browser and address.
+Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop or tablet browser with WebGL 2. On a tablet, tap the floor to walk, tap a label to walk over, and tap it again to use it. Progress saves locally for that browser and address.
 
 Enter your name and choose your owner before the clock starts. Gender stays fixed for that salon. **Esc → Wardrobe** lets you rename your owner, change features and clothing, and remove the sage apron. Try on new pieces at **Computer → Fashion**. Buying adds the piece to your Wardrobe. Select **Wear now** to put it on immediately.
 

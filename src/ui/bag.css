@@ -11,6 +11,18 @@
   pointer-events: auto;
 }
 .needs[hidden] { display: none; }
+.needs { position: relative; }
+.needs .need-tip {
+  position: absolute;
+  top: calc(100% + .4em);
+  left: 0;
+  padding: .45em .8em;
+  border-radius: 10px;
+  white-space: nowrap;
+  color: var(--needs-ink);
+  background: var(--needs-glass);
+}
+.needs .need-tip[hidden] { display: none; }
 .needs .meters,
 .needs .bag-button {
   padding: .5em .9em;

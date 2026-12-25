@@ -698,6 +698,7 @@ const settingsButton = find<HTMLButtonElement>('button#settings'),
   settingsPanel = find<HTMLDialogElement>('#settings-panel')
 settingsButton.append(createElement(Settings))
 const settingsHost: SettingsHost = {
+  musicBox: () => !!game?.state.musicBox,
   movement(mouse) {
     try {
       if (mouse !== undefined) localStorage.setItem(movementKey, mouse ? 'mouse' : 'keys')

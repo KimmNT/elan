@@ -16,6 +16,14 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-25 · Sound switches in Settings
+
+During keyboard checks, Escape dismissed both help and the native Settings dialog. Preventing the browser’s default cancel action on that first Escape keeps Settings open. Verified the second Escape closes Settings. Widened the salon panel and tightened its spacing after the action row fell below the fold at 1280 × 800.
+
+The owner approved the shared preview and asked for on/off only. Settings uses the shared movement cards, switches, help and language picker in both locations. Choices apply immediately and stay outside the save. Storage refusal shows a page-only notice. The existing gear already pauses town input and the clock.
+
+The former Effects preference had no game triggers. The salon now watches live arrival and receipt counts, ignores history on entry or bedtime, and plays the cap and brush once per accepted shade change and stroke start. Check the three switches in both languages, change screens and return. Check a muted payment, a reload and an unmuted brush stroke. Tests cover silent baselines, daily reset, retry and preference writes. Physical tablet audio remains a manual check.
+
 ## 2026-12-25 · Shared controls ready for owner review
 
 The owner put reusable UI first. The new UI/layout session owns shared controls and screen layouts. Planning coordinates file ownership, reviews, integration and releases. The [preview](../components.html) is a standalone Vite entry with no game links. It leaves saved progress, preferences, audio and the active tab claim alone. No player-facing screen changed.

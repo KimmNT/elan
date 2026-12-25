@@ -165,7 +165,8 @@ export function tooltip(label: string, description: string, disabled = false) {
     observer = undefined
   }
   function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.stopPropagation(); close() }
+    // The first Escape dismisses help without also cancelling a containing native dialog.
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() }
   }
   function onPointerdown(e: PointerEvent) {
     if (e.target instanceof Node && !wrap.contains(e.target)) close()

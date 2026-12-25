@@ -2,7 +2,7 @@ import { createElement, Volume2 } from 'lucide'
 import { effectSrc, placeBed, spotBed, spots, trackSrc, tracks, type Effect, type Place, type Spot } from '../content/sound.ts'
 import { t } from '../i18n/index.ts'
 import { enter, next, remember, type Queues } from './playlist.ts'
-import { readSound, soundKey, type SoundSettings } from './prefs.ts'
+import { soundOptions, type SoundSettings } from './prefs.ts'
 import './player.css'
 
 /**
@@ -38,11 +38,13 @@ function writeQueues(q: Queues) {
 
 export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   let place = start
-  let settings: SoundSettings = readSound(storage())
+  let settings: SoundSettings = soundOptions.get()
   let ctx: AudioContext | null = null
   let stopped = false
   let buses: Record<'music' | 'places' | 'effects', GainNode> | null = null
   let token = 0 // bumped on every song load: a late load for an older choice pauses itself
+  let effectEpoch = 0
+  const effects = new Set<AudioBufferSourceNode>()
   let failures = 0
   const ids = tracks.map(x => x.id)
   const song = new Audio()
@@ -77,7 +79,8 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     const now = ctx.currentTime
     for (const layer of ['music', 'places', 'effects'] as const) {
       const s = settings[layer]
-      buses[layer].gain.setTargetAtTime(s.on ? s.volume : 0, now, 0.08)
+      buses[layer].gain.cancelScheduledValues(now)
+      buses[layer].gain.setValueAtTime(s.on ? s.volume : 0, now)
     }
   }
 
@@ -185,6 +188,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       return
     }
     if (current && !song.paused) return
+    if (current && requested === token && loaded !== token) return
     // Same place, same song, paused (hidden tab, settings): carry on from where it stopped.
     if (current && song.src && song.paused && song.readyState >= 1) {
       loaded = token
@@ -242,7 +246,8 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   }
 
   function refresh() {
-    settings = readSound(storage())
+    settings = soundOptions.get()
+    if (!active() || !settings.effects.on || settings.effects.volume === 0) silenceEffects()
     volumes()
     // With no song wanted, a running context is success (place sounds); a wanted song removes the button once it plays.
     if (active() && !wantSong()) unblock()
@@ -253,10 +258,17 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     if (wantSong()) ticker = window.setInterval(() => (wantSong() ? savePosition() : refresh()), 3000)
   }
 
+  function silenceEffects() {
+    effectEpoch++
+    for (const source of effects) { try { source.stop() } catch { /* already stopped */ } }
+    effects.clear()
+  }
+
   /** Hidden or leaving: remember the position, then silence everything at once and drop any pending start. */
   function hush() {
     savePosition()
     token++
+    silenceEffects()
     clearInterval(ticker)
     song.pause()
     silenceBeds()
@@ -274,7 +286,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     gone = false
     refresh()
   })
-  addEventListener('storage', e => { if (e.key === soundKey) refresh() })
+  const unsubscribeSound = soundOptions.subscribe(refresh)
 
   return {
     setPlace(to) {
@@ -306,15 +318,18 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       if (place === 'street') for (const s of spots) if ((spotLevels[s] ?? 0) > 0 || beds.has(s)) setBed(s, spotBed[s], spotLevels[s] ?? 0)
     },
     effect(name, gain = 1) {
-      if (!active() || !settings.effects.on || !ctx || !buses) return
+      if (!active() || !settings.effects.on || settings.effects.volume === 0 || !ctx || !buses) return
       const bus = buses.effects
+      const epoch = effectEpoch
       decoded(effectSrc[name]).then(b => {
-        if (!b || !ctx || !active()) return
+        if (!b || !ctx || !active() || epoch !== effectEpoch || !settings.effects.on || settings.effects.volume === 0) return
         const source = ctx.createBufferSource()
         const level = ctx.createGain()
         level.gain.value = Math.max(0, Math.min(1, gain))
         source.buffer = b
         source.connect(level).connect(bus)
+        effects.add(source)
+        source.onended = () => { effects.delete(source); source.disconnect(); level.disconnect() }
         source.start()
       })
     },
@@ -323,6 +338,8 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       savePosition()
       stopped = true
       token++
+      silenceEffects()
+      unsubscribeSound()
       clearInterval(ticker)
       song.pause()
       silenceBeds()

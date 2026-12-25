@@ -24,7 +24,7 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 
 The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 
-Every place has its own sound, and the **Music box** from the Décor store in town (120 coins, bought once) plays piano everywhere. Sound files and their provenance are in `public/assets/audio/`. See the [future investigations](docs/future-features.md) for more music sources, cross-device saves and seasonal scenery.
+Open **Settings** from the gear in the salon or town to switch music, place sounds and effects on or off separately. Every place has its own sound. The **Music box** from the Décor store in town (120 coins, bought once) plays piano everywhere. Sound files and their provenance are in `public/assets/audio/`. See the [future investigations](docs/future-features.md) for more music sources, cross-device saves and seasonal scenery.
 
 The **Staff uniform** (150 coins, bought once at the Décor store) dresses every employee in the uniform and apron colours you choose under Team → Uniform on the salon computer.
 
@@ -40,7 +40,7 @@ Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before re
 
 Run `npm run dev` and open `/components.html` to try Settings, Restock, Shop filters and Wardrobe in English or Vietnamese. The examples keep changes in memory and leave the game save, sound preferences and playing tab alone. Use **Show disabled** to check unavailable controls and **Reset preview** to try the confirmation dialog.
 
-Import the builders from [controls](src/ui/controls/index.ts) and load [controls.css](src/ui/controls/controls.css) in the page head. Provide translated labels and a change handler. Panels can listen for the bubbling `elan:control` event for future sound feedback. Wait for owner approval before moving any game screen to these controls.
+Import the builders from [controls](src/ui/controls/index.ts) and load [controls.css](src/ui/controls/controls.css) in the page head. Provide translated labels and a change handler. Panels can listen for the bubbling `elan:control` event for future sound feedback. The owner approved this design on December 25.
 
 ### Codex sessions
 

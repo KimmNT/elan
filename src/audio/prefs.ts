@@ -43,3 +43,39 @@ export function writeSound(store: Store | null, settings: SoundSettings): boolea
     return true
   } catch { return false }
 }
+
+function browserStorage(): Store | null {
+  try { return globalThis.localStorage ?? null } catch { return null }
+}
+
+/** One in-memory authority per page, including when storage is unavailable. */
+export function soundControls(store: Store | null = browserStorage(), events: Pick<Window, 'addEventListener'> | null =
+  typeof window === 'undefined' ? null : window) {
+  let settings = readSound(store)
+  const listeners = new Set<() => void>()
+  const copy = (): SoundSettings => ({ music: { ...settings.music }, places: { ...settings.places }, effects: { ...settings.effects } })
+  const notify = () => { for (const listener of listeners) listener() }
+  events?.addEventListener('storage', (event: Event) => {
+    const e = event as StorageEvent
+    if (e.key !== soundKey && e.key !== null) return
+    if (e.storageArea && e.storageArea !== store) return
+    settings = readSound({ getItem: () => e.key === null ? null : e.newValue, setItem: () => {} })
+    notify()
+  })
+  return {
+    get: copy,
+    set(which: Layer, on: boolean): boolean {
+      const old = settings[which]
+      settings = { ...settings, [which]: { on, volume: on && old.volume === 0 ? defaultSound[which].volume : old.volume } }
+      const saved = writeSound(store, settings)
+      notify()
+      return saved
+    },
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  }
+}
+
+export const soundOptions = soundControls()

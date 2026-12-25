@@ -1,0 +1,27 @@
+/* Shared by the salon and town Settings dialogs. */
+dialog:has(> .settings-body) { width: min(38em, 94vw) }
+.settings-body + .actions { margin-top: .8em; padding-top: .8em }
+.settings-body + :is(.actions, .settings-actions) button { min-height: var(--ui-hit) }
+.settings-body { color: var(--ui-ink); min-width: 0 }
+.settings-body p { margin: .5em 0; line-height: 1.45 }
+.settings-body .settings-hint { color: var(--ui-muted); font-size: .88em }
+.settings-body [data-settings-movement] { margin-top: .6em }
+.settings-body .ec-cards legend, .settings-body h3, .settings-body .ec-field {
+  font-size: 1em; font-weight: 800;
+}
+.settings-body h3 { display: flex; align-items: center; gap: .2em; margin: .3em 0 0 }
+.settings-body .ec-help { flex: none }
+.settings-body .ec-tip { text-align: left; font-family: inherit; font-size: .9em }
+.settings-body .settings-sound {
+  background: var(--ui-light); border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius); padding: 0 1em;
+}
+.settings-body .settings-sound .ec-switch { min-height: 48px; border-radius: 0 }
+.settings-body .settings-sound .ec-switch + .ec-switch { border-top: 1px solid var(--ui-line) }
+.settings-body .settings-language { margin-top: .8em }
+.settings-body .ec-card, .settings-body .ec-field { min-width: 0 }
+.settings-body .ec-card { overflow-wrap: anywhere }
+@media (max-width: 480px) {
+  .settings-body .ec-cards { grid-template-columns: 1fr 1fr; gap: 8px }
+  .settings-body .ec-card { padding: .7em; gap: .4em }
+}

@@ -12,6 +12,7 @@ import { paint, setBrushHandle } from './manicure.ts'
 import { dressOwner } from './wardrobe.ts'
 import { review, t, tn } from '../i18n/index.ts'
 import { bindSettings, settingsBody } from './settings.ts'
+import type { Player } from '../audio/player.ts'
 
 // Touch wording only; any finger tap walks whatever the movement setting (world/tap.ts).
 const touch = matchMedia('(pointer: coarse)')
@@ -43,7 +44,7 @@ function panel(label:string, title:string, body:string, actions:Action[], style=
   dialog.scrollTop=0
 }
 
-export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean) {
+export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean, effect: Player['effect']) {
   const back = () => dialog.close()
   const dismiss:Action = ['Back to salon',back]
   const saved = (design:Design) => game.state.lookbook.some(d=>d.id===design.id)
@@ -81,7 +82,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
           :touch.matches?'{name} is heading to the register. Tap the register to collect {total} coins.'
           :'{name} is heading to the register. Walk over and click to collect {total} coins.',{name:g.name,total:bill.total})+'</p>'+
         (saved(bill.design)?'<small>'+t('Already in your lookbook.')+'</small>':''),actions)
-    },request,color=>game.setShade(g.id,color))
+    },request,color=>game.setShade(g.id,color),effect)
   }
   function consult(g:Guest,index=0) {
     if (g.order) return manicure(g)
@@ -182,7 +183,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
       quit.hidden=true
       panel(t('Practice · {n}% technique',{n:quality}),tn(result.name),swatch(result)+'<p>'+tn(formula(result))+'</p><small>'+t('Practice leaves your supplies, coins and guest orders unchanged.')+'</small>',
         [['Practice again',()=>practice(d,returnToBook)],['Recipe book',returnToBook,'primary']])
-    })
+    },d,undefined,effect)
   }
   function computer(){shopPanel(game,'Polish colors',back,practice)}
   function upgrades(){shopPanel(game,'Décor',game.state.phase==='closed'?report:menu,practice)}
@@ -215,7 +216,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   }
   // The game's settings (shared with the town), opened from the gear in the top-right corner, not the salon menu.
   function settings() {
-    const host={movement,touch:touch.matches,save:()=>{game.save()}}
+    const host={movement,touch:touch.matches,musicBox:()=>game.state.musicBox,save:()=>{game.save()}}
     panel(t('élan'),t('Settings'),settingsBody(host),[['Resume',back,'primary']])
     bindSettings(dialog,host)
   }

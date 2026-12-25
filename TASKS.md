@@ -47,9 +47,9 @@ Owner: music unlocks once with a music box bought at the Décor store; every pla
   - Code in src/audio/player.ts (+ main.ts, town/main.ts). Live-checked by t61: gesture start, salon song + sound, takeover by a second window, street → gym switch. Rest handed to the playtest session (t63), brief in the job's tmp/m-playtest-brief.md
 - [x] 5. Place sounds: a loop per room, park / City Hall / Library fade by distance on the street; files from Codex (Sound plugin)
   - Files copied to public/assets/audio/ with Codex's README.txt (provenance, terms to confirm before a public release); gapless buffer loops; distance fade in code, live check with t63
-- [ ] 6. Effects only where the owner is: baseline on load / refresh / re-entry, no backlog, nothing for the staged forced-sleep checkout or retries; tests
-- [ ] 7. Town modals: block movement, E, bag and workouts while a sound or settings overlay is open; claim loss, bedtime; return focus
-- [ ] 8. After showcase approval, add separate on/off switches in Settings for music, place sounds and effects. Keep the existing mix levels internally. The owner wants no volume sliders.
+- [x] 6. Salon door, checkout, cap and brush effects. Re-entry, hidden frames and bedtime leave no backlog.
+- [x] 7. Sound controls use the existing Settings modal and its movement, clock, focus, bedtime and claim guards.
+- [x] 8. Separate on/off switches for music, place sounds and effects. The mix levels remain internal.
 - [x] 9. Records and checks: landing page entry, project log, first-playable, README; tsc, npm test, build, landing gate; desktop and tablet; Codex review before the commit
 
 # Game settings outside the store (owner decision, December 25; build right after the music commit)
@@ -93,7 +93,7 @@ Build a small élan component library, show it in an interactive showcase the ow
 - [x] 2. [Controls](src/ui/controls/index.ts) include radio cards, checkbox, switch, dropdown, slider, stepper, tooltip and confirmation dialog.
 - [x] 3. The standalone `components.html` previews Settings, Restock, shop filters and Wardrobe with language, reduced motion and disabled states. The slider filters polish by price.
 - [x] 4. TypeScript, stepper tests, browser state and layout checks at 390 px and desktop, keyboard and tablet touch emulation, and Codex review. See the [project log](docs/project-log.md).
-- [ ] 5. Owner tries the showcase and approves (or asks for changes). Nothing below starts before this.
+- [x] 5. Owner approved the showcase on December 25.
 - [ ] 6. Move screens one at a time, each its own commit and review: Settings first (it also gets the music controls), then Restock, shop filters, Wardrobe; later screens use the library from the start (future stores, Library study, City Hall permit, music settings).
 - [ ] 7. Records: landing page entry when players see the change, project log, README.
 

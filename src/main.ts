@@ -5,6 +5,7 @@ import { Salon } from './game/salon.ts'
 import { browserStore, sharedStore } from './storage/progress.ts'
 import { playHere } from './ui/elsewhere.ts'
 import { createPlayer } from './audio/player.ts'
+import { salonEffects } from './audio/salon-effects.ts'
 import { clockMinutes, clockText, warning } from './game/clock.ts'
 import { commitSleep, cutoff, showRetry, type BedtimeCheck } from './ui/bedtime.ts'
 import { nextArrival, stationCount } from './game/team.ts'
@@ -141,7 +142,8 @@ function open() {
     game.save()
     location.assign('./town.html?from=salon')
   }
-  const ui = panels(game,ready,walkOut,movement)
+  const ui = panels(game,ready,walkOut,movement,sound.effect)
+  const listen = salonEffects(game.state, sound.effect)
   // Phase 4: hunger, thirst and the bag sit beside the wallet. The bag leaves the clock running.
   const needsBar = document.createElement('div')
   document.querySelector('#floor .upper.right')!.prepend(needsBar)
@@ -335,6 +337,7 @@ function open() {
     if (tap.active && !canTap()) tap.cancel()
     const paid=game.state.receipts.length
     if (!paused && !sweeping) game.tick(dt)
+    listen(game.state, !restored && !document.hidden && !bedtime && !game.bedtimeDue)
     if (game.state.receipts.length>paid) {
       const receipt=game.state.receipts.at(-1)!
       notify(t('{name} paid · +{total} coins · {stars}★',{name:receipt.name,total:receipt.total,stars:receipt.stars}))

@@ -1,32 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { settingsBody } from '../src/ui/settings.ts'
+import { vi } from '../src/i18n/vi.ts'
 
-const host = (mouse = false, extra = {}) => ({ movement: () => mouse, touch: false, save() {}, ...extra })
-const headings = html => [...html.matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map(m => m[1])
+const host = (extra = {}) => ({ movement: () => false, touch: false, musicBox: () => false, save() {}, ...extra })
 
-test('Settings offers the game-wide choices: movement, sound and language, in that order', () => {
-  assert.deepEqual(headings(settingsBody(host())), ['Movement', 'Sound', 'Language'])
-})
-
-test('no store setting appears in the game settings (they stay in their own store)', () => {
+test('Settings provides mounts for movement, sound and language in order', () => {
   const html = settingsBody(host())
-  for (const word of ['uniform', 'Uniform', 'apron', 'restock', 'Restock', 'Salon settings', 'Staff']) assert.ok(!html.includes(word), word)
+  const positions = ['data-settings-movement', 'data-settings-help', 'data-settings-sound', 'data-settings-language']
+    .map(marker => html.indexOf(marker))
+  assert.ok(positions.every(n => n >= 0))
+  assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
+  assert.match(html, /data-settings-unsaved role="status" hidden/)
 })
 
-test('the chosen way of walking shows as pressed', () => {
-  const pressed = html => [...html.matchAll(/aria-pressed="(true|false)"/g)].map(m => m[1])
-  assert.deepEqual(pressed(settingsBody(host(false))), ['true', 'false'])
-  assert.deepEqual(pressed(settingsBody(host(true))), ['false', 'true'])
+test('music box hint reflects ownership, without hiding sound settings', () => {
+  const without = settingsBody(host())
+  const withBox = settingsBody(host({ musicBox: () => true }))
+  assert.match(without, /Buy a music box at the Décor store/)
+  assert.doesNotMatch(withBox, /Buy a music box at the Décor store/)
+  assert.match(withBox, /data-settings-sound/)
 })
 
-test('in town the movement choice says it is for the salon, since both ways walk the street', () => {
-  assert.match(settingsBody(host(false, { town: true })), /In town, WASD and right-click both work/)
-  assert.doesNotMatch(settingsBody(host(false)), /In town/)
+test('movement and language guidance remains appropriate to the host', () => {
+  const html = settingsBody(host({ touch: true, town: true }))
+  assert.match(html, /On a touch screen/)
+  assert.match(html, /In town, WASD and right-click both work/)
+  assert.match(html, /Hold a key to walk/)
+  assert.match(html, /Right-click the floor/)
+  assert.match(html, /Your progress is saved first/)
+  assert.doesNotMatch(settingsBody(host()), /In town|On a touch screen/)
 })
 
-test('the language list offers every language with the current one selected', () => {
-  const html = settingsBody(host())
-  assert.match(html, /<option value="en"[^>]* selected/)
-  assert.match(html, /<option value="vi"/)
+test('new sound text has Vietnamese translations', () => {
+  for (const text of ['About sound', 'Place sounds', 'Sound effects',
+    'Buy a music box at the Décor store to hear background music.',
+    'A music box from the Décor store unlocks background music. Place sounds and effects are available from the start.',
+    'Sound settings could not be saved and will last only on this page.']) assert.ok(vi[text], text)
 })

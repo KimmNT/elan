@@ -4,6 +4,14 @@
  * Customer names stay English, as the project brief asks.
  */
 export const vi: Record<string, string> = {
+  // Game-wide Settings sound controls.
+  'About sound': 'Giới thiệu âm thanh',
+  'Place sounds': 'Âm thanh môi trường',
+  'Sound effects': 'Hiệu ứng âm thanh',
+  'Buy a music box at the Décor store to hear background music.': 'Mua hộp nhạc ở cửa hàng Trang trí để nghe nhạc nền.',
+  'A music box from the Décor store unlocks background music. Place sounds and effects are available from the start.':
+    'Hộp nhạc ở cửa hàng Trang trí mở khóa nhạc nền. Âm thanh môi trường và hiệu ứng có sẵn từ đầu.',
+  'Sound settings could not be saved and will last only on this page.': 'Không thể lưu cài đặt âm thanh; lựa chọn chỉ có hiệu lực trên trang này.',
   // Standalone town preview
   'élan · Riverside': 'élan · Phố ven sông',
   'This town preview needs WebGL 2.': 'Cần WebGL 2 để xem thử khu phố.',

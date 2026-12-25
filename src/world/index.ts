@@ -1,6 +1,7 @@
 import type { Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Look } from '../content/wardrobe.ts'
 import { World } from './scene.ts'
+import type { StaffOutfit } from './people.ts'
 import type { Tap } from './tap.ts'
 export { shopImage } from './shop-image.ts'
 export { createOwnerPreview } from './owner-preview.ts'
@@ -25,6 +26,8 @@ export interface WorldState {
   wallHex?: string
   floor?: string
   look?: Look | null
+  /** The store's staff uniform and apron colours once bought; none keeps the role aprons and guest clothes. */
+  staffOutfit?: StaffOutfit | null
   /** After hours: staff drawn for the first time now (the owner came back in) have already gone home. */
   closed?: boolean
   /** Phase 4: the owner's walk speed (0.8 per low need) and whether they frown. */

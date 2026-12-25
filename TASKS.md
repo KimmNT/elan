@@ -7,28 +7,29 @@
 - R1. Every existing store has Manager mode on before another store can open.
 - R2. The player studies the new service through mini-games before opening. Hiring never bypasses study.
 - R3. A new store opens with Manager mode off. The player serves its guests personally until that store unlocks technician hiring, then builds its own team.
-- R4. Earlier stores keep running on their own: their own guests, team, bills and reputation. (Whether stock, wallet, level and the clock are shared is open, see D6 and D7.)
+- R4. Earlier stores keep running on their own: their own guests, team, bills and reputation (what else is shared or per store: D6 and D7).
 - R5. The owner stands in one store at a time, and the camera stays inside that store.
 - R6. Today's salon becomes store 1. Old saves (version 16, the music box, and every older version; each later feature that bumps the version extends the migration fixtures) carry over with no loss of orders, bills, payments, history, lookbook, staff or décor.
+- R7. Each store is a different kind of business with its own tools, items and supplies. Nothing carries over between stores except decorations (owner, December 25). Owner-approved exceptions: the music box and the staff uniform unlock are owner-wide purchases; each store keeps its own uniform colours. Supplies, staff, equipment and uniform choices never transfer.
 
-## Open questions for the owner (not requirements; each blocks the tasks marked with it)
+## Decisions (owner: "go with your suggestions for the open questions", December 25; prices are playtest values)
 
-- [ ] D1. First service: pedicure spa, lash and brow bar, hand spa or VIP suite?
-- [ ] D2. Study: at the Library, in the new shop or at the salon computer? How many mini-games, what pass mark, and can the player retry freely?
-- [ ] D3. Permit: does opening need a City Hall or mayor permit? If so, what does it ask for (fee, level, reputation)?
-- [ ] D4. Property and costs: rent or buy, opening price and daily rent? Which For rent lot comes first: the shop just west of élan (the town demo's spa preview, not a service rule), back, north or east? The service choice stays independent of the lot.
-- [ ] D5. Hiring milestone in a new store: that store's own level, its reputation, or a number of guests served? Does Manager mode there need the same three roles as today (technician, greeter, cashier)?
-- [ ] D6. Shared or per store: one wallet for all stores? Storage, inventory and restock per store? Is level owner-wide or per store?
-- [ ] D7. Days and bills: does the whole chain open and close on one clock, with bedtime paying every store's bills at once?
+- [x] D1. Store options (owner): **a hair salon or a massage and spa room**, chosen by the player at any For rent lot. Each is a totally different kind of store with its own tools, items and supplies; only decorations are shared with other stores (R7). Each store's computer sells its own supplies; the Nail supply store stays nail-only. Build order (Claude's call): the massage and spa room first, being the smaller art job, so the store loop goes live sooner; the opening flow offers only kinds that are fully built.
+- [x] D2. Study: **at the Library**, three short mini-games for the service (built like the three gym stations). Each passes at a score of 70% or more; a service is studied once all three have passed. Retries are free and unlimited (each try costs Stamina like a gym game, no coins). Passing is kept in the save.
+- [x] D3. Permit: **yes, from City Hall**, issued at once for 100 coins when the service is studied. No level or reputation gate beyond R1 and R2. It gives City Hall a purpose without adding a wait.
+- [x] D4. Property: **rent, not buy**. Opening costs 250 coins (deposit and fit-out, paid with the permit check passed); daily rent 30, on that store's own bill. First lot: **the shop just west of élan**; back, north and east come later. Any lot can hold any service.
+- [x] D5. Hiring in a new store: **at that store's own level 4**, using today's reputation thresholds (0, 3, 5, 8, 12, 20, 35) and hire prices. Its Manager mode needs the same three roles as today: a technician, a greeter and a cashier.
+- [x] D6. Shared or per store: **one shared wallet** (the owner's coins). **Per store**: level and reputation, Storage stock and restock rules, team, desks, décor, guests, bills. **Owner-wide**: look, stats, bag, pets, home, settings, studied services and permits, the music box and the uniform unlock. **Per store** also: the chosen uniform and apron colours.
+- [x] D7. Days and bills: **one clock for the whole town** (the salon clock already drives it). At bedtime each store's bills are paid exactly once for that day and listed per store on the closing report; a shortfall uses the existing automatic loan once for the total. A simulation tick never charges bills.
 
 ## Implementation, in order (tests first; Codex review before each commit)
 
 - [ ] 1. Manager requirement, pure and with no UI: `managersReady(stores)` is true only when every store has Manager mode on (R1). It is one requirement of opening, not the whole eligibility (task 5). Tests: one store with Manager off fails it; on passes; two stores with the second off fail it.
-- [ ] 2. Save version 16, a list of stores (after D6 and D7: whether wallet, level, inventory and the clock are shared or per store fixes the save shape, so keep them open until then). Move each salon's own parts (guests, desks, team, bills, reputation, dirt and dry plants, décor, plus whatever D6 makes per store) into `stores[0]`; keep owner-wide parts (look, stats, bag, pets, home, settings, plus whatever D6 makes shared) where they are. Accept: migration tests from v15 and the older fixtures keep every order, bill, payment and history entry; all existing tests pass, moved where needed; an old live save loads in a disposable browser profile as store 1 with nothing lost (R6).
+- [ ] 2. Next save version (16 is the music box, 17 the staff uniforms), a list of stores (shape fixed by D6 and D7: shared wallet and one clock; level, reputation and stock per store). Move each salon's own parts (guests, desks, team, bills, reputation, dirt and dry plants, décor, plus whatever D6 makes per store) into `stores[0]`; keep owner-wide parts (look, stats, bag, pets, home, settings, plus whatever D6 makes shared) where they are. Accept: migration tests from v15 and the older fixtures keep every order, bill, payment and history entry; all existing tests pass, moved where needed; an old live save loads in a disposable browser profile as store 1 with nothing lost (R6).
 - [ ] 3. Stores run in parallel. A staffed store the owner is not in keeps serving, earning and restocking, reusing the Manager mode tick that already runs while the owner is in town (R4). Today `Salon.advance` also drains the owner's needs (src/game/salon.ts `drain`), so ticking one copy per store could drain the owner twice or let one copy's save overwrite another's. Accept, by tests: per elapsed interval the owner's needs drain exactly once, however many stores tick; each store advances once per elapsed interval, and its daily bills are paid exactly once per store-day at the settlement point chosen in D7 (today `Salon.endDay` settles bills at bedtime), even across reloads and retries; a simulation tick never charges daily bills; nothing freezes or runs twice; covered for time spent in store 2, in town and overnight (D7 decides the day close).
 - [ ] 4. Study the new service (after D1, D2). Mini-games built like the gym stations, progress saved per service, and no hire can stand in for it (R2). Accept: tests for progress, pass mark and the hiring refusal; played live by mouse and by touch.
 - [ ] 5. Opening flow (after D3, D4). Order: the player chooses the service and the property first; then eligibility is checked as a whole: study passed for that service (R2), permit if one is needed, enough coins, the lot still vacant, and every store's Manager mode actually on right now (task 1). Validate everything before charging. Payment and the new store's creation are one save: a refusal, a stale tab or a failed write leaves coins and the property unchanged, and a repeated or double click cannot charge twice. Keep opening unavailable in the game until tasks 6 and 7 work (its door, its service and the initial hiring lock). Accept: a test for each refusal, for a stale tab and a failed write, for a repeat, and for a successful opening; live check.
-- [ ] 6. The new store's room and service (after D1). Its interior, its own guest flow and the service the player performs by hand; walk in and out through its own door; camera inside (R5). Accept: serve one guest end to end by mouse and by touch.
+- [ ] 6. The new store's room and service, one kind at a time (massage and spa room first, then the hair salon; D1). Its interior, its own guest flow, its own tools and supply catalog on its own computer with nothing shared but décor (R7), and the service the player performs by hand; walk in and out through its own door; camera inside (R5). Accept: serve one guest end to end by mouse and by touch.
 - [ ] 7. Per-store team and Manager mode (after D5). The new store opens with Manager mode off and hiring locked until its milestone (R3); then hiring, then Manager mode with the usual confirmation. Accept: tests; turning Manager on in store 2 clears only the Manager requirement for a third store, and every other eligibility check still applies.
 - [ ] 8. Town and HUD. Show which store the owner is in, mark owned stores on the street and map, and list stores with their status (for example on the computer). Vietnamese for every new line.
 - [ ] 9. Records. Landing page entry, guide, project log, glossary, first-playable; checks at desktop and tablet sizes.
@@ -50,6 +51,51 @@ Owner: music unlocks once with a music box bought at the Décor store; every pla
 - [ ] 7. Town modals: block movement, E, bag and workouts while a sound or settings overlay is open; claim loss, bedtime; return focus
 - [ ] 8. Settings controls: after the component showcase is approved (shared UI components step 5)
 - [x] 9. Records and checks: landing page entry, project log, first-playable, README; tsc, npm test, build, landing gate; desktop and tablet; Codex review before the commit
+
+# Game settings outside the store (owner decision, December 25; build right after the music commit)
+
+Owner: Settings controls the game, not a store, so it leaves the salon's pause menu; any setting that belongs to one store stays inside that store. A gear button in the same top-right corner on the salon and town pages.
+
+- [x] 1. Shared Settings panel (new module) for the salon and the town: Movement, Sound (placeholder until task 8 of Music and sound), Language; titled "Settings", not "Salon settings"; tests for what the panel offers
+- [x] 2. Gear icon button (Lucide, aria-label and title "Settings", translated) next to the wallet and menu in the salon, and in the same top-right corner in the town; Escape and focus return as the other panels; works with touch
+- [x] 3. Remove Settings from the salon's ☰ menu; store-only settings (staff uniform colours, future restock rules) live in that store's menu
+- [x] 4. Records: landing page update entry (it now says Settings is in the pause menu), project log; desktop and tablet; Codex review before the commit
+  - Reviewed by the élan review session (two town blockers fixed: clock ran under the panel; panel stuck open at midnight). Live: salon and town pass (playtest), and the six follow-ups pass: clock still under the panel, a 00:00 save from another window closes the panel and bedtime runs normally (the panel writes nothing), gear refused over talk / catalog / menu / workout, Escape focus, store room keys, Play here from a second window. Not tried: the gear while the jump-rope game runs.
+
+# Staff uniforms (owner decision, December 25; build after Music and sound)
+
+Why: in a full room the owner can't tell their staff from customers, or find themselves. Today staff take clothes and hair from the townsfolk pool, and only the apron differs, by role (src/world/scene.ts `syncEmployees`, src/world/people.ts `uniform`).
+
+Owner decisions: a uniform colour (top and trousers/skirt) and an apron colour per store, worn by every staff member there, whatever their role; no badges or role marks; bought once at the Décor store and then usable in every store, future ones included.
+Defaults taken (owner can change): 150 coins; about 10 swatches per colour chosen to stay distinct from guests' clothes (not a free picker); the owner keeps their own wardrobe outfit; customers and townsfolk never wear the chosen uniform colours; before buying, stores look as today.
+
+Codex design review (December 25) folded in below.
+
+- [x] 1. Save (version after the music box's 16; coordinate with store expansion task 3 and extend R6 fixtures): owner-wide unlock + per-store `{ uniform, apron }` as stable palette ids, never hex. Unknown ids or a half pair are repaired to a valid pair, never dropping the save. Purchase sets the store's first valid pair; a new store starts on a default pair. Without the unlock, today's role aprons and clothes stay. Sleep, hire, reload and visiting another store keep the chosen pair; Start over removes the unlock. Tests for each
+- [x] 2. Purchase in the Décor store only (not the computer), reusing `PurchaseCheck` (`src/ui/music-box.ts`): claim and freshness checked, coins + spent + unlock in one write with rollback. Each colour change also saves or rolls back under the same checks
+- [x] 3. Palette (8 uniforms and 7 aprons after the live look): about 10 named uniform colours and a set of apron colours, reserved apart from every NPC clothing colour (jackets, skirts, trousers) and the owner's wardrobe; checked side by side with NPCs at the overhead camera, at day and dusk, and in greyscale. A rule keeps the apron readable against the uniform (no equal or too-close pair). Same staff silhouette for every role
+- [x] 4. Models: `people.ts` treats `uniform` as the apron only today; resolve clothes (top, trousers or skirt, sleeves, legs) and apron separately, keeping old callers, every role and both genders. Don't mutate shared materials (`props.ts` caches by colour, so guests would change too). `scene.ts` makes employees once by key: recolour existing models on a change, keeping position, path, visibility (already away after closing), pose, serving and the cleaner's chore. Pass the pair through the `main.ts` snapshot and `WorldState`. `shop-image.ts` caches by id: key the staff preview by pair (or invalidate only it), guest portraits unchanged, no pre-rendering of every pair
+- [x] 5. Finding yourself: make the owner's existing marker (salon cone, `scene.ts`; town floor ring and arrow, `walkers.ts`) clearer in a crowded salon, without recolouring the owner or adding staff badges
+- [x] 6. Picker in the store's manage screen (élan: the salon computer): translated named swatches, checkmark and selected state for screen readers, visible focus, 44 px targets, arrow keys within each group, good contrast, a staff figure preview. Preview stays apart from the saved colours; "In use" shows only after a successful write. Uses existing or showcase-approved components (shared UI components)
+- [x] 7. Records and checks: landing page entry, project log, first-playable; four desks, both genders, day and dusk, desktop and tablet; Codex review before the commit. Records written (landing entry, project log, first-playable, README). Still unverified live (see the project log): the Décor purchase, the Uniform tab (keyboard, touch, Vietnamese), the new owner marker, the darker emerald at dusk, a real tablet.
+
+# Shared UI components (owner agreed December 25, relayed by Codex)
+
+Build a small élan component library, show it in an interactive showcase the owner tries and approves, and only then move game screens onto it.
+
+## Requirements
+- Look: the cream, sage and honey palette (today's `--paper`, `--sage`, `--honey` in src/ui/salon.css), rounded edges, subtle shadows, gentle motion, Lucide icons (already a dependency).
+- Stack: today's TypeScript and CSS, no framework. Reuse native control behaviour where practical (real `input`, `button`, `dialog`); a lightweight library is fine where it saves time, especially for an accessible dropdown.
+- Every component: mouse, keyboard and tablet touch (44 px targets on a coarse pointer); visible focus; hover, pressed, selected and disabled states; reduced motion; English and Vietnamese; a hook for optional sound feedback later (the music plan's effects layer).
+
+## Implementation, in order
+- [ ] 1. Tokens: one CSS file of colours, radii, shadows, motion and focus ring drawn from the current palette; nothing hard-coded in components.
+- [ ] 2. Components, each with its states and keyboard behaviour: selectable cards for a radio group, checkbox, switch, dropdown, slider, plus/minus stepper, tooltip, confirmation dialog.
+- [ ] 3. Showcase page (`components.html`, linked from nowhere in the game): every component in every state, live examples modelled on Settings, Restock, shop filters and Wardrobe, a language switch, a reduced-motion toggle, desktop and tablet widths.
+- [ ] 4. Checks: tsc, tests for any logic (stepper limits, keyboard selection), the landing gate's state check on the showcase at 390 px and desktop, a keyboard-only and a touch-emulation pass; Codex review.
+- [ ] 5. Owner tries the showcase and approves (or asks for changes). Nothing below starts before this.
+- [ ] 6. Move screens one at a time, each its own commit and review: Settings first (it also gets the music controls), then Restock, shop filters, Wardrobe; later screens use the library from the start (future stores, Library study, City Hall permit, music settings).
+- [ ] 7. Records: landing page entry when players see the change, project log, README.
 
 # Pending (owner put these on hold, December 25)
 

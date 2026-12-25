@@ -15,14 +15,24 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 **Planned, December 25.** Each new shop follows the same progression as the nail salon.
 
 1. **Learn the service.** Before opening, the player studies the service through short mini-games like the gym activities. Hiring a specialist cannot bypass this step.
-2. **Serve guests personally.** Once the doors open, the player does the actual service for guests. Study is an opening requirement only. For example, a player who studied pedicures now gives pedicures at the spa.
+2. **Serve guests personally.** Once the doors open, the player does the actual service for guests. Study is an opening requirement only. For example, a player who studied hairdressing now cuts and styles hair at the new hair salon.
 3. **Build a team.** The new shop starts with Manager mode off. As the shop grows, the player unlocks technician hiring and builds a team of its own.
-4. **Prepare for the next opening.** For example, the nail salon must be in Manager mode before the pedicure spa can open. To open a third shop, the player must also turn on Manager mode at the spa.
+4. **Prepare for the next opening.** For example, the nail salon must be in Manager mode before a hair salon can open. To open a third shop, the player must also turn on Manager mode at the hair salon.
 
-The Library is a possible place to learn. City Hall or the mayor could issue a permit. The exact process is still open.
+**Decided, December 25** (the owner left these to Claude; prices are playtest values):
+
+- **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
+- **Store options: a hair salon or a massage and spa room.** The player chooses one at any For rent lot; the town has several, so both can open in time. The shop just west of élan is the first lot offered. More kinds can be added later.
+- **Each store sells its own supplies** from its own computer. The Nail supply store stays nail-only.
+- **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
+- **Permit from City Hall.** Issued at once for 100 coins once the service is studied.
+- **Rent the shop.** Opening costs 250 coins; daily rent is 30 on that store's own bill.
+- **Hiring opens at that store's own level 4**, with the same reputation thresholds and hire prices as the salon. Its Manager mode needs a technician, a greeter and a cashier.
+- **Shared and per store.** One wallet for the owner. Each store has its own level, reputation, Storage and restock rules, team, desks, décor, guests and bills. Look, stats, bag, pets, home, settings, studied services and permits belong to the owner.
+- **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
 
 - Separate properties around town are an option for future growth. Renting a shop would be a business decision based on its cost and the service the player wants to offer. The [earlier expansion plan](salon-expansion.md) lists possible services.
-- When the player buys a house or shop, they choose which kind of store to open there. Possible services include a pedicure spa, lash and brow bar, VIP suite and hand spa.
+- When the player buys a house or shop, they choose which kind of store to open there. The options are a hair salon and a massage and spa room.
 - Today's salon becomes store 1. Older saves must carry over as store 1 without losing orders, bills, payments or history.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
@@ -147,6 +157,5 @@ The bag has 12 slots arranged in three rows of four. Each food or drink takes on
 
 ## Open questions
 
-- Which service should come first? What rent can the new shop support, and when can it hire its first technician?
 - Would a waiting lounge or retail corner work better as an upgrade to the existing salon?
 - Do the current hunger and thirst rates, food prices and slower walking speed leave enough time to enjoy a break?

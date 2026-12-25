@@ -5,8 +5,13 @@ import { balance, services, shop } from '../content/salon.ts'
 import { symbol } from './pictures.ts'
 import { shopImage } from '../world/index.ts'
 import { t } from '../i18n/index.ts'
+import { firstStore, staffOutfit, type UniformPair } from '../content/uniform.ts'
+import { bindUniformPicker, uniformPickerView, type PickerFocus } from './uniform-picker.ts'
+import { changeUniform } from './uniform.ts'
+import { pageCheck } from './page-check.ts'
+import './uniform-picker.css'
 
-type Section = 'Team' | 'Expansion'
+type Section = 'Team' | 'Expansion' | 'Uniform'
 const roles: Record<Role, [string, string, string]> = {
   junior: ['Junior technician', 'desk', ''],
   senior: ['Senior technician', 'stars', ''],
@@ -79,17 +84,55 @@ function expansion(s:State) {
 
 export function teamPanel(game:SalonGame) {
   let section:Section='Team', confirming=false
+  // The Uniform section: the colours being tried (not saved until Save), the swatch to refocus after a redraw, the last result.
+  let draft:UniformPair|null=null, pickerFocus:PickerFocus|undefined, uniformNote=''
+  function uniformSection(){
+    const current=game.uniformFor(firstStore)
+    // Bought once at the Décor store; the colours are chosen here, in this store's own menu.
+    if(!current)return '<p class="rack-note">'+t('Staff uniforms are sold at the Décor store in town. Buy one there, then choose your staff’s colours here.')+'</p>'
+    const shown=draft??current
+    const preview='<img alt="" src="'+shopImage('tech',staffOutfit(shown))+'">'
+    return '<p class="rack-note">'+t('Everyone on staff wears these colours in this store, whatever their job. The picture shows the colours before you save them.')+'</p>'+
+      uniformPickerView({draft:shown,current,preview})+'<p class="rack-note" role="status">'+uniformNote+'</p>'
+  }
   function view(){
     const s=game.state
     const count=stationCount(s)
-    return '<div class="team-nav">'+(['Team','Expansion'] as const).map(tab=>
+    return '<div class="team-nav">'+(['Team','Expansion','Uniform'] as const).map(tab=>
       '<button data-section="'+tab+'" aria-pressed="'+(section===tab)+'">'+t(tab)+'</button>').join('')+
       '<span>'+t(count===1?'{staffed} / {n} desk staffed':'{staffed} / {n} desks staffed',{staffed:s.team.technicians.length,n:count})+'</span></div>'+
-      (section==='Team'?staff(s,confirming):expansion(s))
+      (section==='Team'?staff(s,confirming):section==='Expansion'?expansion(s):uniformSection())
   }
   function bind(root:HTMLElement,redraw:()=>void){
+    if(section==='Uniform'){
+      const current=game.uniformFor(firstStore)
+      if(current){
+        const focus=pickerFocus
+        pickerFocus=undefined
+        bindUniformPicker(root,draft??current,{
+          draft(pair,at){draft=pair;pickerFocus=at;uniformNote='';redraw()},
+          save(pair){
+            // Same claim and freshness checks as the purchase: a page that lost the salon, or read an older save, writes nothing.
+            const check=pageCheck()
+            const result=check?changeUniform(game,check,firstStore,pair):'lost'
+            // A lost claim shows the page's takeover notice; this panel stays as it was.
+            if(result==='lost')return
+            uniformNote=result==='unsaved'?t('Couldn’t save. Your colours are unchanged.'):
+              result==='stale'?t('Your salon changed in another tab. Reload this page to keep working.'):
+              result==='locked'?t('Buy the staff uniform at the Décor store first.'):
+              result==='invalid'?t('Those colours do not go together. Pick again.'):
+              t('Colours saved. Your staff wear them now.')
+            // Only a write that held clears the draft, so "In use" appears after the save, never before.
+            if(result==='set'||result==='same')draft=null
+            redraw()
+          }
+        },focus)
+      }
+    }
     for(const button of root.querySelectorAll<HTMLButtonElement>('[data-section]'))button.onclick=()=>{
       section=button.dataset.section as Section
+      // Colours tried but not saved are dropped on leaving the section.
+      draft=null;uniformNote=''
       root.scrollTop=0
       redraw()
     }

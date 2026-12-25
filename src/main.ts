@@ -14,6 +14,8 @@ import { unhappy, walkFactor } from './content/food.ts'
 import { createBag } from './ui/bag.ts'
 import type { CareTarget, Guest, SalonGame } from './game/api.ts'
 import { createWorld, type WorldState } from './world/index.ts'
+import { firstStore, staffOutfit } from './content/uniform.ts'
+import { setPageCheck } from './ui/page-check.ts'
 import { createClickGate, createTap, watchTap } from './world/tap.ts'
 import { dialog, get, painting, panels } from './ui/panels.ts'
 import { t, tn, translatePage } from './i18n/index.ts'
@@ -23,8 +25,8 @@ translatePage()
 // The town and other tabs write this save too. A write over a newer save is refused, and the page reloads (frame()).
 const shared = sharedStore(browserStore())
 const game: SalonGame = new Salon(shared)
-// A browser control preference is independent of the salon and survives Start over.
-const movementKey = 'elan.movement'
+// A browser control preference is independent of the salon and survives Start over (key shared with the town).
+import { movementKey } from './ui/settings.ts'
 // Only the wording follows the screen: any finger or pen tap walks (world/tap.ts).
 const touch = matchMedia('(pointer: coarse)')
 let rightClick = false
@@ -56,6 +58,10 @@ function notify(text:string) {
 const here = { entrance:'door',wait:'bench',station:'desk',till:'till' } as const
 const careIds = [...potIds,...petIds,...floorSpots(4).map(i=>`dirt${i}` as const)]
 function isCare(id:string):id is CareTarget { return isPet(id) || isPot(id) || /^dirt\d$/.test(id) }
+// Staff wear the pair the save holds for this store (after the Décor store's uniform). In dev, `elanUniform({uniform,apron})`
+// tries a pair on the live staff, `elanUniform(null)` takes the uniform off, and `elanUniform()` goes back to the save.
+let devUniform: unknown
+if (import.meta.env.DEV) (window as unknown as { elanUniform: (pair: unknown) => void }).elanUniform = pair => { devUniform = pair }
 function snapshot(): WorldState {
   const s=game.state
   let door = 0, bench = 0
@@ -64,7 +70,7 @@ function snapshot(): WorldState {
       id:g.id, person:people.findIndex(p=>p.name===g.name), man:people.some(p=>p.name===g.name && p.man), place:here[g.location],
       index:g.station??(g.location==='wait'?bench++:g.location==='entrance'?door++:s.till.indexOf(g.id))
     })),
-    look:s.look,
+    look:s.look, staffOutfit:staffOutfit(devUniform===undefined?game.uniformFor(firstStore):devUniform),
     stationCount:stationCount(s), rightClick,
     technicians:s.team.technicians.map((rank,i)=>({
       senior:rank==='senior',
@@ -103,6 +109,8 @@ const claim = playHere(()=>{
 })
 // The salon's song (after the music box), its room sound and effects; silent while another page holds the salon.
 const sound = createPlayer('salon', { owns: () => !restored && claim.stillHere(), musicBox: () => game.state.musicBox })
+// Panels opened from the computer (the Team panel's uniform colours) write only while this page still plays the salon, over the latest save.
+setPageCheck({ stillHere: () => !restored && claim.stillHere(), stale: () => !!shared?.stale })
 function reload() {
   if (restored) return
   restored=true
@@ -208,6 +216,7 @@ function open() {
   get('day').before(sun,moon)
   for (const name of ['stars','cash','task']) get(name).before(symbol(name))
   get('menu').replaceChildren(symbol('menu'))
+  get('settings').replaceChildren(symbol('Settings'))
   get('care').firstElementChild!.prepend(symbol('care'))
   const pins:Record<string,HTMLButtonElement>={}
   // On a touch screen a label out of reach walks to its thing; one in reach is used, once. The browser's click that
@@ -280,6 +289,8 @@ function open() {
     else ui.consult(g)
   }
   get('menu').onclick=()=>{if (!busy()) ui.menu()}
+  // The game's settings, apart from the salon menu: they hold for every page and store.
+  get('settings').onclick=()=>{if (!busy()) ui.settings()}
   get('report').onclick=ui.report
   get('decorate').onclick=()=>{if (ready()) ui.upgrades()}
   get('care').onclick=()=>{

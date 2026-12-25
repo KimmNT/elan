@@ -96,7 +96,7 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
    the tap hint stays on screen in portrait. */
 #world{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @media(pointer:coarse){
-  .pin,#menu,#care,#tasks button,.needs .bag-button{min-height:44px;min-width:44px}
+  .pin,#menu,#settings,#care,#tasks button,.needs .bag-button{min-height:44px;min-width:44px}
   .controls{display:flex}
 }
 @media(max-width:650px),(max-height:420px){#small{background:#302f29;display:flex!important;flex-direction:column;justify-content:center;align-items:center;padding:8vw;text-align:center;gap:2em;z-index:5}}
@@ -117,7 +117,7 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .pin,.prompt,.actions button,.profile span,.tastes span,#care>span:first-child{display:flex;align-items:center;gap:.49em}
 .pin{font-weight:820;border-radius:11px}
 .pin>span {overflow:hidden;text-overflow:ellipsis;max-width:min(15em,27vw)}
-.pin:not(.near) .symbol,.prompt .symbol,.wallet .symbol,#menu .symbol{color:var(--honey)}
+.pin:not(.near) .symbol,.prompt .symbol,.wallet .symbol,#menu .symbol,#settings .symbol{color:var(--honey)}
 .pin.near .symbol{color:#8b522d}
 .pin.near.chore .symbol{color:#e7efb5}
 .pin.chore .symbol{width:1em}
@@ -134,8 +134,8 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .wallet{gap:.45em;font-weight:850}
 .wallet svg:first-child{fill:#ebb967;stroke:#ffde9a}
 #stars{border-right:1px solid #fff3;padding-right:.85em;margin-right:.4em}
-#menu{display:grid;place-items:center;width:2.65em;height:2.65em;padding:0}
-#menu .symbol{width:1.43em;height:1.43em}
+#menu,#settings{display:grid;place-items:center;width:2.65em;height:2.65em;padding:0}
+#menu .symbol,#settings .symbol{width:1.43em;height:1.43em}
 #tasks{min-height:2.8em}
 #tasks .prompt{font-size:.95em}
 #finish{font-weight:850;background:#ffdfa6}

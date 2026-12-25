@@ -10,6 +10,7 @@ import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { floorSpots, pets, potIds, validName, isPot, styles, wiltShare } from '../content/home.ts'
 import { withNeeds } from '../content/food.ts'
+import { knownStores, repairUniform } from '../content/uniform.ts'
 import { withBody } from '../content/body.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -102,8 +103,23 @@ function withRestock<T extends State>(s: T): T {
   if (s && typeof s === 'object' && typeof (s.dry as unknown) === 'boolean') oldPlants(s, s.dry as unknown as boolean)
   // Version 16 adds the Décor store's music box: older saves, and a damaged flag, have none (only coins buy it).
   if (s && typeof s === 'object' && typeof (s.musicBox as unknown) !== 'boolean') s.musicBox = false
+  // Version 17 adds the staff uniform unlock and each store's pair: older saves, and damaged values, have none.
+  if (s && typeof s === 'object') withUniforms(s)
   // Version 14 adds Stamina and Strength: older saves start rested at Strength 1.
   return withBody(withNeeds(s))
+}
+/**
+ * The uniform unlock is a boolean (anything else: not bought). Each known store keeps its pair, repaired to a valid one
+ * (a valid half stays, a clashing apron is swapped); unknown store keys and every pair without the unlock are dropped.
+ */
+function withUniforms(s: State) {
+  s.uniformUnlock = (s.uniformUnlock as unknown) === true
+  const saved = s.uniforms as unknown
+  const kept: State['uniforms'] = {}
+  if (s.uniformUnlock && saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const store of knownStores) if (Object.hasOwn(saved, store)) kept[store] = repairUniform((saved as Record<string, unknown>)[store])
+  }
+  s.uniforms = kept
 }
 /** Today's plants from a save with one dry flag (the tall plant): later wilt times still come, passed ones are done. */
 function oldPlants(s: State, tall: boolean) {
@@ -242,7 +258,7 @@ function loadSave(store: Store | null, initial: State): State {
     if (!raw) return initial
     const save = JSON.parse(raw)
     // Every branch passes through withRestock, which also fills in Phase 4's hunger, thirst and bag (version 12).
-    if (save?.version >= 9 && save.version <= 16) {
+    if (save?.version >= 9 && save.version <= 17) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
       save.state.arrivalGroup ??= 1
       if (save.version === 9) stockUp(save.state)
@@ -326,7 +342,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 16, state }))
+    store.setItem(key, JSON.stringify({ version: 17, state }))
     return true
   } catch { return false }
 }

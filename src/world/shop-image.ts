@@ -1,10 +1,10 @@
 import * as T from 'three'
-import { Person } from './people.ts'
+import { Person, type StaffOutfit } from './people.ts'
 import { people } from '../content/salon.ts'
 import { petIds, styles, type PlantStyle } from '../content/home.ts'
 import { companion, flowers, manicure, manicureTools, plant, taskLamp } from './props.ts'
 
-const subjects: Record<string, (model: T.Group) => void> = {
+const subjects: Record<string, (model: T.Group, outfit?: StaffOutfit) => void> = {
   ...Object.fromEntries(people.map((p,i) => [p.name, (model: T.Group) => {
     const person = new Person(model, i, 'guest', undefined, undefined, p.man)
     person.root.rotation.y = .30
@@ -18,7 +18,11 @@ const subjects: Record<string, (model: T.Group) => void> = {
   Halloween: model => { flowers(model, 0, 0, 0).tint('Halloween') },
   everyday: model => { plant(model, 0, 0, 0, .86, 0xe1c5a3) },
   desk: model => { manicure(model, 0, 0) },
-  tech: model => { new Person(model, 5, 'staff').root.rotation.y = -.14 },
+  tech: (model, outfit) => {
+    const person = new Person(model, 5, 'staff')
+    person.dress(outfit)
+    person.root.rotation.y = -.14
+  },
   speed: manicureTools
 }
 const cache = new Map<string, string>()
@@ -83,9 +87,16 @@ function framedCamera(model: T.Group, id: string) {
   return camera
 }
 
+/** Only the staff picture depends on an outfit; its cache entry is per pair, every other picture keeps its plain id. */
+export function imageKey(id: string, outfit?: StaffOutfit) {
+  return id === 'tech' && outfit ? `tech:${outfit.clothes.toString(16)}:${outfit.apron.toString(16)}` : id
+}
+const staffKeep = 4
+
 /** On-demand 4:3 WebP of the same model used in the salon. */
-export function shopImage(id: string): string {
-  const cached = cache.get(id)
+export function shopImage(id: string, outfit?: StaffOutfit): string {
+  const key = imageKey(id, outfit)
+  const cached = cache.get(key)
   if (cached !== undefined) return cached
   if (!Object.hasOwn(subjects, id) || typeof document === 'undefined') return ''
 
@@ -94,7 +105,7 @@ export function shopImage(id: string): string {
     const scene = new T.Scene()
     scene.background = cream
     const model = new T.Group()
-    subjects[id](model)
+    subjects[id](model, outfit)
     scene.add(model, new T.HemisphereLight(0xfff4df, 0xb5a8a6, 2.2))
     const light = new T.DirectionalLight(0xffe3bd, 2.8)
     light.position.set(-3, 5, 4)
@@ -111,7 +122,10 @@ export function shopImage(id: string): string {
     try {
       renderer.render(scene, framedCamera(model, id))
       const image = renderer.domElement.toDataURL('image/webp', .92)
-      cache.set(id, image)
+      cache.set(key, image)
+      // Only the newest few staff pairs stay cached; the picker may try many, and nothing else is evicted.
+      const staffKeys = [...cache.keys()].filter(k => k.startsWith('tech:'))
+      for (const old of staffKeys.slice(0, Math.max(0, staffKeys.length - staffKeep))) cache.delete(old)
       return image
     } finally {
       light.shadow.dispose()

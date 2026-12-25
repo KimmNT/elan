@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>élan · Riverside</title>
+  <!-- Linked here (as in game.html) so the page is styled before its script runs. -->
+  <link rel="stylesheet" href="./src/town/town.css">
+  <link rel="stylesheet" href="./src/ui/settings.css">
 </head>
 <body>
   <main>
@@ -19,6 +22,7 @@
       <button id="paper" aria-pressed="false" data-t>Illustrated</button>
     </nav>
     <button id="time"></button>
+    <button id="settings" aria-label="Settings" title="Settings" data-t-aria-label data-t-title></button>
     <footer>
       <button id="use" hidden><kbd>E</kbd><span></span></button>
       <span id="hint" data-t>WASD or right-click to walk</span>
@@ -37,6 +41,8 @@
         <a href="./game.html" data-t>Play élan ↗</a>
       </form>
     </dialog>
+    <!-- The game's settings (the gear); after the room tour, which the page finds as its first dialog. -->
+    <dialog id="settings-panel" aria-labelledby="settings-title"></dialog>
   </main>
   <script type="module" src="/src/town/main.ts"></script>
 </body>

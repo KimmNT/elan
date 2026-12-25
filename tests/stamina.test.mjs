@@ -84,7 +84,7 @@ test('older and damaged saves load with usable body stats; saves are version 16'
   const store = storage()
   const game = open(store)
   game.save()
-  assert.equal(JSON.parse(store.raw).version, 16)
+  assert.equal(JSON.parse(store.raw).version, 17)
   const { stamina, strength, strengthProgress, ...v13 } = structuredClone(game.state)
   const migrated = open(storage({ version: 13, state: v13 }))
   assert.equal(migrated.state.stamina, 100)

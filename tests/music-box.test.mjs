@@ -41,7 +41,7 @@ test('buying charges once and saves coins, spent and the box in one write', () =
   assert.equal(game.state.spent, spent + 120)
   assert.equal(game.state.musicBox, true)
   const saved = JSON.parse(store.raw)
-  assert.equal(saved.version, 16)
+  assert.equal(saved.version, 17)
   assert.equal(saved.state.cash, 380)
   assert.equal(saved.state.musicBox, true)
 })

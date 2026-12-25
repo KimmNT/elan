@@ -8,9 +8,12 @@ import { t } from '../i18n/index.ts'
 import { musicBoxPrice } from '../content/sound.ts'
 import { symbol } from './pictures.ts'
 import { buyMusicBox, musicBoxOffered, type PurchaseCheck } from './music-box.ts'
+import { buyUniform, uniformOffered } from './uniform.ts'
+import { defaultUniform, staffOutfit, uniformPrice } from '../content/uniform.ts'
+import type { StaffOutfit } from '../world/people.ts'
 
 export type DecorType = 'Walls'|'Floor'|'Lamp'|'Display'|'Tree'|'Pet'
-const image = (id:string) => '<img alt="" src="'+shopImage(id)+'">'
+const image = (id:string,outfit?:StaffOutfit) => '<img alt="" src="'+shopImage(id,outfit)+'">'
 const swatch = (item:FinishOption,hex:string) =>
   '<span class="finish '+(item===walls[0]?'botanical':item.id)+'" style="--tone:'+(item.id==='rgb'?hex:item.color)+'"></span>'
 const active = () => '<span class="equipped">'+t('In use')+'</span>'
@@ -23,6 +26,17 @@ function musicBoxCard(game:SalonGame) {
   return '<article class="product music-box"><span class="music-box-icon">'+symbol('Music box').outerHTML+'</span><div><b>'+t('Music box')+'</b>'+
     '<small>'+t(s.musicBox?'Music plays wherever you go.':'Wind it once and soft piano plays wherever you go, in the salon and all over town.')+'</small>'+
     action+'<small role="status">'+musicNote+'</small></div></article>'
+}
+
+// The staff uniform card: the staff picture in the default pair, then Owned once bought (colours are chosen per store).
+let uniformNote = ''
+function uniformCard(game:SalonGame) {
+  const s=game.state
+  const action=s.uniformUnlock?'<span class="equipped">'+t('Owned')+'</span>':
+    '<button data-uniform class="primary" '+(s.cash<uniformPrice?'disabled':'')+'>'+t('Buy')+' · '+t('{n} coins',{n:uniformPrice})+'</button>'
+  return '<article class="product uniform-card">'+image('tech',staffOutfit(defaultUniform))+'<div><b>'+t('Staff uniform')+'</b>'+
+    '<small>'+t(s.uniformUnlock?'Your staff wear the uniform in every store.':'One uniform and apron colour for all the staff in each store. Buy it once and it works in every store.')+'</small>'+
+    action+'<small role="status">'+uniformNote+'</small></div></article>'
 }
 
 export function decorView(game:SalonGame, type?:DecorType, store?:string) {
@@ -46,7 +60,7 @@ export function decorView(game:SalonGame, type?:DecorType, store?:string) {
       group('Display',image(s.decorOn?bouquet(s.display):'everyday'),s.decorOn?(s.display??'Everyday'):'Original counter')+
       group('Tree',image('plant-'+s.plants),styles[s.plants])+
       group('Pet',image('cat'),t('{n} of 4 at home',{n:Object.keys(s.petNames).length}))+
-      (musicBoxOffered(store)?musicBoxCard(game):'')+'</div>'
+      (musicBoxOffered(store)?musicBoxCard(game):'')+(uniformOffered(store)?uniformCard(game):'')+'</div>'
   }
   function finishes(kind:'wall'|'floor'){
     const list=kind==='wall'?walls:floors
@@ -107,6 +121,15 @@ export function bindDecor(root:HTMLElement, game:SalonGame, type:DecorType|undef
       result==='stale'?t('Your salon changed in another tab. Leave the store and come back to buy.'):
       result==='unsaved'?t('Couldn’t save. Your coins are unchanged.'):''
     // A lost claim shows the town's takeover notice; the catalog stays as it was.
+    if(result!=='lost')redraw()
+  })
+  on('[data-uniform]',b=>{
+    if(!check)return
+    b.disabled=true
+    const result=buyUniform(game,check)
+    uniformNote=result==='bought'?t('Staff uniform bought. Your staff wear it now.'):
+      result==='stale'?t('Your salon changed in another tab. Leave the store and come back to buy.'):
+      result==='unsaved'?t('Couldn’t save. Your coins are unchanged.'):''
     if(result!=='lost')redraw()
   })
   on('[data-type]',b=>choose(b.dataset.type as DecorType))

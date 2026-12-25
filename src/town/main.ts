@@ -1,7 +1,8 @@
 import {
   createElement, BookOpen, Brush, Coffee, Dumbbell, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun,
-  Sparkles, Sunrise, UtensilsCrossed, X, Coins,
+  Sparkles, Sunrise, UtensilsCrossed, X, Coins, Settings,
 } from 'lucide'
+import { bindSettings, movementKey, settingsBody, type SettingsHost } from '../ui/settings.ts'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
 import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
@@ -27,7 +28,6 @@ import { unhappy, walkFactor, type FoodPlace } from '../content/food.ts'
 import { createBag } from '../ui/bag.ts'
 import { createWorkout } from '../ui/workout.ts'
 import { canTrain, coach, stations, topStrength, type Station } from '../content/gym.ts'
-import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 translatePage()
@@ -64,6 +64,7 @@ function lose() {
   menu.hide()
   talk.hide()
   workout.cancel()
+  if (settingsPanel.open) settingsPanel.close()
   map?.room?.stop()
   sound?.stop()
 }
@@ -243,6 +244,7 @@ function goToBed() {
   talk.hide()
   workout.cancel()
   if (dialog.open) dialog.close()
+  if (settingsPanel.open) settingsPanel.close()
   use.hidden = true
   // Without WebGL 2 there is no street to walk: fade to bed at once (bedClock waits for the street otherwise).
   if (!map) return fade()
@@ -388,7 +390,7 @@ if (trip) {
     bar: needsBar,
     game: () => (away ? null : game),
     // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
-    allowed: () => !away && !dawn && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && mode === 'walk',
+    allowed: () => !away && !dawn && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && !settingsPanel.open && mode === 'walk',
     release: () => {
       map?.walk.stop()
       map?.room?.stop()
@@ -448,7 +450,7 @@ if (trip) {
     // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
     // Nor are the night card (the owner sleeps at the minute they lay down) and the morning card (07:00 holds).
     const carded = dawn || bedtime === 'bed' || bedtime === 'fading'
-    if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || !!document.querySelector('iframe.store'))
+    if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || settingsPanel.open || !!document.querySelector('iframe.store'))
     last = now
     drawPurse()
     showStatus()
@@ -606,7 +608,7 @@ function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
   const room = (rooms[store] ??=createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
   room.setPets(ownedPets())
   seatLily()
-  map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || !!shopping || !!bedtime, at)
+  map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || settingsPanel.open || !!shopping || !!bedtime, at)
   // The map views, place pins and fast travel are for the street; a store visit is on foot.
   find('nav').hidden = true
   find('#pins').hidden = true
@@ -633,7 +635,7 @@ function leaveStore() {
   use.focus({ preventScroll: true })
 }
 function roomAct(spot: Spot) {
-  if (!inStore || away || talk.open || menu.open || workout.open || shopping || bedtime) return
+  if (!inStore || away || talk.open || menu.open || workout.open || settingsPanel.open || shopping || bedtime) return
   if (spot === 'door') return leaveStore()
   // The gym: a station opens its game's card (the owner stands at it); the coach only greets. No host, no catalog.
   if (inStore === 'gym') {
@@ -676,7 +678,7 @@ const spotLabels: Partial<Record<Spot, string>> = {
 const isStation = (spot: Spot): spot is Station => (stations as Spot[]).includes(spot)
 function roomPrompt(spot: Spot | null) {
   if (!inStore) return
-  use.hidden = !spot || talk.open || menu.open || workout.open || !!shopping || !!bedtime
+  use.hidden = !spot || away || talk.open || menu.open || workout.open || settingsPanel.open || !!shopping || !!bedtime
   if (!spot) return
   const label = spotLabels[spot]
   const host = () => (spot === 'lily' ? lily.name : inStore === 'gym' ? coach.name : hostOf(inStore as Exclude<Room, 'home' | 'gym'>).name)
@@ -691,6 +693,45 @@ const icons = {
 const card = find('section'),
   dialog = find<HTMLDialogElement>('dialog')
 const time = find('button#time')
+// The game's settings, from the gear in the same top-right corner as the salon's.
+const settingsButton = find<HTMLButtonElement>('button#settings'),
+  settingsPanel = find<HTMLDialogElement>('#settings-panel')
+settingsButton.append(createElement(Settings))
+const settingsHost: SettingsHost = {
+  movement(mouse) {
+    try {
+      if (mouse !== undefined) localStorage.setItem(movementKey, mouse ? 'mouse' : 'keys')
+      return localStorage.getItem(movementKey) === 'mouse'
+    } catch {
+      return !!mouse
+    }
+  },
+  touch: matchMedia('(pointer: coarse)').matches,
+  town: true,
+  // Never in the middle of going to bed (the cutoff saved already, the panel is closed then anyway).
+  save: () => {
+    if (!away && !bedtime) game?.save()
+  },
+}
+function openSettings() {
+  map?.walk.stop()
+  map?.room?.stop()
+  settingsPanel.innerHTML = '<div class="label">élan</div><h1 id="settings-title">' + t('Settings') + '</h1>' +
+    settingsBody(settingsHost) + '<div class="settings-actions"><button class="primary" type="button">' + t('Resume') + '</button></div>'
+  bindSettings(settingsPanel, settingsHost)
+  settingsPanel.querySelector<HTMLButtonElement>('.settings-actions button')!.onclick = () => settingsPanel.close()
+  settingsPanel.showModal()
+}
+// Not while going to bed or on the morning card (they hold the screen), nor over a talk, a store menu, a workout or a
+// catalog: those keep their own focus, so finish or close them first.
+settingsButton.onclick = () => {
+  if (!bedtime && !dawn && !away && !talk.open && !menu.open && !workout.open && !shopping) openSettings()
+}
+settingsPanel.onclose = () => {
+  settingsButton.focus()
+  // The E prompt was hidden while the panel showed; show it again for whatever the owner stands at.
+  if (inStore) roomPrompt(map?.room?.near ?? null)
+}
 let current: Place | null = null,
   night = false,
   open = false
@@ -959,6 +1000,8 @@ function setup() {
   })
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    // The settings panel holds the keys (Escape closes it); nothing walks behind it.
+    if (settingsPanel.open) return
     // Going to bed (or walking home at midnight), or the morning card: the keys do nothing until the bedroom shows.
     if (bedtime || dawn) return
     // In a store the keys walk the room; while talking or shopping they belong to the talk box or the catalog.

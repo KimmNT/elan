@@ -48,6 +48,7 @@ export class World implements SalonWorld {
   private playerLook = ''
   private playerShadow: T.Mesh
   private employees = new Map<string, Employee>()
+  private outfitKey = ''
   private stationCount = 1
   private playerPath: Point[] = []
   // Metres the owner walked since the page last asked (takeWalked); the page charges them to Stamina.
@@ -59,6 +60,7 @@ export class World implements SalonWorld {
   private cleanerPath: Point[] = []
   private cleanerSpeed = 3.2
   private marker: T.Mesh<T.ConeGeometry, T.MeshBasicMaterial>
+  private ownerRing: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
   private highlight: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
   private actors = new Map<number, Actor>()
   private keys = new Set<string>()
@@ -117,9 +119,20 @@ export class World implements SalonWorld {
     this.playerShadow = contact(this.player.root,0,0,.82,.59,.7)
     this.player.root.position.set(-3.06, 0, 1.42)
     this.player.root.rotation.y = -1
-    this.marker = new T.Mesh(new T.ConeGeometry(.109, .173, 3), new T.MeshBasicMaterial({ color: 0xffeed2 }))
+    // Where the owner is, in a room full of staff and guests: a honey arrow that stays in view and a honey ring on the floor
+    // (the same two marks as in town, src/town/walkers.ts). The owner's own clothes stay as the player chose them.
+    this.marker = new T.Mesh(new T.ConeGeometry(.16, .26, 4), new T.MeshBasicMaterial({
+      color: 0xffcb49, depthTest: false, transparent: true, depthWrite: false
+    }))
     this.marker.rotation.z = Math.PI
+    this.marker.renderOrder = 10
     this.player.root.add(this.marker)
+    this.ownerRing = new T.Mesh(new T.RingGeometry(.32, .37, 48), new T.MeshBasicMaterial({
+      color: 0xf2bc58, transparent: true, opacity: .9, depthWrite: false, side: T.DoubleSide
+    }))
+    this.ownerRing.rotation.x = -Math.PI / 2
+    this.ownerRing.position.y = .03
+    this.player.root.add(this.ownerRing)
     this.highlight = new T.Mesh(new T.RingGeometry(.30, .35, 40),
       new T.MeshBasicMaterial({ color: 0xffe9b3, transparent: true, opacity: .78, side: T.DoubleSide }))
     this.highlight.rotation.x = -Math.PI / 2
@@ -177,7 +190,7 @@ export class World implements SalonWorld {
       // set rotation.y alone, that leftover flip made the owner walk backwards after a look change.
       replacement.root.rotation.set(0, current.rotation.y, 0)
       // The marker and contact shadow belong to the world, independent of the outfit.
-      replacement.root.add(this.marker, this.playerShadow)
+      replacement.root.add(this.marker, this.ownerRing, this.playerShadow)
       this.player.dispose()
       this.player = replacement
     }
@@ -238,11 +251,19 @@ export class World implements SalonWorld {
   private syncEmployees(state: WorldState) {
     const technicians=state.technicians
     const active=new Set<string>()
+    // A new pair recolours the staff already standing in place: only their materials change, never position, path or pose.
+    const outfit=state.staffOutfit ?? undefined
+    const outfitKey=outfit ? outfit.clothes+':'+outfit.apron : ''
+    if (outfitKey!==this.outfitKey) {
+      this.outfitKey=outfitKey
+      for (const employee of this.employees.values()) employee.model.dress(outfit)
+    }
     const show = (key:string, person:number, color:number, x:number, z:number, yaw:number, serving=false, man=false) => {
       active.add(key)
       let employee=this.employees.get(key)
       if (!employee) {
         const model=new Person(this.scene, person, 'staff', undefined, color, man)
+        model.dress(outfit)
         contact(model.root,0,0,.82,.59,.7)
         model.root.position.set(x,0,z)
         model.root.rotation.y=yaw
@@ -1090,6 +1111,8 @@ export class World implements SalonWorld {
     })
     this.marker.geometry.dispose()
     this.marker.material.dispose()
+    this.ownerRing.geometry.dispose()
+    this.ownerRing.material.dispose()
     this.destinationRing.geometry.dispose()
     this.destinationRing.material.dispose()
     for (const employee of this.employees.values()) employee.model.dispose()

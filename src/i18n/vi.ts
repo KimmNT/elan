@@ -268,7 +268,6 @@ export const vi: Record<string, string> = {
   'Resume': 'Tiếp tục',
   'Continue': 'Tiếp tục',
   'Settings': 'Cài đặt',
-  'Salon settings': 'Cài đặt tiệm',
   'Movement': 'Di chuyển',
   'Choose how to walk around the salon. Left-click a nearby guest or object to interact.': 'Chọn cách đi lại trong tiệm. Nhấp chuột trái vào khách hoặc đồ vật ở gần để tương tác.',
   'Right-click to move': 'Nhấp chuột phải để đi',
@@ -278,7 +277,8 @@ export const vi: Record<string, string> = {
   'Music and sound effects': 'Nhạc và hiệu ứng âm thanh',
   'Coming soon': 'Sắp có',
   'Language': 'Ngôn ngữ',
-  'The salon reloads in the new language. Your progress is saved first.': 'Tiệm sẽ tải lại bằng ngôn ngữ mới. Tiến trình của bạn được lưu trước.',
+  'The game reloads in the new language. Your progress is saved first.': 'Trò chơi sẽ tải lại bằng ngôn ngữ mới. Tiến trình của bạn được lưu trước.',
+  'In town, WASD and right-click both work.': 'Trong phố, cả WASD và nhấp chuột phải đều dùng được.',
   'Salon Update': 'Nâng cấp tiệm',
   'Storage': 'Kho',
   'Décor': 'Trang trí',
@@ -913,4 +913,27 @@ export const vi: Record<string, string> = {
   'Your salon changed in another tab. Leave the store and come back to buy.':
     'Tiệm của bạn vừa thay đổi ở một thẻ khác. Hãy rời cửa hàng rồi quay lại để mua.',
   'Couldn’t save. Your coins are unchanged.': 'Không lưu được. Số xu vẫn như cũ.',
+  // Staff uniform: the Décor store card, the colour picker and the palette names (src/content/uniform.ts).
+  'Staff uniform': 'Đồng phục nhân viên',
+  'One uniform and apron colour for all the staff in each store. Buy it once and it works in every store.':
+    'Mỗi cửa hàng chọn một màu đồng phục và tạp dề cho toàn bộ nhân viên. Mua một lần là dùng được ở mọi cửa hàng.',
+  'Your staff wear the uniform in every store.': 'Nhân viên của bạn mặc đồng phục ở mọi cửa hàng.',
+  'Staff uniform bought. Your staff wear it now.': 'Đã mua đồng phục. Nhân viên của bạn mặc ngay bây giờ.',
+  'Uniform colour': 'Màu đồng phục', 'Apron colour': 'Màu tạp dề', 'Save colours': 'Lưu màu',
+  '{uniform} uniform, {apron} apron': 'Đồng phục {uniform}, tạp dề {apron}',
+  'Royal blue': 'Xanh hoàng gia', 'Emerald': 'Xanh ngọc lục bảo', 'Bright green': 'Xanh lá tươi', 'Purple': 'Tím',
+  'Magenta': 'Hồng tím', 'Sunflower': 'Vàng hướng dương', 'Butter': 'Vàng bơ', 'Sunny yellow': 'Vàng tươi',
+  'Lilac': 'Tím oải hương', 'Ink black': 'Đen mực', 'Navy': 'Xanh navy', 'Berry': 'Đỏ mọng', 'Tangerine': 'Cam quýt',
+  // The Uniform section of the Team panel on the salon computer.
+  'Uniform': 'Đồng phục',
+  'Staff uniforms are sold at the Décor store in town. Buy one there, then choose your staff’s colours here.':
+    'Đồng phục nhân viên bán ở cửa hàng Trang trí trong thị trấn. Hãy mua ở đó, rồi chọn màu cho nhân viên tại đây.',
+  'Everyone on staff wears these colours in this store, whatever their job. The picture shows the colours before you save them.':
+    'Mọi nhân viên ở cửa hàng này đều mặc những màu này, dù làm việc gì. Hình minh họa cho thấy màu trước khi bạn lưu.',
+  'Couldn’t save. Your colours are unchanged.': 'Không lưu được. Màu vẫn như cũ.',
+  'Colours saved. Your staff wear them now.': 'Đã lưu màu. Nhân viên của bạn mặc ngay bây giờ.',
+  'Your salon changed in another tab. Reload this page to keep working.':
+    'Tiệm của bạn vừa thay đổi ở một thẻ khác. Hãy tải lại trang để tiếp tục.',
+  'Buy the staff uniform at the Décor store first.': 'Hãy mua đồng phục ở cửa hàng Trang trí trước.',
+  'Those colours do not go together. Pick again.': 'Các màu này không hợp nhau. Hãy chọn lại.',
 }

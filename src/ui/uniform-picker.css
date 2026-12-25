@@ -1,0 +1,21 @@
+/* Staff uniform picker (src/ui/uniform-picker.ts). Not imported yet: the manage screen imports it when it wires the picker. */
+.uniform-picker{display:flex;gap:1em;align-items:flex-start;flex-wrap:wrap}
+.uniform-preview{flex:0 0 auto;width:min(14em,100%);border-radius:12px;overflow:hidden;background:#f2e5d4}
+.uniform-preview img{display:block;width:100%;height:auto}
+.uniform-colours{flex:1 1 16em;display:flex;flex-direction:column;gap:.7em;color:var(--ink,#302e28)}
+.uniform-colours .swatches{display:flex;flex-wrap:wrap;gap:.45em}
+.swatch{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;width:44px;height:44px;padding:0;border-radius:50%;
+  background:var(--tone);box-shadow:inset 0 0 0 2px #fffaf099,0 0 0 1px #302e2866}
+.swatch[aria-checked=true]{box-shadow:inset 0 0 0 2px #fffaf0,0 0 0 3px #302e28}
+.swatch:enabled:hover{box-shadow:inset 0 0 0 2px #fffaf0,0 0 0 2px #302e28aa}
+.swatch[aria-checked=true]:enabled:hover{box-shadow:inset 0 0 0 2px #fffaf0,0 0 0 3px #302e28}
+.swatch .check{display:inline-flex;line-height:0}
+.swatch .check[data-tone=dark]{color:#302e28}
+.swatch .check[data-tone=light]{color:#fffaf0}
+/* Unavailable (it would not read against the chosen uniform): struck through as well as dimmed, so colour is not the only cue. */
+.swatch[aria-disabled=true]{opacity:.5;cursor:default}
+.swatch[aria-disabled=true]::after{content:"";position:absolute;inset:6px;border-radius:50%;
+  background:linear-gradient(135deg,transparent 46%,#fffaf0 46%,#fffaf0 54%,transparent 54%)}
+.swatch[aria-disabled=true]:hover{box-shadow:inset 0 0 0 2px #fffaf099,0 0 0 1px #302e2866}
+.uniform-names{margin:0}
+@media (prefers-reduced-motion:no-preference){.swatch{transition:box-shadow .15s}}

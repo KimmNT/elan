@@ -10,7 +10,8 @@ import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
 import { paint, setBrushHandle } from './manicure.ts'
 import { dressOwner } from './wardrobe.ts'
-import { languages, language, review, setLanguage, t, tn } from '../i18n/index.ts'
+import { review, t, tn } from '../i18n/index.ts'
+import { bindSettings, settingsBody } from './settings.ts'
 
 // Touch wording only; any finger tap walks whatever the movement setting (world/tap.ts).
 const touch = matchMedia('(pointer: coarse)')
@@ -212,33 +213,11 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   function creator() {
     dressOwner(dialog,game,back)
   }
-  // One place for player preferences. Sound is planned, so it shows as unavailable.
+  // The game's settings (shared with the town), opened from the gear in the top-right corner, not the salon menu.
   function settings() {
-    const mouse=movement()
-    panel(t('Salon settings'),t('Settings'),
-      '<h3 class="setting">'+t('Movement')+'</h3>'+
-      (touch.matches?'<p>'+t('On a touch screen, tap the floor to walk there. Tap a label to walk over, then tap it again to use it. The choices below are for a mouse and keyboard.')+'</p>':'')+
-      '<p>'+t('Choose how to walk around the salon. Left-click a nearby guest or object to interact.')+'</p>'+
-      '<div class="choices">'+
-      ['WASD','Right-click to move'].map((title,i)=>
-        '<button class="choice" aria-pressed="'+(mouse===!!i)+'"><span>'+t(title)+'<small>'+
-        t(i?'Right-click the floor to walk there. Right-click another spot to change course.':'Hold a key to walk. Combine two directions to move diagonally.')+
-        '</small></span></button>').join('')+'</div>'+
-      '<h3 class="setting">'+t('Sound')+'</h3>'+
-      '<label class="setting-row"><input type="checkbox" disabled> '+t('Music and sound effects')+' <small>'+t('Coming soon')+'</small></label>'+
-      '<h3 class="setting">'+t('Language')+'</h3>'+
-      '<label class="setting-row language"><select id="language" aria-label="'+t('Language')+'">'+
-      languages.map(l=>'<option value="'+l.id+'"'+(l.id===language?' selected':'')+' lang="'+l.id+'">'+l.name+'</option>').join('')+
-      '</select> <small>'+t('The salon reloads in the new language. Your progress is saved first.')+'</small></label>',
-      [['Back',menu],['Resume',back,'primary']])
-    dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((button,i)=>{
-      button.onclick=()=>{
-        movement(!!i)
-        dialog.querySelectorAll('.choice').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-      }
-    })
-    const picker=dialog.querySelector<HTMLSelectElement>('#language')!
-    picker.onchange=()=>setLanguage(picker.value as typeof language,()=>game.save())
+    const host={movement,touch:touch.matches,save:()=>{game.save()}}
+    panel(t('élan'),t('Settings'),settingsBody(host),[['Resume',back,'primary']])
+    bindSettings(dialog,host)
   }
   function menu() {
     if(!game.state.look)return creator()
@@ -255,7 +234,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
       ['Storage',()=>shopPanel(game,'Storage',menu,practice)],
       ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
       ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
-      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],['Settings',settings]]
+      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
@@ -273,5 +252,5 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     dialog.querySelector('.help')!.before(tiles)
     actions.insertAdjacentHTML('afterbegin','<a href="./index.html">'+t('Home')+'</a>')
   }
-  return {menu,creator,consult,checkout,report,upgrades,computer,pet,plant}
+  return {menu,creator,settings,consult,checkout,report,upgrades,computer,pet,plant}
 }

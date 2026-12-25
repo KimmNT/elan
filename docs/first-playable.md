@@ -14,7 +14,7 @@ The salon opens at 09:00. Every plant in the salon dries out once a day, each at
 
 Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For any set, choose a swatch or mix a custom shade before adding details. For detailed orders, build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
 
-At level 4, use **Salon Update → Team** to hire technicians, a greeter, a cashier and a cleaner. A staffed salon can run visits in Manager mode. The owner opens the next shift. The second desk fits in the original room. The third comes with a new wing, with space for a fourth. A salon can have up to four technicians and three support employees. See [progression](progression.md) for prices and prerequisites.
+At level 4, use **Salon Update → Team** to hire technicians, a greeter, a cashier and a cleaner. A staffed salon can run visits in Manager mode. The owner opens the next shift. The second desk fits in the original room. The third comes with a new wing, with space for a fourth. A salon can have up to four technicians and three support employees. The **Staff uniform** (150 coins, bought once at the Décor store in town) lets you pick one uniform colour and one apron colour for the whole team in **Team → Uniform**; guests never wear those colours, and a honey arrow and floor ring show where the owner stands. See [progression](progression.md) for prices and prerequisites.
 
 ![Expanded salon with four desks](../landing/images/salon-wing.webp)
 

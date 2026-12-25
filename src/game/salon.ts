@@ -15,6 +15,7 @@ import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
 import { musicBoxPrice } from '../content/sound.ts'
+import { apronReadable, defaultUniform, isKnownStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
 import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
 import { activity, reportOf } from './report.ts'
 
@@ -72,7 +73,7 @@ export class Salon implements SalonGame {
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
-      hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0, musicBox: false,
+      hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0, musicBox: false, uniformUnlock: false, uniforms: {},
       morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null
     }
   }
@@ -762,6 +763,46 @@ export class Salon implements SalonGame {
     if (this.save()) return 'bought'
     Object.assign(s, before)
     return 'unsaved'
+  }
+
+  /**
+   * The Décor store's staff uniform unlock: the owner's, for good, and valid in every store. Only the store offers it
+   * (src/ui/uniform.ts). It stores no pair: each store wears the default pair until setUniform.
+   */
+  buyUniform(): 'bought' | 'owned' | 'coins' | 'unsaved' {
+    const s = this.state
+    if (s.uniformUnlock) return 'owned'
+    if (s.cash < uniformPrice) return 'coins'
+    const before = { cash: s.cash, spent: s.spent, uniformUnlock: s.uniformUnlock }
+    s.cash -= uniformPrice
+    s.spent += uniformPrice
+    s.uniformUnlock = true
+    if (this.save()) return 'bought'
+    Object.assign(s, before)
+    return 'unsaved'
+  }
+
+  /** A store's uniform and apron colours (palette ids); one write, and a failed write puts the previous pair back exactly. */
+  setUniform(store: string, pair: UniformPair): 'set' | 'same' | 'locked' | 'invalid' | 'unsaved' {
+    const s = this.state
+    if (!s.uniformUnlock) return 'locked'
+    const value = pair as Partial<UniformPair> | null
+    if (!isKnownStore(store) || !value || typeof value !== 'object' || !apronReadable(value.uniform, value.apron)) return 'invalid'
+    const next = { uniform: value.uniform!, apron: value.apron! }
+    const current = this.uniformFor(store)!
+    if (current.uniform === next.uniform && current.apron === next.apron) return 'same'
+    const had = Object.hasOwn(s.uniforms, store), previous = s.uniforms[store]
+    s.uniforms[store] = next
+    if (this.save()) return 'set'
+    if (had) s.uniforms[store] = previous
+    else delete s.uniforms[store]
+    return 'unsaved'
+  }
+
+  uniformFor(store: string): UniformPair | null {
+    const s = this.state
+    if (!s.uniformUnlock || !isKnownStore(store)) return null
+    return { ...(Object.hasOwn(s.uniforms, store) ? s.uniforms[store] : defaultUniform) }
   }
 
   /** Food changes save at once; when the save fails (storage full, a newer save elsewhere) the change is undone. */

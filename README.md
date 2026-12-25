@@ -8,7 +8,7 @@ Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and ch
 
 Enter your name and choose your owner before the clock starts. Gender stays fixed for that salon. **Esc → Wardrobe** lets you rename your owner, change features and clothing, and remove the sage apron. Try on new pieces at **Computer → Fashion**. Buying adds the piece to your Wardrobe. Select **Wear now** to put it on immediately.
 
-Choose **Esc → Settings → Language → Tiếng Việt** to play in Vietnamese; new player-facing text needs an entry in `src/i18n/vi.ts`. Use WASD to walk, or choose **Esc → Settings → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
+Open **Settings** (the gear in the top-right corner) → **Language → Tiếng Việt** to play in Vietnamese; new player-facing text needs an entry in `src/i18n/vi.ts`. Use WASD to walk, or choose **Settings → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 
@@ -25,6 +25,8 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 
 Every place has its own sound, and the **Music box** from the Décor store in town (120 coins, bought once) plays piano everywhere. Sound files and their provenance are in `public/assets/audio/`. See the [future investigations](docs/future-features.md) for more music sources, cross-device saves and seasonal scenery.
+
+The **Staff uniform** (150 coins, bought once at the Décor store) dresses every employee in the uniform and apron colours you choose under Team → Uniform on the salon computer.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 
@@ -49,6 +51,18 @@ Start with **élan-planning**. Agree on shared types and assign each file to one
 To set up the art session on another machine, use its row above and send this opening message.
 
 > You are élan-art-direction. Read AGENTS.md and docs/art-direction.md, then review the linked references. Coordinate file ownership with élan-planning before editing. Maintain the guide as visual decisions are approved.
+
+### Claude sessions
+
+Claude Code sessions build; **élan-planning** in Codex keeps planning and reviews every change before it is committed.
+
+| Session | herdr name | Model | Effort | Responsibility |
+| --- | --- | --- | --- | --- |
+| élan-build | `elan-build` | Opus 5.5 | High | Complex work: simulation, saves and migrations, multiple stores, touch input, test-first |
+| élan-routine | `elan-routine` | Sonnet 5.5 | Medium | Wording, translations, landing page entries, single-file fixes and records |
+| élan-playtest | `elan-playtest` | Sonnet 5.5 | Medium | Independent browser checks at desktop and tablet sizes, reproductions, screenshots and frame-rate probes |
+
+Start each session with its herdr name, for example `hc run --name elan-build claude`, so other sessions can message it with `hc send elan-build`. Give each building session its own git worktree and branch, and merge into `dev` after Codex has reviewed it, so no two sessions edit the same file at once. Record findings and fixes in the project log.
 
 ## Project files
 

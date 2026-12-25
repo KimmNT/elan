@@ -4,11 +4,19 @@
 
 élan is a relaxed game about nail art and managing a salon. Players can spend time perfecting a set, learning what regulars like, arranging the salon or building a team. A good shift gives them something of their own to show for it, like a new design in their lookbook.
 
-Keep town visits optional and easy to leave. A neighbour might suggest a polish colour or mention a favourite café. A chat ends there. It creates no appointments, errands or obligations for the player. Progress comes from running the salon.
+Keep small talk optional and easy to leave. A neighbour might suggest a polish colour or mention a favourite café. A chat ends there. Store expansion gives players a longer-term goal when they’re ready to grow.
 
 ## Decisions
 
-### Store expansion (on hold)
+### Store expansion
+
+**Planned, December 25.** Each new shop follows the same progression as the nail salon.
+
+1. **Learn the service.** Before opening, the player studies the service through short mini-games like the gym activities. Hiring a specialist cannot bypass this step.
+2. **Serve guests personally.** Once the doors open, the player does the actual service for guests. Study is an opening requirement only. For example, a player who studied pedicures now gives pedicures at the spa.
+3. **Build a team.** As that shop grows, it unlocks technician hiring. A fully staffed nail salon can continue serving its own guests while the player works at the new spa. Its Manager mode does not automatically staff the spa.
+
+The Library is a possible place to learn. City Hall or the mayor could issue a permit. The exact process is still open.
 
 - Separate properties around town are an option for future growth. Renting a shop would be a business decision based on its cost and the service the player wants to offer. The [earlier expansion plan](salon-expansion.md) lists possible services.
 - When the player buys a house or shop, they choose which kind of store to open there. Possible services include a pedicure spa, lash and brow bar, VIP suite and hand spa.
@@ -136,6 +144,6 @@ The bag has 12 slots arranged in three rows of four. Each food or drink takes on
 
 ## Open questions
 
-- Which services would players want to add first? What level, rent and staffing would make a second shop worthwhile?
+- Which service should come first? What rent can the new shop support, and when can it hire its first technician?
 - Would a waiting lounge or retail corner work better as an upgrade to the existing salon?
 - Do the current hunger and thirst rates, food prices and slower walking speed leave enough time to enjoy a break?

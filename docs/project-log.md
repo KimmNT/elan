@@ -15,6 +15,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-25 · Opening a new store
+
+- **Owner decision.** [Store expansion](stores-town.md#store-expansion) is the long-term goal. Study the service through mini-games before opening. After opening, the player serves guests personally until the new shop unlocks technician hiring. Keep NPC small talk optional.
+- **Design only.** The Library and City Hall are possible venues. The opening process and hiring milestone are undecided. No gameplay or save changes.
+
 ## 2026-12-25 · Nail art and salon management
 
 - **Owner decision.** Keep élan relaxed and open-ended. This replaces earlier plans for a storyline, Stress, remembered dialogue choices, special items and a plot around the shop next door. Retired the story notebook. The [town guide](stores-town.md) keeps the owner's choice of service for a possible expansion, currently on hold.
@@ -214,7 +219,7 @@ Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md
 
 ## 2026-12-22 · Store expansion ideas
 
-- [x] The owner chose to let players pick a service when expanding. The December 25 decision retired the proposed storyline for acquiring a property. See [store expansion](stores-town.md#store-expansion-on-hold).
+- [x] The owner chose to let players pick a service when expanding. The December 25 decision retired the proposed storyline for acquiring a property. See [store expansion](stores-town.md#store-expansion).
 
 ## 2026-12-22 · Town walking view closer
 

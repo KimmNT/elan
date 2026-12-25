@@ -1,6 +1,9 @@
+# Store expansion (design, December 25)
+
+- [ ] Plan the [first new store](docs/stores-town.md#store-expansion). Choose the service, study mini-game, opening requirements and cost. The player performs the service until that store unlocks technician hiring.
+
 # Pending (owner put these on hold, December 25)
 
-- [ ] Consider a second store with its own staff. Discuss services, rental costs and when shops become available. See [store expansion](docs/stores-town.md#store-expansion-on-hold).
 - [ ] Home furnishings from the Décor store
 - [ ] Open live checks below that need the owner's normal browser (gym frame rate, Vietnamese screens)
 

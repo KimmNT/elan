@@ -1,12 +1,18 @@
 # élan feature investigations · December 18, 2026
 
-The game saves in this browser. Audio is in preview, with one design decision confirmed below.
+The game saves in this browser. Audio is in preview. The decisions below describe planned features.
 
 ## Sound first
 
 ### One playlist for every store
 
-**Confirmed December 25.** Every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
+**Confirmed December 25.** Players choose **élan music** or **YouTube**. The developers curate both playlists and handle all additions and removals. Players have no playlist editor or URL field.
+
+For the selected source, every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
+
+**Proposed controls.** Offer the source choice in Sound settings alongside music mute and a separate game effects volume. Stop the previous source before starting another. Muting music leaves the salon sounds available.
+
+**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). If the playlist is unavailable, offer a switch back to élan music.
 
 **Suggested playback.** Give each location its own shuffle and remember its position when the player leaves. Only the place the player visits should be audible, even while staff run other stores. Avoid replaying the song the player just heard on entering a different store when another track is available.
 
@@ -14,7 +20,7 @@ The game saves in this browser. Audio is in preview, with one design decision co
 
 ### Sound preview
 
-The player prefers airy piano with very little rhythm. The standalone preview pairs that sound with a door chime, polish cap, brush stroke and checkout coins. The source of the in-game playlist is still open.
+The player prefers airy piano with very little rhythm. The standalone preview pairs that sound with a door chime, polish cap, brush stroke and checkout coins.
 
 Give every player gentle feedback from day one. Try a door chime, the click of a polish cap, a soft brush stroke, the lamp switch and a short two-note till sound. Trigger a stroke sound once on contact and a payment sound once per receipt. Lower the mix when a busy team handles several guests. Keep all visual feedback and allow separate music and effects volumes, including mute, before a purchase.
 

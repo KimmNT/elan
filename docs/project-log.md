@@ -17,6 +17,7 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 ## 2026-12-25 · Shared store music
 
+- **Source choice.** Players choose élan music or YouTube. Developers curate both playlists. Each store plays the selected list in its own order. The [audio plan](future-features.md#one-playlist-for-every-store) covers YouTube player visibility and independent game effects. Playback remains at the preview stage.
 - **Owner decision.** All player-owned shops and town businesses share [one playlist](future-features.md#one-playlist-for-every-store). Each plays the tracks in a different order. This is a design decision only. The standalone audio preview and game are unchanged.
 
 ## 2026-12-25 · Opening a new store

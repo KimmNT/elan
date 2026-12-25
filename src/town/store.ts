@@ -11,5 +11,5 @@ else {
   const dialog = document.querySelector('dialog')!
   // Escape closes the dialog; leaving the store either way returns to the street.
   dialog.addEventListener('close', visit.leave)
-  shopPanel(visit.game, 'Polish colors', visit.leave, () => {}, undefined, visit.store)
+  shopPanel(visit.game, 'Polish colors', visit.leave, () => {}, undefined, visit.store, visit.check)
 }

@@ -9,7 +9,7 @@
 - R3. A new store opens with Manager mode off. The player serves its guests personally until that store unlocks technician hiring, then builds its own team.
 - R4. Earlier stores keep running on their own: their own guests, team, bills and reputation. (Whether stock, wallet, level and the clock are shared is open, see D6 and D7.)
 - R5. The owner stands in one store at a time, and the camera stays inside that store.
-- R6. Today's salon becomes store 1. Old saves (version 15 and every older version) carry over with no loss of orders, bills, payments, history, lookbook, staff or décor.
+- R6. Today's salon becomes store 1. Old saves (version 16, the music box, and every older version; each later feature that bumps the version extends the migration fixtures) carry over with no loss of orders, bills, payments, history, lookbook, staff or décor.
 
 ## Open questions for the owner (not requirements; each blocks the tasks marked with it)
 
@@ -34,6 +34,22 @@
 - [ ] 9. Records. Landing page entry, guide, project log, glossary, first-playable; checks at desktop and tablet sizes.
 
 **End-to-end acceptance.** From a store 1 save at level 4 with Manager mode on: study, open store 2, serve its guests personally while store 1 earns on its own, reach the hiring milestone, hire, turn on Manager mode there, and see the Manager requirement for a third store met (the rest of its eligibility still checked). Opening store 2 charges once even after a reload or a double click. Reloading at every step keeps progress, and a save from before version 16 still loads as store 1.
+
+# Music and sound (owner: "alright, go!", December 25; plan reviewed by Codex; source docs/future-features.md "Sound first")
+
+Owner: music unlocks once with a music box bought at the Décor store; every place has its own sound under the song. Defaults taken on "go": box 120 coins; place sounds made with the Sound plugin (Codex). Shipping terms of the Sound plugin files still to confirm before a release.
+
+- [x] 1. (code + tests done; live check with task 4) Music box: Décor store only (not the computer), one owner-wide unlock in the save (next save version), coins + spent + musicBox in one write with rollback; tests (store yes, computer no, double press, stale tab, throwing storage, reload, Start over)
+- [x] 2. Sound settings in localStorage `elan.sound` (music, place sounds, effects: on/off + volume); tests (place sounds default 100%: Codex mixed them at -32 to -39 LUFS under the piano's -19)
+- [x] 3. Playlist rule: per-place queue incl. street and home, track id + offset apart from the save, removed track, one-track continuity, skip just-heard only with an alternative; tests
+- [x] 4. One player per playing top-level page (none in catalog or wardrobe frames): gesture start, stop on claim loss and pagehide, pause when hidden, ignore late loads, resume only with claim + visible, rebind after refresh, tap-to-resume; checks for two windows, Back, a purchase from a catalog frame, blocked audio, missing file
+  - Code in src/audio/player.ts (+ main.ts, town/main.ts). Live-checked by t61: gesture start, salon song + sound, takeover by a second window, street → gym switch. Rest handed to the playtest session (t63), brief in the job's tmp/m-playtest-brief.md
+- [x] 5. Place sounds: a loop per room, park / City Hall / Library fade by distance on the street; files from Codex (Sound plugin)
+  - Files copied to public/assets/audio/ with Codex's README.txt (provenance, terms to confirm before a public release); gapless buffer loops; distance fade in code, live check with t63
+- [ ] 6. Effects only where the owner is: baseline on load / refresh / re-entry, no backlog, nothing for the staged forced-sleep checkout or retries; tests
+- [ ] 7. Town modals: block movement, E, bag and workouts while a sound or settings overlay is open; claim loss, bedtime; return focus
+- [ ] 8. Settings controls: after the component showcase is approved (shared UI components step 5)
+- [x] 9. Records and checks: landing page entry, project log, first-playable, README; tsc, npm test, build, landing gate; desktop and tablet; Codex review before the commit
 
 # Pending (owner put these on hold, December 25)
 

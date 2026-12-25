@@ -161,6 +161,7 @@ export interface State {
   stamina: number // 0 to staminaMax(strength); walking and gym games drain it, sleep refills it; below 25 the owner walks slower
   strength: number // whole level, 1 to 10; sets the stamina tank (the gym raises it)
   strengthProgress: number // 0–1 toward the next Strength level
+  musicBox: boolean // bought once at the Décor store: the song plays in every place (version 16)
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -210,6 +211,8 @@ export interface SalonGame {
   // A finished gym game (src/content/gym.ts): costs Stamina, fills the Strength ring, levels up with carry-over. One
   // write; refused when tired or at level 10; on a failed write nothing changes. Show a reward only for 'trained'.
   train(result: 'ok' | 'good' | 'great'): 'trained' | 'tired' | 'top' | 'unsaved'
+  // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
+  buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   stepOut(): boolean // the owner walks out: day one's first guest gets ordinary patience (once); saves if changed
   nextDay(): boolean // only when closed

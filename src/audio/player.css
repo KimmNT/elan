@@ -1,0 +1,20 @@
+/* Shown only when the browser refused to start the sound: one tap starts it. Shared by the salon and the town.
+   It sits above the bottom-left movement hint (the salon's controls pill, the town's footer), not over it. */
+.sound-resume {
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px);
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff9ea;
+  background: #405945;
+  box-shadow: 0 4px 16px #3c1f1730, 0 2px 3px #34241f24;
+  cursor: pointer;
+}
+.sound-resume svg { width: 24px; height: 24px }
+.sound-resume:focus-visible { outline: 3px solid #f7d596; outline-offset: 3px }

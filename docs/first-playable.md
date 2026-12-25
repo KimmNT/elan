@@ -22,6 +22,8 @@ The starter furniture qualifies during Opening Day weeks. Equipping a different 
 
 Use **Décor** to buy fixed floor and wall finishes or unlock custom wall paint. **Bills** shows utilities, rent, payroll and interest. Opening the next day pays the total. A shortfall at closing unlocks a 500-coin loan. See the [daily costs and repayment example](progression.md#daily-bills-and-loans).
 
+Every place has its own sound under the music: room air in the salon, crowds at the restaurant and café, steel at the gym, and the river, birds and paper rising near the park, City Hall and the Library. The **Music box** (120 coins, bought once at the Décor store in town, not on the salon computer) plays the soft piano everywhere. Sound starts on the first click, tap or key; a speaker button appears if the browser holds it back. Volume controls are still to come.
+
 ![Custom wall color, checkerboard tiles, blush leaves and a kitten](../landing/images/custom-salon.webp)
 
 ## On the salon floor

@@ -201,6 +201,7 @@ export const vi: Record<string, string> = {
   'Visit the salon preview': 'Xem trang giới thiệu tiệm',
   'Couldn’t open the salon. Check that WebGL 2 is available and reload.': 'Không mở được tiệm. Hãy kiểm tra trình duyệt hỗ trợ WebGL 2 rồi tải lại trang.',
   'Go home': 'Về trang chủ',
+  'Tap for sound': 'Chạm để bật âm thanh',
   'Day {n}': 'Ngày {n}',
   'Open until 17:00': 'Mở cửa tới 17:00',
   'Finishing visits': 'Phục vụ nốt khách',
@@ -903,4 +904,13 @@ export const vi: Record<string, string> = {
   'Good morning': 'Chào buổi sáng',
   'élan borrowed {n} coins last night to pay the bills. Repay it from Bills in the salon.':
     'Đêm qua élan đã vay {n} xu để trả hóa đơn. Hãy trả nợ ở mục Hóa đơn trong tiệm.',
+  // The Décor store's music box (December 25).
+  'Music box': 'Hộp nhạc',
+  'Music plays wherever you go.': 'Nhạc phát ở mọi nơi bạn đến.',
+  'Wind it once and soft piano plays wherever you go, in the salon and all over town.':
+    'Lên dây một lần, tiếng piano nhẹ nhàng sẽ phát ở mọi nơi bạn đến, trong tiệm và khắp thị trấn.',
+  'Music box bought. Music plays wherever you go.': 'Đã mua hộp nhạc. Nhạc phát ở mọi nơi bạn đến.',
+  'Your salon changed in another tab. Leave the store and come back to buy.':
+    'Tiệm của bạn vừa thay đổi ở một thẻ khác. Hãy rời cửa hàng rồi quay lại để mua.',
+  'Couldn’t save. Your coins are unchanged.': 'Không lưu được. Số xu vẫn như cũ.',
 }

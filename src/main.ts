@@ -4,6 +4,7 @@ import { floorSpots, isPet, isPot, potIds, petIds, pots, type Pet } from './cont
 import { Salon } from './game/salon.ts'
 import { browserStore, sharedStore } from './storage/progress.ts'
 import { playHere } from './ui/elsewhere.ts'
+import { createPlayer } from './audio/player.ts'
 import { clockMinutes, clockText, warning } from './game/clock.ts'
 import { commitSleep, cutoff, showRetry, type BedtimeCheck } from './ui/bedtime.ts'
 import { nextArrival, stationCount } from './game/team.ts'
@@ -98,10 +99,14 @@ let restored=false
 const claim = playHere(()=>{
   restored=true
   shared?.close()
+  sound.stop()
 })
+// The salon's song (after the music box), its room sound and effects; silent while another page holds the salon.
+const sound = createPlayer('salon', { owns: () => !restored && claim.stillHere(), musicBox: () => game.state.musicBox })
 function reload() {
   if (restored) return
   restored=true
+  sound.stop()
   location.reload()
 }
 
@@ -296,6 +301,8 @@ function open() {
       && world.target('outside')?.near) act('outside')
   })
   let watered = game.state.watered.length
+  // The song follows the music box as it changes (Start over erases it, by click or by keyboard).
+  let boxHeard = game.state.musicBox
   // The 23:30 warning shows once a day. A save already past it at load (or at midnight) does not warn again.
   let warned = clockMinutes(game.state)>=warning ? game.state.day : 0
   let lastFrame=performance.now(), lastWorld=''
@@ -308,6 +315,10 @@ function open() {
     if (floor.inert !== quiet) floor.inert = quiet
     if (!game.state.look && !dialog.open && !small.matches) ui.creator()
     if (shared?.stale) reload()
+    if (game.state.musicBox !== boxHeard) {
+      boxHeard = game.state.musicBox
+      sound.refresh()
+    }
     const paused = !game.state.look || changing || dialog.open || painting() || small.matches || document.hidden || restored
     // A press held while a card, the bag or a transition comes and goes must not land when it lifts.
     if (tap.active && !canTap()) tap.cancel()

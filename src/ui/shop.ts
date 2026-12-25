@@ -1,6 +1,7 @@
 import { asDesign, formula, hasRecipe, recipes, stock, stocked, supplies, stepsFor, type Move,
   caseSize, casePrice, fill, perSet, runningLow, storePrice, unitsLeft, usedUp } from '../content/recipes.ts'
 import { decorView, bindDecor, type DecorType } from './decor.ts'
+import type { PurchaseCheck } from './music-box.ts'
 import { handles } from '../content/handles.ts'
 import { brushPicture } from './brushes.ts'
 import { accounts, bindAccounts } from './accounts.ts'
@@ -54,7 +55,7 @@ export function drawSamples(){
   }
 }
 
-export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:PracticeFn,focus?:DecorType,store?:Store) {
+export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:PracticeFn,focus?:DecorType,store?:Store,check?:PurchaseCheck) {
   let type=focus
   const s=game.state
   let tab=store?stores[store].tabs[0]:initial, category='All', scroll=0, helpOpen=false
@@ -71,7 +72,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
     switch(tab){
       case 'Fashion': return ''
       case 'Salon Update':return salon.view()
-      case 'Décor':return decorView(game,type)
+      case 'Décor':return decorView(game,type,store)
       case 'Bills':return accounts(s)
       case 'Recipes':return book()
       case 'Restock':return restockView(s,left)
@@ -188,7 +189,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       if(tab==='Décor'&&type&&!focus&&!store){type=undefined;scroll=0;render()}
       else back()
     })
-    if(tab==='Décor')bindDecor(scroller,game,type,t=>{type=t;scroll=0;render()},redraw)
+    if(tab==='Décor')bindDecor(scroller,game,type,t=>{type=t;scroll=0;render()},redraw,check)
     if(tab==='Salon Update')salon.bind(scroller,redraw)
     if(tab==='Bills')bindAccounts(scroller,game,redraw)
     if(tab==='Restock')bindRestock(scroller,game,redraw)

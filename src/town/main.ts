@@ -16,6 +16,9 @@ import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
 import { outing, wakingLoan, type HomeVisit, type StoreVisit } from './visit.ts'
 import { playHere } from '../ui/elsewhere.ts'
+import { createPlayer } from '../audio/player.ts'
+import { spotLevel, spots } from '../content/sound.ts'
+import { stops } from './layout.ts'
 import { createInterior, type Interior, type Room, type Spot } from './interior.ts'
 import { createTalk, hostOf } from './talk.ts'
 import { createMenu } from './menu.ts'
@@ -62,8 +65,24 @@ function lose() {
   talk.hide()
   workout.cancel()
   map?.room?.stop()
+  sound?.stop()
 }
 const claim = game && playHere(lose)
+// The street's or the room's song (after the music box), sound bed and effects. The demo town, with no salon, is silent.
+// It starts on the street; a reload inside a room switches it there as the room opens (enterStore).
+const sound = game ? createPlayer('street', {
+  owns: () => !away && !!claim?.stillHere(),
+  musicBox: () => !!game?.state.musicBox,
+}) : null
+/** The park, City Hall and the Library grow louder as the owner walks near them on the street. */
+let heard = 0
+function listen(now: number) {
+  // The frame loop starts before setup() builds the map (it waits for the fonts).
+  if (!sound || !map || inStore || now - heard < 200) return
+  heard = now
+  const at = map.walk.position
+  sound.setSpots(Object.fromEntries(spots.map(s => [s, spotLevel(Math.hypot(at.x - stops[s].x, at.z - stops[s].z))])))
+}
 /** Rewrite the town's own URL from `params`, so a reload keeps what it says (a report due, the store the owner is in). */
 function writeParams() {
   const query = params.toString()
@@ -94,6 +113,7 @@ function refresh() {
   menu.hide()
   game = new Salon(tracked)
   trip = outing(game)
+  sound?.refresh() // the music box comes from the new copy
   // A store reopens on the new copy; the home frame (wardrobe, last night's report) just closes.
   if (store && store !== 'home') openStore(store)
   else if (browsing && inStore) talk.resume()
@@ -422,6 +442,7 @@ if (trip) {
     syncLight()
     needs()
     seatLily()
+    listen(now)
     bag?.update()
     // Talking to a host, browsing their catalog or menu, or a gym workout (its card, game and result) pauses the
     // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
@@ -505,7 +526,7 @@ function openStore(store: Store) {
     else use.focus({ preventScroll: true })
   }
   closeStore = teardown
-  ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave }
+  ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave, check: { stillHere: check.stillHere, stale, bought: () => sound?.refresh() } }
   frame.src = './store.html'
   frame.onload = () => frame.contentWindow?.focus()
   document.body.append(frame)
@@ -580,8 +601,9 @@ function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
   if (away || inStore || bedtime) return
   refresh()
   inStore = store
+  sound?.setPlace(store)
   map.walk.stop()
-  const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
+  const room = (rooms[store] ??=createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
   room.setPets(ownedPets())
   seatLily()
   map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || !!shopping || !!bedtime, at)
@@ -601,6 +623,7 @@ function leaveStore() {
   workout.cancel()
   closeStore()
   inStore = null
+  sound?.setPlace('street')
   map.leaveRoom()
   map.walk.arrive(store)
   find('nav').hidden = false

@@ -165,7 +165,7 @@ test('a version 7 salon opens with no declines and the free monogram, then saves
   assert.equal(migrated.state.handle, 'monogram')
   assert.equal(migrated.state.cash, state.cash)
   assert.ok(migrated.save())
-  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 15)
+  assert.equal(JSON.parse(store.getItem('elan.salon')).version, 16)
 })
 
 test('a save using a handle it never bought is rejected rather than trusted', () => {

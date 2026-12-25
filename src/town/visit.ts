@@ -1,9 +1,13 @@
 import type { SalonGame, State } from '../game/api.ts'
 import type { Store } from '../ui/shop.ts'
+import type { PurchaseCheck } from '../ui/music-box.ts'
 import { clockMinutes, clockText, shiftEnd, wake, opens } from '../game/clock.ts'
 
-/** What the town hands to a store's frame: the salon, which store, and how to step back onto the street. */
-export type StoreVisit = { game: SalonGame; store: Store; leave: () => void }
+/**
+ * What the town hands to a store's frame: the salon, which store, how to step back onto the street, and the town's
+ * claim and freshness (`check`), read before a purchase that must never land on another page's day.
+ */
+export type StoreVisit = { game: SalonGame; store: Store; leave: () => void; check: PurchaseCheck }
 /** What the town hands to the home frame (the wardrobe): the salon, and how to close it. */
 export type HomeVisit = { game: SalonGame; leave: () => void }
 

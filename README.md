@@ -24,7 +24,7 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 
 The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 
-See the [future investigations](docs/future-features.md) for audio, cross-device saves and seasonal scenery.
+Every place has its own sound, and the **Music box** from the Décor store in town (120 coins, bought once) plays piano everywhere. Sound files and their provenance are in `public/assets/audio/`. See the [future investigations](docs/future-features.md) for more music sources, cross-device saves and seasonal scenery.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 

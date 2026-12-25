@@ -41,7 +41,7 @@ const symbols:Record<string,typeof Brush>={
   'Stay in salon':Store, 'Meet at register':Receipt, 'Plant styles':Sprout, 'Pets & names':PawPrint,
   'Recipe book':BookOpen, 'Practice again':RotateCcw, 'Practice':Paintbrush, 'Continue':Check,
   Cats:Cat, Dogs:Dog, Rabbits:Rabbit, Rain:CloudRain, 'Garden walks':Trees, Flowers:Flower,
-  Music:Headphones, 'Jazz cafés':Coffee, 'Sweet treats':Utensils, 'Quiet afternoons':Sun,
+  Music:Headphones, 'Music box':Music, 'Jazz cafés':Coffee, 'Sweet treats':Utensils, 'Quiet afternoons':Sun,
   'Ocean waves':Waves, Dancing:Music, 'Fresh herbs':Leaf, Hearts:Heart, Matcha:Coffee,
   'Midnight skies':Moon, Stargazing:Star, 'Beach walks':Sun
 }

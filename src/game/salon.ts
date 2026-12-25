@@ -14,6 +14,7 @@ import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nex
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
+import { musicBoxPrice } from '../content/sound.ts'
 import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
 import { activity, reportOf } from './report.ts'
 
@@ -71,7 +72,7 @@ export class Salon implements SalonGame {
       guests: [], till: [], receipts: [], spent: 0, cash: balance.startingCash, reputation: 0,
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
-      hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0,
+      hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0, musicBox: false,
       morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null
     }
   }
@@ -745,6 +746,20 @@ export class Salon implements SalonGame {
     const before = { stamina: s.stamina, strength: s.strength, strengthProgress: s.strengthProgress }
     Object.assign(s, trained(s, result))
     if (this.save()) return 'trained'
+    Object.assign(s, before)
+    return 'unsaved'
+  }
+
+  /** The Décor store's music box. Only the store offers it (src/ui/music-box.ts); the unlock is the owner's, for good. */
+  buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved' {
+    const s = this.state
+    if (s.musicBox) return 'owned'
+    if (s.cash < musicBoxPrice) return 'coins'
+    const before = { cash: s.cash, spent: s.spent, musicBox: s.musicBox }
+    s.cash -= musicBoxPrice
+    s.spent += musicBoxPrice
+    s.musicBox = true
+    if (this.save()) return 'bought'
     Object.assign(s, before)
     return 'unsaved'
   }

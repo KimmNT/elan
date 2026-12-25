@@ -72,7 +72,7 @@ test('a version 9 salon arrives with one full bottle or pack of each polish and 
   assert.deepEqual(game.state.substitutes, [])
   assert.equal(game.state.cash, old.cash)
   assert.ok(game.save())
-  assert.equal(JSON.parse(st.getItem()).version, 15)
+  assert.equal(JSON.parse(st.getItem()).version, 16)
 })
 
 test('a specialty with paid art uses 5 of the pack as well as 5 of the bottle, once across a reload', () => {

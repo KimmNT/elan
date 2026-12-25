@@ -1,0 +1,65 @@
+/* Leave room for the shared focus ring inside the scrolling fitting panel. */
+.dressing .fitting-scroll {
+  padding: 7px;
+  margin: -7px;
+  scroll-padding: 7px;
+}
+.fitting .ec-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr));
+}
+.fitting .ec-cards:not([data-slot]), .fitting [data-slot="hair"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
+}
+.fitting .ec-card {
+  min-width: 0;
+  padding: .65em .75em;
+  gap: .5em;
+  font-size: .93em;
+  overflow-wrap: anywhere;
+}
+.fitting [data-slot]:not([data-slot="hair"]) .ec-card:has([data-wear])::before {
+  content: "";
+  flex: none;
+  width: .85em;
+  height: .85em;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 1px #54391e30;
+}
+.fitting .ec-switch {
+  margin-top: clamp(10px, 2.1vh, 30px);
+  padding: .55em .8em;
+  background: var(--ui-light);
+  border: 1px solid var(--ui-line);
+}
+.fitting-scroll > small { display: block }
+
+/* Keep the Fashion heading in Fraunces and the picker at the catalog text size. */
+.fashion-head .ec-field {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.fashion-head .ec-select {
+  min-width: 0;
+  max-width: 100%;
+  font: 750 1rem/1.4 Nunito, sans-serif;
+}
+.fashion-head .ec-select select {
+  padding: .6em 3em .6em .95em;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius);
+  background: var(--ui-light);
+  color: var(--ui-sage);
+}
+.fashion .garments { padding: 7px; scroll-padding: 7px }
+.fashion .garments i { flex: none }
+@media (max-width: 1000px) {
+  .fitting .ec-cards { gap: 9px }
+  .fitting .ec-card { padding: .55em .6em; gap: .4em }
+}
+@media (any-pointer: coarse) {
+  .fitting .tones button { width: max(var(--ui-hit), 1.95em) }
+  .fitting .options button, .fashion .garments button { min-height: var(--ui-hit) }
+}

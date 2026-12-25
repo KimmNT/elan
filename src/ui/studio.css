@@ -12,7 +12,13 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .shop-tabs{gap:.15em;flex-wrap:wrap;padding:0 1.55em;border-bottom:1px solid #d5cbb8}
 .shop-tabs button{background:transparent;color:#6c604e;border-radius:0;padding:.9em .36em;font-size:.86em;border-bottom:3px solid transparent}
 .shop-tabs button[aria-pressed=true]{border-color:#516147;color:#3b4b32}
-.shop-tabs select{font:inherit;color:inherit;border:1px solid #cfc5b3;border-radius:6px;background:#fcf8ee;margin-left:auto;padding:.28em;font-size:.9em;max-width:12em}
+.polish-filters,.shelf>.ec-field:has(#filter){display:flex;align-items:center;gap:1em;flex-wrap:wrap;margin:.5em 0 1em;font-size:.94em}
+.polish-filters{padding:.8em 1em;background:var(--ui-wash);border-radius:var(--ui-radius)}
+.polish-filters .ec-field{flex:1 1 12em;min-width:0;gap:.35em}
+.polish-filters .ec-slider{flex-grow:1.4}
+.polish-filters .ec-checkbox{align-self:end}
+.shelf>.ec-field .ec-select{width:min(100%,18em)}
+@media(any-pointer:coarse){.shop-tabs button{min-height:44px}}
 .shop-tabs button[aria-pressed=true]{background:#e9ecdc}
 .shelf{min-height:0;overflow:auto;padding:.65em 1.7em 1.4em;scrollbar-color:#bfb39b transparent}
 #moreItems{color:#62563f;text-align:center;font-weight:700;font-size:.85em;padding:.55em;border-top:1px solid #e4dbce}

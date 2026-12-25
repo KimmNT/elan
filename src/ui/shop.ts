@@ -15,7 +15,8 @@ import { createElement, CircleHelp } from 'lucide'
 import { iconLabel, toolPicture } from './pictures.ts'
 import { drawTip, example } from './art.ts'
 import { openFashion } from './wardrobe.ts'
-import { t, tn } from '../i18n/index.ts'
+import { language, t, tn } from '../i18n/index.ts'
+import { checkbox, dropdown, slider } from './controls/index.ts'
 import { shopkeepers } from '../content/shopkeepers.ts'
 
 type Tab='Polish colors'|'Nail art'|'Equipment'|'Brushes'|'Fashion'|'Décor'|'Salon Update'|'Bills'|'Storage'|'Restock'|'Recipes'
@@ -62,6 +63,8 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
   // Only the Nail supply store is cheaper than the computer: 15% off every bottle, pack, case, tool and handle.
   const atStore=store==='supply'
   const cost=(n:number)=>atStore?storePrice(n):n
+  const maxPrice=Math.max(...supplies.filter(item=>item.kind==='Polish').map(item=>cost(item.price)))
+  let sort='name', ceiling=maxPrice, ownedOnly=false
   const shelf=()=>dialog.querySelector<HTMLElement>('.shelf')!
   function on(selector:string,fn:(button:HTMLButtonElement)=>void){
     dialog.querySelectorAll<HTMLButtonElement>(selector).forEach(b=>b.onclick=()=>fn(b))
@@ -128,6 +131,33 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       '<div class="unit-card" id="unit-help"'+(helpOpen?'':' hidden')+'>'+
       lines.map(line=>'<p>'+line.replace(/^([^:.]+:)/,'<b>$1</b>')+'</p>').join('')+'</div>'
   }
+  // Keep the controls mounted while filtering, so a slider drag and keyboard focus survive.
+  function polishFilters(root:HTMLElement, cue:()=>void) {
+    const grid=root.querySelector<HTMLElement>('.stock')!
+    const items=[...grid.querySelectorAll<HTMLElement>('article')].map(tile=>{
+      const item=stock(tile.dataset.item!)
+      return {tile,item,price:cost(item.price),name:t(item.name)}
+    })
+    const bar=document.createElement('div')
+    bar.className='polish-filters'
+    function update(){
+      const visible=items.filter(({item,price})=>price<=ceiling &&
+        (!ownedOnly || !item.price || s.supplies.includes(item.id)))
+      visible.sort((a,b)=>(sort==='price'?a.price-b.price:0)||a.name.localeCompare(b.name,language))
+      grid.replaceChildren(...visible.map(({tile})=>tile))
+      cue()
+    }
+    bar.append(
+      dropdown({label:t('Sort polish by'),value:sort,options:[
+        {value:'name',label:t('Name')},{value:'price',label:t('Lowest price')}
+      ],change:value=>{sort=value;update()}}),
+      slider({label:t('Maximum price'),value:ceiling,min:0,max:maxPrice,format:coins,
+        change:value=>{ceiling=value;update()}}),
+      checkbox({label:t('Owned polish only'),value:ownedOnly,change:on=>{ownedOnly=on;update()}})
+    )
+    grid.before(bar)
+    update()
+  }
   function storage(){
     const known=(id:string)=>stock(id).price===0||s.supplies.includes(id)
     const list=supplies.filter(item=>tab==='Storage'?known(item.id) && (category==='All'||category===item.kind)
@@ -141,7 +171,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
           usedUp(item.id)?restock(item.id):
           s.supplies.includes(item.id)?'<span class="equipped">'+t('Owned')+'</span>':
           '<button data-supply="'+item.id+'" aria-label="'+t('Buy {name} for {n} coins',{name,n:cost(item.price)})+'" '+(s.cash<cost(item.price)?'disabled':'')+'>'+coins(cost(item.price))+'</button>'
-        return '<article>'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b>'+(usedUp(item.id)&&known(item.id)?left(item.id):'')+'</div>'+control+'</article>'
+        return '<article data-item="'+item.id+'">'+icon+'<div><small>'+t(item.kind)+'</small><b>'+name+'</b>'+(usedUp(item.id)&&known(item.id)?left(item.id):'')+'</div>'+control+'</article>'
       }).join('')+'</div>'
   }
   function book(){
@@ -166,8 +196,7 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       '<button id="shopBack">'+(store?iconLabel('Back to {name}',{name:shopkeepers[store].name}):iconLabel('Back'))+'</button></div>'+
       // Restock holds Manager mode's rules, so it appears only once Manager mode is on.
       '<div class="shop-tabs"'+(shown.length>1?'':' hidden')+'>'+shown.map(name=>'<button data-tab="'+name+'" aria-pressed="'+(name===tab)+'">'+iconLabel(name)+'</button>').join('')+
-      // Option values stay English: they are compared with the supply kinds and recipe groups.
-      (filters.length?'<select id="filter" aria-label="'+t('Filter {tab}',{tab:t(tab)})+'">'+filters.map(v=>'<option value="'+v+'" '+(category===v?'selected':'')+'>'+t(v)+'</option>').join('')+'</select>':'')+'</div>'+
+      '</div>'+
       '<div class="shelf" tabindex="0">'+content()+'</div>'+
       '<div id="moreItems" hidden>'+t('Scroll for more ↓')+'</div>'
     if(!dialog.open)dialog.showModal()
@@ -198,11 +227,22 @@ export function shopPanel(game:SalonGame,initial:Tab,back:ReturnFn,practice:Prac
       dispose?.()
       tab=b.dataset.tab as Tab;type=undefined;category='All';scroll=0;render()
     })
-    const filter=dialog.querySelector<HTMLSelectElement>('#filter')
-    if(filter)filter.onchange=()=>{category=filter.value;scroll=0;render()}
+    if(filters.length){
+      const filter=dropdown({label:t('Filter {tab}',{tab:t(tab)}),value:category,
+        options:filters.map(value=>({value,label:t(value)})),
+        change:value=>{
+          category=value;scroll=0;render()
+          dialog.querySelector<HTMLSelectElement>('#filter')?.focus()
+        }})
+      filter.querySelector('select')!.id='filter'
+      scroller.prepend(filter)
+      cue()
+    }
     on('[data-buy]',b=>{game.buy(shop.find(i=>i.id===b.dataset.buy)!.id);redraw()})
     on('[data-supply]',b=>{game.buySupply(b.dataset.supply!,false,atStore);redraw()})
     on('[data-supply-case]',b=>{game.buySupply(b.dataset.supplyCase!,true,atStore);redraw()})
+    // Bind purchases before filtering so a bottle revealed later can be bought.
+    if(tab==='Polish colors')polishFilters(scroller,cue)
     on('[data-unit-help]',b=>{
       helpOpen=!helpOpen
       b.setAttribute('aria-expanded',String(helpOpen))

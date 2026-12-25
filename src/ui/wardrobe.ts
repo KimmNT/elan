@@ -1,7 +1,8 @@
-import { defaultLook, wardrobeItems, type Look, type Slot } from '../content/wardrobe.ts'
+import { defaultLook, fashionItem, wardrobeItems, type Look, type Slot } from '../content/wardrobe.ts'
 import type { SalonGame } from '../game/api.ts'
 import { createOwnerPreview } from '../world/index.ts'
 import { symbol } from './pictures.ts'
+import { cards, dropdown, toggle } from './controls/index.ts'
 import './wardrobe.css'
 import { language, t } from '../i18n/index.ts'
 
@@ -72,53 +73,113 @@ export function dressOwner(dialog:HTMLDialogElement,game:SalonGame,back:()=>void
   const preview=mirror(dialog.querySelector('.mirror')!,look)
   const area=dialog.querySelector<HTMLElement>('.fitting-scroll')!
   const buttons=dialog.querySelectorAll<HTMLButtonElement>('[data-page]')
+  // Only page changes rebuild the controls. Keep focus, scroll and the mirror during edits.
+  function genderChoices(){
+    const group=cards({
+      label:t('Gender'), value:look.gender,
+      options:[{value:'female',label:t('Female')},{value:'male',label:t('Male')}],
+      change(value){
+        const start=defaultLook(value as Look['gender'])
+        look={...look,gender:start.gender,head:start.head,hair:start.hair}
+        const hair=area.querySelector<HTMLInputElement>('[data-slot="hair"] input[value="'+look.hair+'"]')
+        if(hair)hair.checked=true
+        preview.zoom('full')
+        preview.update(look)
+      }
+    })
+    for(const input of group.querySelectorAll('input'))input.dataset.gender=input.value
+    return group
+  }
   function section(slot:Slot) {
     const choices=wardrobeItems.filter(i=>i.slot===slot && owned(game,i))
-    const colors=slot==='skin'||slot==='eyes'||slot==='hairColor'
-    const worn=colors?choices.find(i=>wearing(look,i)):undefined
-    const name=worn?named(worn):''
-    const none=slot==='head'||slot==='wrist'
-    const empty=slot==='head'?!look.head:!look.wrist.length
-    return '<fieldset data-slot="'+slot+'"><legend>'+t(labels[slot])+(colors?'<span>'+name+'</span>':slot==='wrist'?'<span>'+t('Choose up to two')+'</span>':'')+'</legend>'+
-      '<div class="'+(colors?'tones':'options')+'">'+
-      (none?'<button data-none="'+slot+'" aria-pressed="'+empty+'">'+t('None')+'</button>':'')+
-      choices.map(item=>'<button data-wear="'+item.id+'" aria-pressed="'+wearing(look,item)+'" title="'+named(item)+
-        '" aria-label="'+named(item)+'" style="--tone:'+tint(item)+'">'+
-        (colors?'':named(item))+'</button>').join('')+'</div></fieldset>'
+    if(slot==='skin'||slot==='eyes'||slot==='hairColor'||slot==='wrist')return swatches(slot,choices)
+    const options=choices.map(item=>({value:item.id,label:named(item)}))
+    if(slot==='head')options.unshift({value:'',label:t('None')})
+    const group=cards({
+      label:t(labels[slot]), value:look[slot]??'', options,
+      change(value){
+        look={...look,[slot]:value||null}
+        if(value)preview.zoom(zoomFor(slot))
+        preview.update(look)
+      }
+    })
+    group.dataset.slot=slot
+    for(const input of group.querySelectorAll('input')){
+      const item=fashionItem(input.value)
+      if(!item){input.dataset.none=slot;continue}
+      input.dataset.wear=item.id
+      // A checked radio gets no change event when tapped again after turning the mirror.
+      input.onclick=()=>{if(wearing(look,item))preview.zoom(zoomFor(slot))}
+      const card=input.closest('label')!
+      card.title=named(item)
+      if(slot!=='hair')card.style.setProperty('--tone',tint(item))
+    }
+    return group
+  }
+  function swatches(slot:'skin'|'eyes'|'hairColor'|'wrist',choices:Piece[]){
+    const wrist=slot==='wrist'
+    const group=document.createElement('fieldset')
+    group.dataset.slot=slot
+    const legend=document.createElement('legend')
+    const detail=document.createElement('span')
+    legend.append(t(labels[slot]),detail)
+    const row=document.createElement('div')
+    row.className=wrist?'options':'tones'
+    group.append(legend,row)
+    const entries=wrist?[null,...choices]:choices
+    const controls=entries.map(item=>{
+      const button=document.createElement('button')
+      button.type='button'
+      if(item){
+        button.dataset.wear=item.id
+        button.title=named(item)
+        button.setAttribute('aria-label',button.title)
+        button.style.setProperty('--tone',tint(item))
+        if(wrist)button.textContent=button.title
+      }else{
+        button.dataset.none=slot
+        button.textContent=t('None')
+      }
+      button.onclick=()=>{
+        look=item?tryOn(look,item):{...look,wrist:[]}
+        if(item&&slot!=='hairColor')preview.zoom(zoomFor(slot))
+        preview.update(look)
+        sync()
+      }
+      row.append(button)
+      return {item,button}
+    })
+    function sync(){
+      if(wrist)detail.textContent=t('Choose up to two')
+      for(const {item,button} of controls){
+        const selected=item?wearing(look,item):!look.wrist.length
+        button.setAttribute('aria-pressed',String(selected))
+        if(selected&&!wrist)detail.textContent=button.title
+      }
+    }
+    sync()
+    return group
   }
   function render(){
     for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.page===page))
-    area.innerHTML=(creator?'<fieldset><legend>'+t('Gender')+'</legend><div class="options gender">'+
-      ['female','male'].map(g=>'<button data-gender="'+g+'" aria-pressed="'+(g===look.gender)+'">'+t(g==='female'?'Female':'Male')+'</button>').join('')+
-      '</div></fieldset>':'')+pages[page].map(section).join('')+
-      (page==='Outfit'?'<button class="apron" role="switch" aria-checked="'+look.apron+'"><span>'+t('Sage apron')+'</span><b>'+t(look.apron?'On':'Off')+'</b></button>':'')+
-      (!creator&&page!=='Features'?'<small>'+t('Find more styles on the salon computer under Fashion.')+'</small>':'')
+    area.replaceChildren()
+    if(creator)area.append(genderChoices())
+    area.append(...pages[page].map(section))
+    if(page==='Outfit')area.append(toggle({
+      label:t('Sage apron'),value:look.apron,
+      change(apron){look={...look,apron};preview.update(look)}
+    }))
+    if(!creator&&page!=='Features'){
+      const hint=document.createElement('small')
+      hint.textContent=t('Find more styles on the salon computer under Fashion.')
+      area.append(hint)
+    }
   }
   for(const b of buttons)b.onclick=()=>{
     page=b.dataset.page as Page
     preview.zoom(page==='Features'?'face':'full')
     render()
     area.scrollTop=0
-  }
-  area.onclick=e=>{
-    const b=(e.target as HTMLElement).closest('button')
-    if(!b)return
-    const {gender,wear,none}=b.dataset
-    if(gender){
-      if(gender===look.gender)return
-      const start=defaultLook(gender as Look['gender'])
-      look={...look,gender:start.gender,head:start.head,hair:start.hair}
-      preview.zoom('full')
-    }else if(wear){
-      const choice=wardrobeItems.find(i=>i.id===wear)!
-      look=tryOn(look,choice)
-      if(choice.slot!=='hairColor')preview.zoom(zoomFor(choice.slot))
-    }else if(none)look={...look,[none]:none==='head'?null:[]}
-    else look={...look,apron:!look.apron}
-    const selector=gender?'[data-gender="'+gender+'"]':wear?'[data-wear="'+wear+'"]':none?'[data-none="'+none+'"]':'.apron'
-    preview.update(look)
-    render()
-    area.querySelector<HTMLButtonElement>(selector)?.focus({preventScroll:true})
   }
   function leave(){
     dialog.oncancel=null
@@ -136,20 +197,29 @@ export function dressOwner(dialog:HTMLDialogElement,game:SalonGame,back:()=>void
   render()
 }
 
-// The shop samples one piece at a time. Only the explicit wear action changes the salon owner.
+// Fashion samples one piece at a time. Only the wardrobe at home changes the saved outfit.
 export function openFashion(root:HTMLElement,game:SalonGame){
   const s=game.state
   const items=wardrobeItems.filter(i=>i.price>0)
   const slots=[...new Set(items.map(i=>i.slot))]
   let piece=items[0]
-  root.innerHTML='<div class="mirror"></div><section class="rail"><div class="fashion-head">'+
-    '<label for="fashionSlot">'+t('Try on')+'</label><select id="fashionSlot">'+slots.map(slot=>'<option value="'+slot+'">'+t(labels[slot])+'</option>').join('')+
-    '</select></div><div class="garments"></div><div class="fashion-action"></div></section>'
+  root.innerHTML='<div class="mirror"></div><section class="rail"><div class="fashion-head"></div>'+
+    '<div class="garments"></div><div class="fashion-action"></div></section>'
   const preview=mirror(root.querySelector('.mirror')!,s.look!,true)
-  const select=root.querySelector<HTMLSelectElement>('select')!
   const list=root.querySelector<HTMLElement>('.garments')!
   const action=root.querySelector<HTMLElement>('.fashion-action')!
   const wallet=document.querySelector<HTMLElement>('#wallet')!
+  const picker=dropdown({
+    label:t('Try on'), value:piece.slot,
+    options:slots.map(slot=>({value:slot,label:t(labels[slot])})),
+    change(value){
+      piece=items.find(i=>i.slot===value)!
+      render()
+      list.scrollTop=0
+    }
+  })
+  picker.querySelector('select')!.id='fashionSlot'
+  root.querySelector('.fashion-head')!.append(picker)
   function render(){
     const held=owned(game,piece), locked=piece.level>s.level
     const worn=wearing(s.look!,piece)
@@ -169,12 +239,13 @@ export function openFashion(root:HTMLElement,game:SalonGame){
       (worn?t('Wearing'):held?t('Owned'):t('Buy {name} · {n} coins',{name:named(piece),n:piece.price}))+'</button>'
     action.querySelector('button')!.onclick=()=>{
       if(held)return
+      const focused=action.contains(document.activeElement)
       game.buyFashion(piece.id)
       wallet.firstChild!.textContent=t('{n} coins',{n:s.cash})
       render()
+      if(focused)list.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus()
     }
   }
-  select.onchange=()=>{piece=items.find(i=>i.slot===select.value)!;render();list.scrollTop=0}
   list.onclick=e=>{
     const target=(e.target as HTMLElement).closest('button')
     if(!target)return

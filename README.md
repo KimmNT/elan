@@ -36,6 +36,12 @@ Install Git and Node.js 24. On a new machine, clone [KimmNT/elan](https://github
 
 Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before resuming work. The repository includes the code, assets, instructions, project skills and development notes. Create the sessions below in the same checkout on each machine. Git does not transfer live chats, model selections, installed packages or browser saves. Keep the same local URL to reuse a save in the same browser profile.
 
+### Shared controls
+
+Run `npm run dev` and open `/components.html` to try Settings, Restock, Shop filters and Wardrobe in English or Vietnamese. The examples keep changes in memory and leave the game save, sound preferences and playing tab alone. Use **Show disabled** to check unavailable controls and **Reset preview** to try the confirmation dialog.
+
+Import the builders from [controls](src/ui/controls/index.ts) and load [controls.css](src/ui/controls/controls.css) in the page head. Provide translated labels and a change handler. Panels can listen for the bubbling `elan:control` event for future sound feedback. Wait for owner approval before moving any game screen to these controls.
+
 ### Codex sessions
 
 | Session | Model | Reasoning | Responsibility |
@@ -43,6 +49,7 @@ Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before re
 | élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, integration, review, landing page and project log |
 | élan-complex-implementation | `gpt-6.3-astra` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
 | élan-implementation | `gpt-6.2-sol` | Medium | Model integration, movement, interaction targets and routine implementation |
+| élan-UI/layout | `gpt-6.1-terra` | High | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
 | élan-art-direction | `gpt-6.1-terra` | High | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
 | élan-visual-verification | `gpt-6.1-terra` | High | Independent browser playtests, visual checks and reproduction steps |
 

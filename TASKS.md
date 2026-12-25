@@ -49,7 +49,7 @@ Owner: music unlocks once with a music box bought at the Décor store; every pla
   - Files copied to public/assets/audio/ with Codex's README.txt (provenance, terms to confirm before a public release); gapless buffer loops; distance fade in code, live check with t63
 - [ ] 6. Effects only where the owner is: baseline on load / refresh / re-entry, no backlog, nothing for the staged forced-sleep checkout or retries; tests
 - [ ] 7. Town modals: block movement, E, bag and workouts while a sound or settings overlay is open; claim loss, bedtime; return focus
-- [ ] 8. Settings controls: after the component showcase is approved (shared UI components step 5)
+- [ ] 8. After showcase approval, add separate on/off switches in Settings for music, place sounds and effects. Keep the existing mix levels internally. The owner wants no volume sliders.
 - [x] 9. Records and checks: landing page entry, project log, first-playable, README; tsc, npm test, build, landing gate; desktop and tablet; Codex review before the commit
 
 # Game settings outside the store (owner decision, December 25; build right after the music commit)
@@ -89,10 +89,10 @@ Build a small élan component library, show it in an interactive showcase the ow
 - Every component: mouse, keyboard and tablet touch (44 px targets on a coarse pointer); visible focus; hover, pressed, selected and disabled states; reduced motion; English and Vietnamese; a hook for optional sound feedback later (the music plan's effects layer).
 
 ## Implementation, in order
-- [ ] 1. Tokens: one CSS file of colours, radii, shadows, motion and focus ring drawn from the current palette; nothing hard-coded in components.
-- [ ] 2. Components, each with its states and keyboard behaviour: selectable cards for a radio group, checkbox, switch, dropdown, slider, plus/minus stepper, tooltip, confirmation dialog.
-- [ ] 3. Showcase page (`components.html`, linked from nowhere in the game): every component in every state, live examples modelled on Settings, Restock, shop filters and Wardrobe, a language switch, a reduced-motion toggle, desktop and tablet widths.
-- [ ] 4. Checks: tsc, tests for any logic (stepper limits, keyboard selection), the landing gate's state check on the showcase at 390 px and desktop, a keyboard-only and a touch-emulation pass; Codex review.
+- [x] 1. Shared [tokens](src/ui/controls/tokens.css) for colours, radii, shadows, motion and focus.
+- [x] 2. [Controls](src/ui/controls/index.ts) include radio cards, checkbox, switch, dropdown, slider, stepper, tooltip and confirmation dialog.
+- [x] 3. The standalone `components.html` previews Settings, Restock, shop filters and Wardrobe with language, reduced motion and disabled states. The slider filters polish by price.
+- [x] 4. TypeScript, stepper tests, browser state and layout checks at 390 px and desktop, keyboard and tablet touch emulation, and Codex review. See the [project log](docs/project-log.md).
 - [ ] 5. Owner tries the showcase and approves (or asks for changes). Nothing below starts before this.
 - [ ] 6. Move screens one at a time, each its own commit and review: Settings first (it also gets the music controls), then Restock, shop filters, Wardrobe; later screens use the library from the start (future stores, Library study, City Hall permit, music settings).
 - [ ] 7. Records: landing page entry when players see the change, project log, README.

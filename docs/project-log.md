@@ -16,6 +16,15 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-25 · Shared controls ready for owner review
+
+The owner put reusable UI first. The new UI/layout session owns shared controls and screen layouts. Planning coordinates file ownership, reviews, integration and releases. The [preview](../components.html) is a standalone Vite entry with no game links. It leaves saved progress, preferences, audio and the active tab claim alone. No player-facing screen changed.
+
+- Settings demonstrates independent music, place sound and effects switches. The owner chose on/off only. The slider belongs to the polish price filter. Real Settings still has the placeholder until the owner approves this preview.
+- Engine fixed tooltip dismissal outside the trigger and on Escape. Gameplay added a live Restock estimate. Integration uses the game's delivery price, repaired Vietnamese text and counts all starter colours as owned. Art found the front view hid the ponytail and the active tab lost contrast while changing. UI/layout fixed both. Choose Ponytail, then change languages to verify the side view persists.
+- TypeScript, 326 tests and the Vite production build passed. The build check skipped copying public files to exclude local test saves. Vite warned about the shared 3D bundle size. Chromium checks covered 390, 768, 1024 and 1280 px, English and Vietnamese, radio arrows, switches, help, limits, filtering, disabled controls, dialog cancellation, focus return and reset. In Restock, try a case of Magnetic jade with 50 and 250 coins. The 134-coin estimate should cross the limit once. Playtest independently checked keyboard, reduced motion and touch emulation. A physical tablet and native touch picker remain unverified.
+- Next, get owner feedback before migrating Settings. Keep the other screens separate. Add the public Updates entry with the first player-facing change.
+
 ## 2026-12-25 · Handoff: where élan stands
 
 Read this first when picking the work up (for Codex or any new session). Details live in [TASKS.md](../TASKS.md) and the entries below.

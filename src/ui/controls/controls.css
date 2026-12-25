@@ -1,0 +1,145 @@
+@import './tokens.css';
+
+:is(.ec-button, .ec-binary, .ec-card, .ec-field, .ec-dialog) {
+  box-sizing: border-box;
+  color: var(--ui-ink);
+  font: inherit;
+  font-weight: 750;
+}
+:is(.ec-button, .ec-binary, .ec-card, .ec-field) svg {
+  width: 20px; height: 20px; flex: none;
+}
+.ec-button, .ec-binary, .ec-card, .ec-select select, .ec-mark {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  min-height: var(--ui-hit);
+  cursor: pointer;
+  transition: color var(--ui-ease), background var(--ui-ease), border-color var(--ui-ease), transform var(--ui-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.ec-button, .ec-card, .ec-select select {
+  background: var(--ui-light);
+  border-radius: var(--ui-radius);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow);
+  padding: .6em .95em;
+  justify-content: center;
+}
+.ec-button.ec-primary, .ec-button[aria-current="true"] {
+  background: var(--ui-sage); border-color: var(--ui-sage); color: var(--ui-light);
+}
+.ec-input {
+  position: absolute; width: 1px; height: 1px; opacity: 0;
+}
+:is(.ec-button, .ec-select select, .ec-slider input):focus-visible,
+:is(.ec-binary, .ec-card):has(:focus-visible) {
+  outline: var(--ui-focus); outline-offset: 3px;
+}
+.ec-binary { position: relative; border-radius: var(--ui-radius); color: var(--ui-sage) }
+.ec-mark {
+  min-height: 0; width: 22px; height: 22px; flex: none;
+  box-sizing: border-box; border: 2px solid var(--ui-edge);
+  background: var(--ui-light); border-radius: 30%; color: var(--ui-light);
+  justify-content: center;
+}
+.ec-binary :checked + .ec-mark { border-color: var(--ui-sage); background: var(--ui-sage) }
+.ec-checkbox .ec-mark { order: -1 }
+.ec-checkbox .ec-mark svg { width: 16px; stroke-width: 3 }
+.ec-checkbox :not(:checked) + .ec-mark svg { visibility: hidden }
+.ec-switch .ec-mark {
+  width: 46px; height: 26px; margin-left: auto; border-radius: var(--ui-round);
+  justify-content: start; background: var(--ui-edge);
+}
+.ec-switch .ec-mark::after {
+  content: ''; width: 20px; height: 20px; border-radius: 50%; margin-left: 1px;
+  background: var(--ui-light); box-shadow: var(--ui-shadow);
+  transition: transform var(--ui-ease);
+}
+.ec-switch :checked + .ec-mark::after { transform: translateX(20px) }
+.ec-cards {
+  margin: 0; padding: 0; min-width: 0; border: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 12px;
+}
+.ec-cards legend { padding: 0; margin-bottom: .75em; font-weight: 800 }
+.ec-card { position: relative; justify-content: start; padding: 1em; color: var(--ui-sage) }
+.ec-card svg:last-child { margin-left: auto; visibility: hidden; stroke-width: 3; width: 17px }
+.ec-card:has(:checked) {
+  background: var(--ui-picked);
+  border-color: var(--ui-sage);
+  box-shadow: inset 0 0 0 1px var(--ui-sage);
+}
+.ec-card:has(:checked) svg:last-child { visibility: visible }
+.ec-field { display: grid; gap: 8px; align-items: center }
+.ec-select { position: relative; display: block }
+.ec-select select {
+  box-sizing: border-box; appearance: none; width: 100%; padding-right: 3em;
+  color: var(--ui-sage); font: inherit; text-align: left; justify-content: start;
+}
+.ec-select > svg {
+  position: absolute; right: .95em; top: 50%; transform: translateY(-50%);
+  color: var(--ui-sage); pointer-events: none;
+}
+@supports (appearance: base-select) {
+  .ec-select select, .ec-select select::picker(select) { appearance: base-select }
+  .ec-select select::picker-icon { display: none }
+  .ec-select select::picker(select) {
+    background: var(--ui-light); color: var(--ui-ink); border: 1px solid var(--ui-line);
+    box-shadow: var(--ui-float); border-radius: var(--ui-radius); margin-block: 4px;
+  }
+  .ec-select option { min-height: var(--ui-hit); padding-inline: 1em; font: inherit }
+  .ec-select option:checked { background: var(--ui-picked); color: var(--ui-sage) }
+  .ec-select option:is(:focus, :hover):enabled { background: var(--ui-honey); outline: none }
+}
+.ec-stepper { grid-template-columns: 1fr auto auto auto }
+.ec-stepper button, .ec-help button { width: var(--ui-hit); padding: 0 }
+.ec-stepper output { min-width: 3ch; text-align: center }
+.ec-slider { grid-template-columns: 1fr auto; row-gap: 0 }
+.ec-value { color: var(--ui-sage); font-variant-numeric: tabular-nums }
+.ec-slider input {
+  grid-column: 1 / -1; appearance: none; width: 100%; min-width: 0; margin: 0;
+  height: var(--ui-hit); cursor: pointer;
+  background: linear-gradient(to right, var(--ui-sage) var(--fill), var(--ui-line) var(--fill)) center / 100% 6px no-repeat;
+}
+.ec-slider input::-webkit-slider-thumb {
+  appearance: none; width: 24px; height: 24px; background: var(--ui-honey);
+  border: 2px solid var(--ui-sage); border-radius: 50%; box-shadow: var(--ui-shadow);
+}
+.ec-slider input::-moz-range-thumb {
+  width: 20px; height: 20px; background: var(--ui-honey);
+  border: 2px solid var(--ui-sage); border-radius: 50%; box-shadow: var(--ui-shadow);
+}
+.ec-help { position: relative; display: inline-flex; vertical-align: middle }
+.ec-help button { background: transparent; border: none; box-shadow: none; color: var(--ui-sage) }
+.ec-tip {
+  position: absolute; top: 100%; z-index: 5; width: min(16rem, 88vw); box-sizing: border-box;
+  background: var(--ui-sage); color: var(--ui-light); padding: .85em 1em;
+  border-radius: var(--ui-radius); box-shadow: var(--ui-float); font: 650 1rem/1.45 Nunito, sans-serif;
+}
+.ec-dialog {
+  background: var(--ui-paper); border: none; border-radius: var(--ui-panel);
+  box-shadow: var(--ui-float); padding: 28px; width: min(92vw, 410px);
+}
+.ec-dialog h2 { margin: 0; color: var(--ui-sage); font: 550 1.55rem Fraunces, serif }
+.ec-dialog p { font-weight: 600 }
+.ec-dialog::backdrop { background: var(--ui-scrim) }
+.ec-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 10px; margin-top: 24px }
+@media (hover: hover) {
+  .ec-button:enabled:hover, .ec-card:has(:enabled):hover, .ec-select select:enabled:hover {
+    border-color: var(--ui-sage); box-shadow: var(--ui-shadow), inset 0 0 0 1px var(--ui-sage);
+  }
+  .ec-binary:has(:enabled):hover .ec-mark, .ec-slider input:enabled:hover {
+    outline: 2px solid var(--ui-honey); outline-offset: 2px;
+  }
+}
+.ec-button:enabled:active, .ec-card:has(:enabled):active, .ec-binary:has(:enabled):active .ec-mark {
+  transform: scale(.97);
+}
+.ec-button:disabled, :is(.ec-binary, .ec-card, .ec-field):has(input:disabled, select:disabled) {
+  opacity: .55; cursor: not-allowed;
+}
+.ec-field :disabled, .ec-binary:has(:disabled) .ec-mark { cursor: not-allowed }
+@media (forced-colors: active) {
+  .ec-switch .ec-mark::after { background: ButtonText }
+  .ec-slider input { appearance: auto }
+}

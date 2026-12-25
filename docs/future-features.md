@@ -10,7 +10,7 @@ The game saves in this browser. Audio is in preview. The decisions below describ
 
 For the selected source, every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
 
-**Proposed controls.** Offer the source choice in Sound settings alongside music mute and a separate game effects volume. Stop the previous source before starting another. Muting music leaves the salon sounds available.
+**Proposed controls.** Offer the source choice in Sound settings alongside separate on/off switches for music, place sounds and effects. Stop the previous source before starting another. Muting music leaves the salon sounds available.
 
 **YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). If the playlist is unavailable, offer a switch back to élan music.
 
@@ -22,7 +22,7 @@ For the selected source, every player-owned store and every other business in to
 
 The player prefers airy piano with very little rhythm. The standalone preview pairs that sound with a door chime, polish cap, brush stroke and checkout coins.
 
-Give every player gentle feedback from day one. Try a door chime, the click of a polish cap, a soft brush stroke, the lamp switch and a short two-note till sound. Trigger a stroke sound once on contact and a payment sound once per receipt. Lower the mix when a busy team handles several guests. Keep all visual feedback and allow separate music and effects volumes, including mute, before a purchase.
+Give every player gentle feedback from day one. Try a door chime, the click of a polish cap, a soft brush stroke, the lamp switch and a short two-note till sound. Trigger a stroke sound once on contact and a payment sound once per receipt. Lower the mix when a busy team handles several guests. Keep all visual feedback and allow players to mute each layer independently before a purchase.
 
 Test a wind-up music box on the counter. Buying it with coins unlocks the chill playlist, a winding animation and a choice of track. Let the player hear a sample before buying. Compare with a free starter track and a box that unlocks more music. Listen for fatigue across three two-minute shifts. Start audio on a player gesture, offer a play button on a returning save and pause when the tab is hidden. See the [browser autoplay guide](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Autoplay).
 

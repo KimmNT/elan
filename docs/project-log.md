@@ -15,6 +15,10 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-25 · Shared store music
+
+- **Owner decision.** All player-owned shops and town businesses share [one playlist](future-features.md#one-playlist-for-every-store). Each plays the tracks in a different order. This is a design decision only. The standalone audio preview and game are unchanged.
+
 ## 2026-12-25 · Opening a new store
 
 - **Required for every expansion.** The owner confirmed that existing stores must run independently. Each must have Manager mode turned on before another can open. Each new store starts with Manager mode off and its own hiring progression.

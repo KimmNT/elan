@@ -1,12 +1,20 @@
 # élan feature investigations · December 18, 2026
 
-These are proposals for future playtests. The current game still saves in this browser and has no soundtrack or outdoor play area.
+The game saves in this browser. Audio is in preview, with one design decision confirmed below.
 
 ## Sound first
 
-The [landing page](../index.html) already plays a short synthesized music-box phrase when the visitor turns on sound. Reuse that melody as the winding cue and keep game playback independent of the preview.
+### One playlist for every store
 
-Try an original, lyric-free instrumental loop at 76–84 BPM with soft electric piano, muted guitar, brushed percussion and plenty of space for salon sounds. Commission or generate a morning and dusk variation from the same melody. A first music prompt could be “Quiet afternoon in a Vietnamese neighborhood nail salon, warm felt piano and nylon guitar, restrained brushed beat, 80 BPM, easy seamless loop, no vocals or spoken samples.”
+**Confirmed December 25.** Every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
+
+**Suggested playback.** Give each location its own shuffle and remember its position when the player leaves. Only the place the player visits should be audible, even while staff run other stores. Avoid replaying the song the player just heard on entering a different store when another track is available.
+
+**Playtest.** With several tracks, compare a full cycle at élan, the café and Décor. Each should play every track once in a different sequence. With a single preview track, every location can play it without waiting for a different order.
+
+### Sound preview
+
+The player prefers airy piano with very little rhythm. The standalone preview pairs that sound with a door chime, polish cap, brush stroke and checkout coins. The source of the in-game playlist is still open.
 
 Give every player gentle feedback from day one. Try a door chime, the click of a polish cap, a soft brush stroke, the lamp switch and a short two-note till sound. Trigger a stroke sound once on contact and a payment sound once per receipt. Lower the mix when a busy team handles several guests. Keep all visual feedback and allow separate music and effects volumes, including mute, before a purchase.
 

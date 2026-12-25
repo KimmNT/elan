@@ -70,11 +70,6 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 .restock{margin-left:auto;display:flex;flex-direction:column;align-items:stretch;gap:.3em}
 .restock button{white-space:nowrap;font-size:.86em}
 .restock-master{flex-wrap:wrap}
-.restock-master>div{flex:1 1 14em}
-.restock-limit{display:flex;align-items:center;gap:.4em;font-size:.86em;font-weight:700}
-.restock-rule{display:flex;flex-wrap:wrap;align-items:center;gap:.35em .55em;margin-top:.4em;font-size:.86em}
-.restock-rule label{display:flex;align-items:center;gap:.3em;font-weight:700;color:#373e31}
-.restock-rule select,.restock-limit select{max-width:100%;padding:.25em .35em;border:1px solid #bbc6ae;border-radius:6px;background:#fffaf0;color:#373e31;font:inherit}
 .units{display:block;color:#5f5a4c}
 .units.low{color:#8a3b25;font-weight:700}
 .bottle{display:block;position:relative;width:2em;height:1.85em;border-radius:26% 26% 16% 16%;background:linear-gradient(90deg,#20101433,#fff6 28%,transparent 48%,#300a1226),var(--shade);margin:.85em .55em .15em;box-shadow:0 2px 3px #421e151a,inset 0 0 0 2px #9d857948;flex:none}
@@ -140,8 +135,8 @@ dialog.catalog{width:min(64em,95vw);padding:0;outline:none;background:#fbf6ec;ov
 #shades b {display:block;overflow-wrap:anywhere}
 #client {max-width:65vw}
 #toolRack button {display:flex;align-items:center;gap:.4em}
-#toolRack svg,.stock svg {height:1.35em;width:1.35em;flex:none}
-.stock svg {width:2em;height:2em;margin:0 .52em;color:#685137}
+#toolRack svg,.stock article>svg {height:1.35em;width:1.35em;flex:none}
+.stock article>svg {width:2em;height:2em;margin:0 .52em;color:#685137}
 
 .catalog .product img{border:1px solid #dfcdb5}
 .shelf{background:linear-gradient(135deg,#fffdf6,#f5eddf)}

@@ -491,6 +491,8 @@ export const vi: Record<string, string> = {
   'How much {name} to order': 'Đặt bao nhiêu {name}',
   'Under {n} set': 'Dưới {n} bộ',
   'Under {n} sets': 'Dưới {n} bộ',
+  'Fewer sets for {name}': 'Giảm số bộ cho {name}',
+  'More sets for {name}': 'Tăng số bộ cho {name}',
   'Auto-restock: {n} order · {coins} coins, included in purchases': 'Tự nhập hàng: {n} đơn · {coins} xu, đã tính vào Mua sắm',
   'Auto-restock: {n} orders · {coins} coins, included in purchases': 'Tự nhập hàng: {n} đơn · {coins} xu, đã tính vào Mua sắm',
   'bottle of {n}': 'chai {n}',

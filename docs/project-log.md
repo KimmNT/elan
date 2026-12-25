@@ -15,6 +15,12 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-25 · Nail art and salon management
+
+- **Owner decision.** Keep élan relaxed and open-ended. This replaces earlier plans for a storyline, Stress, remembered dialogue choices, special items and a plot around the shop next door. Retired the story notebook. The [town guide](stores-town.md) keeps the owner's choice of service for a possible expansion, currently on hold.
+- **In play.** Manager mode explains staff coverage and restocking. Lily has a short café greeting, the park describes the lanterns and the shops offer everyday chatter in English and Vietnamese. Updated the landing page and removed the old promises. Manager mode remains permanent. No save fields, orders, prices or progression rules changed.
+- **Checks.** All 250 tests passed in the shared checkout, including [café greetings and translations](../tests/food-hosts.test.mjs). TypeScript and Vite passed. Checked the new landing entry at 390 and 1280 px without horizontal overflow. In the town demo, visited Lily’s café table in English and Vietnamese. Each greeting had one Goodbye button. It closed the conversation and the demo left the salon save empty.
+
 ## 2026-12-25 · Tap to walk on tablets
 
 - **Owner request.** "I want to move on mobile devices, lets say tablet. I can interact with my finger but not moving." Picked tap to walk; "approved, keep desktop as is, build it". Design: [tap to walk](superpowers/specs/2026-12-25-tap-to-walk-design.md), plan: [plan](superpowers/plans/2026-12-25-tap-to-walk.md). Codex reviewed the design before the build.
@@ -109,8 +115,8 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 ## 2026-12-23 · Story stats trimmed; Stamina and Strength agreed
 
-- **Decided (owner).** Composure, Authority and Empathy are dropped as too confusing; **Stress** is the only story stat, and replies change Stress and what each character remembers ([owner stats](stores-town-story.md#owner-stats), [story notebook](story.md)). Rent for a store depends on the conversations with its old owner and on the salon's reputation. None of these traits existed in code.
-- **Agreed, planned.** **Stamina** joins the stats bar: drains through the day, refilled by sleeping in the apartment's bed (earlier bedtime, fuller morning); low stamina means slower walking and a tired face. **Strength** comes from a gym workout mini-game, lands on sleep, and makes stamina drain slower and tiredness slow the owner less; it never touches the business, and the bag stays at 12 slots ([Stamina and Strength](stores-town-story.md#home-and-the-daily-clock)). Both need the planned home and daily clock first.
+- **Decided (owner).** Composure, Authority and Empathy are dropped as too confusing; **Stress** is the only story stat, and replies change Stress and what each character remembers (superseded December 25). Rent for a store depends on the conversations with its old owner and on the salon's reputation. None of these traits existed in code.
+- **Agreed, planned.** **Stamina** joins the stats bar: drains through the day, refilled by sleeping in the apartment's bed (earlier bedtime, fuller morning); low stamina means slower walking and a tired face. **Strength** comes from a gym workout mini-game, lands on sleep, and makes stamina drain slower and tiredness slow the owner less; it never touches the business, and the bag stays at 12 slots ([Stamina and Strength](stores-town.md#home-and-the-daily-clock)). Both need the planned home and daily clock first.
 
 ## 2026-12-23 · Men in élan
 
@@ -129,7 +135,7 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 ## 2026-12-23 · Apartment and daily clock
 
-- **Planned.** Recorded the [home and daily clock decisions](stores-town-story.md#home-and-the-daily-clock). The owner wakes at 07:00 and the salon opens at 09:00 even if the owner is away. Unattended guests wait, lose patience and leave. The clock runs more slowly outside working hours. Players can explore from 17:00 until mandatory bedtime at 00:00 and walk home on the existing street.
+- **Planned.** Recorded the [home and daily clock decisions](stores-town.md#home-and-the-daily-clock). The owner wakes at 07:00 and the salon opens at 09:00 even if the owner is away. Unattended guests wait, lose patience and leave. The clock runs more slowly outside working hours. Players can explore from 17:00 until mandatory bedtime at 00:00 and walk home on the existing street.
 - **Implementation check.** The first guest on day one still has unlimited patience and stops the shift clock without a greeter while the owner is in the salon ([salon.ts](../src/game/salon.ts)); walking out already gives her ordinary patience (see the entry above). Check that staying home past 09:00 without staff lets the clock advance and the guest leave. Repeat with staff to verify service continues. Check midnight away from home and waking at 07:00 without losing a report or charging bills twice. Clock speed and unpaid bills at reopening still need decisions.
 
 ## 2026-12-23 · Hunger, thirst and the bag (Phase 4)
@@ -185,7 +191,7 @@ Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md
 - [x] **Rules.** Talking and shopping pause the shift; walking about a store uses it in Manager mode. Inside, the map views, place pins and fast travel are hidden. A reload while inside starts on the pavement outside that store (`at` in the town URL).
 - [x] **Checked.** Typecheck, build, `npm test` 102 of 102 with [shopkeepers.test.mjs](../tests/shopkeepers.test.mjs). Live at 1442: each room; walk to Margot by keys and to Arthur by clicks; arrows through the replies leave the owner at the counter; a bottle bought for 24; Back to Margot returns to the replies; Décor Lamp then Back returns to Arthur; a newer save while the catalog is open reopens one catalog and no talk; Goodbye, the door and E back to the street outside; a reload while inside lands outside. At 390 in Vietnamese with Dusk: room, talk box and news. Another tab taking over closes the talk behind the notice.
 - [x] **Codex code review, three fixes.** (1) A click in a room now walks a route around furniture (grid search over free floor), because a straight walk with wall sliding stuck the owner against Décor's armchair on the way to the door; live: from right of the armchair the door is reached in about 2 s. (2) Escape ends a conversation even with focus moved off the talk box (to Dusk). (3) Wear now in Fashion redraws the owner in the room, on the street and in stores entered later (the town watches the saved look; it used the page-load look before); live with High ponytail. Re-review: in a corner the owner's own grid cell lay off the walkable floor, so the search had nowhere to start; it now starts from the nearest free cell (diagonals included) in a clear straight line. Live: Fashion front-left corner to Celeste, Décor front-right corner to the door, about 2 s each. The corner plants in Décor and the Nail supply now block walking out to the walls (the owner stood in the pot, and a pot block that stopped short left a strip too thin for a grid row). If no grid cell is in reach, a click falls back to the straight walk with sliding. Probe: 318 random and corner key walks per room in the browser, then a click on the shopkeeper and the door; none failed (the pre-fix code failed Codex's Nail supply S-then-D case in the same probe).
-- [ ] **Not confirmed.** Touch: tapping to walk inside a room on a real phone. The shopkeepers' town talk is placeholder until the story is written.
+- [ ] **Not confirmed.** Touch: tapping to walk inside a room on a real phone. Shopkeepers now offer casual conversation (December 25).
 
 ## 2026-12-22 · Phase 3b · Shop in town
 
@@ -206,13 +212,9 @@ Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md
 - [ ] **Watch.** The clock in town only runs while the tab has frames: like the salon page, a hidden tab pauses the shift.
 - [ ] **Note.** On the first live run a store frame closed with no code path found. Logging showed a real click on its Back button and a new open, which fits someone using the shared test window. `openStore` now refuses a second frame. If a store closes by itself again, log `close` events in the frame.
 
-## 2026-12-22 · Story notebook
+## 2026-12-22 · Store expansion ideas
 
-- [x] Opened the [story notebook](story.md) for the creator’s ideas. The [story plan](stores-town-story.md#the-story), existing town dialogue and optional lantern pitch are recorded separately.
-- [x] In [A house for rent or sale](story.md#1-a-house-for-rent-or-sale), a local shopkeeper keeps his work in the town center secret. Stats affect prices and negotiation attempts. After two days he returns for the City Hall paperwork. Only prospective renters face a competing buyer and must buy or walk away. Declining ends this opportunity permanently.
-- [x] The player chooses the service for any house or shop they buy. Other [expansion opportunities](stores-town-story.md#stores-not-rooms) get their own stories.
-- [ ] Settle whether the rival buyer is real, whether a rental can succeed and what happens if the player cannot afford the purchase.
-- [ ] Collect ideas as they arrive. The creator wants to connect them later.
+- [x] The owner chose to let players pick a service when expanding. The December 25 decision retired the proposed storyline for acquiring a property. See [store expansion](stores-town.md#store-expansion-on-hold).
 
 ## 2026-12-22 · Town walking view closer
 
@@ -224,7 +226,7 @@ Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md
 
 ## 2026-12-22 · Phase 3a · The whole town painted
 
-- [x] **Built** with the owner's choices: one long street the camera follows (option A), three shops for rent spread apart, more neighbours, and every planned building drawn now. Layout and the rent idea are in [the town plan](stores-town-story.md#the-street-built-december-22).
+- [x] **Built** with the owner's choices: one long street the camera follows (option A), three shops for rent spread apart, more neighbours, and every planned building drawn now. Layout and the rent idea are in [the town plan](stores-town.md#the-town-in-three-rows-built-december-24).
   - [street.ts](../src/town/street.ts): Décor, Library, Restaurant, Nail supply, Fashion and City Hall, each with its own sign and front props, two more shops for rent, a wider background row, pavement, canal and lawns.
   - [paths.ts](../src/town/paths.ts) widens the walkable pavement to x ±33 and blocks the new props, street trees and standing figures. [walkers.ts](../src/town/walkers.ts) adds seven strollers on clear lanes and a figure outside each building.
   - [camera.ts](../src/town/camera.ts) `frameTown` follows a focus x. [map.ts](../src/town/map.ts) eases the focus after the owner, zooms the map views out to the whole street on wide screens, moves the sun's shadow box in 4-unit steps and hides pins that leave the view. On tall screens a sideways drag pans the map, and the hint says so.
@@ -281,7 +283,7 @@ Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md
 
 ## 2026-12-22 · Plan: town buildings, hunger, thirst and the bag
 
-- [x] **Decision.** The owner added town buildings: library, city hall, park, restaurant, café, fashion store, manicure supply store and décor store. The computer keeps selling everything; stores sell the same things and deliver to the salon. Before Manager mode the salon pauses while the owner is out; after it, the salon keeps running. The owner gets hunger and thirst, restored at the restaurant and café; when low, the owner walks slower and looks unhappy, shown on a stats bar. A 4 × 3 bag holds one item per slot and will carry story items. Storage becomes quantities: polish bottles of 50 units, 5 per set, charms and art one per decorated nail, shown as real counts; tools stay permanent and the six starter colours stay free and unlimited. Bottles and packs cost double today's unlock price. Out of stock, staff make do; a Restock tab (from Manager mode) reorders per item at +20% within a daily limit. See [stores, town and story](stores-town-story.md).
+- [x] **Decision.** The owner added town buildings: library, city hall, park, restaurant, café, fashion store, manicure supply store and décor store. The computer keeps selling everything; stores sell the same things and deliver to the salon. Before Manager mode the salon pauses while the owner is out; after it, the salon keeps running. The owner gets hunger and thirst, restored at the restaurant and café; when low, the owner walks slower and looks unhappy, shown on a stats bar. A 4 × 3 bag holds one item per slot and will carry story items. Storage becomes quantities: polish bottles of 50 units, 5 per set, charms and art one per decorated nail, shown as real counts; tools stay permanent and the six starter colours stay free and unlimited. Bottles and packs cost double today's unlock price. Out of stock, staff make do; a Restock tab (from Manager mode) reorders per item at +20% within a daily limit. See [stores and town](stores-town.md).
 - [ ] **Next.** Settle the open questions in that plan, then decide the build order.
 
 ## 2026-12-22 · Walk outside from the main salon
@@ -315,15 +317,15 @@ Design: [store interiors](superpowers/specs/2026-12-22-store-interiors-design.md
 
 ## 2026-12-21 · Riverside map visual demo
 
-- [x] **Scope.** The [town demo](../town.html) compares a 3D miniature with a higher, ink-outlined view of the same street. Both use WebGL 2. The [street](../src/town/street.ts), [camera and print effect](../src/town/map.ts) and [sample interactions](../src/town/main.ts) are a separate Vite entry linked from Updates. It reads the language preference and keeps its choices in memory. The in-game camera, Manager mode, salon saves and finances are unchanged. The spa and Lily’s conversation are examples for the [stores and story plan](stores-town-story.md).
+- [x] **Scope.** The [town demo](../town.html) compares a 3D miniature with a higher, ink-outlined view of the same street. Both use WebGL 2. The [street](../src/town/street.ts), [camera and print effect](../src/town/map.ts) and [sample interactions](../src/town/main.ts) are a separate Vite entry linked from Updates. It reads the language preference and keeps its choices in memory. The in-game camera, Manager mode, salon saves and finances are unchanged. The spa and Lily’s conversation are examples for the [stores and town](stores-town.md).
 - [x] **Framing.** At desktop width the salon pin initially touched the style switch and foreground trees obscured the bridge and park bench. At phone width the park ended in empty grass. Gave the pins clearance, adjusted camera angles, moved trees away from the water and extended the park. Recheck both views and the park close-up after changes to the art.
 - [x] **Repeatable checks.** Run `npm run dev` and follow Updates → Explore the town demo. Checked the landing entry at 1440 × 900 and 390 × 844 with no horizontal overflow. Checked desktop and phone-width town layouts, switched between 3D and Illustrated, tried both café replies, previewed the spa and undid it, switched to dusk at the park and opened both salon interior renders. The town console showed no warnings or errors. All 66 tests and the production build passed. The shared Three.js module still triggers Vite’s size warning.
 - [ ] **Next.** Choose a map treatment and check Vietnamese layout and performance on a physical phone. Before connecting rent or staff to the map, settle the second service and test carrying outstanding orders and bills into store one. The demo does not simulate multiple stores.
 
-## 2026-12-21 · Plan: stores, town and story
+## 2026-12-21 · Original stores and town proposal (superseded December 25)
 
-- [x] **Decision.** The owner agreed a new direction in [stores, town and story](stores-town-story.md). Expansion means renting separate stores, each with a new service, replacing the room grid in the [salon expansion plan](salon-expansion.md). Turning Manager mode on asks for confirmation, locks it on for good and starts a story told through conversations with chosen replies. Replies shape Composure, Authority and Empathy (story only, shown through staff talk and guest reviews); Stress affects the business. An illustrated town map links stores and story places. Daily missions are dropped for now.
-- [ ] **Next.** Design the stores in detail, starting with the second store's service and rent. Then the town map, then the story.
+- [x] **Decision.** The owner agreed a new direction in [stores and town](stores-town.md). Expansion means renting separate stores, each with a new service, replacing the room grid in the [salon expansion plan](salon-expansion.md). Turning Manager mode on asks for confirmation, locks it on for good and starts a story told through conversations with chosen replies. Replies shape Composure, Authority and Empathy (story only, shown through staff talk and guest reviews); Stress affects the business. An illustrated town map links stores and story places. Daily missions are dropped for now.
+- [ ] **Next.** Design the stores in detail, starting with the second store's service and rent. The December 25 decision leaves expansion on hold.
 
 ## 2026-12-18 · Salon expansion plan agreed
 

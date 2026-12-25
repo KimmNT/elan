@@ -19,7 +19,7 @@ import { playHere } from '../ui/elsewhere.ts'
 import { createInterior, type Interior, type Room, type Spot } from './interior.ts'
 import { createTalk, hostOf } from './talk.ts'
 import { createMenu } from './menu.ts'
-import { lilyInSalon, lilyScene } from '../content/food-hosts.ts'
+import { lilyInSalon, lily } from '../content/food-hosts.ts'
 import { unhappy, walkFactor, type FoodPlace } from '../content/food.ts'
 import { createBag } from '../ui/bag.ts'
 import { createWorkout } from '../ui/workout.ts'
@@ -656,7 +656,7 @@ function roomPrompt(spot: Spot | null) {
   use.hidden = !spot || talk.open || menu.open || workout.open || !!shopping || !!bedtime
   if (!spot) return
   const label = spotLabels[spot]
-  const host = () => (spot === 'lily' ? lilyScene.name : inStore === 'gym' ? coach.name : hostOf(inStore as Exclude<Room, 'home' | 'gym'>).name)
+  const host = () => (spot === 'lily' ? lily.name : inStore === 'gym' ? coach.name : hostOf(inStore as Exclude<Room, 'home' | 'gym'>).name)
   find('#use span').textContent = label ? t(label) : t('Talk to {name}', { name: t(host()) })
 }
 const pins = {} as Record<Place, HTMLButtonElement>
@@ -721,8 +721,8 @@ const actionLabels: Record<Place, string> = {
 }
 // Buildings whose inside arrives later: what each is for, shown on its card for now.
 const comingSoon: Partial<Record<Place, [string, string]>> = {
-  cityhall: ['City Hall', 'Permits, leases and town news. Its doors open with élan’s story.'],
-  library: ['Library', 'Quiet shelves and old town records. It opens with élan’s story.'],
+  cityhall: ['City Hall', 'The town posts local notices here. City Hall is closed to visitors for now.'],
+  library: ['Library', 'The library keeps old photos of the shops along the river. It’s closed for now.'],
   // Seen only in the demo town: with a salon walked out of, these open their room instead.
   home: ['Home (townhouse)', 'The owner’s townhouse: a bed, a sofa and a wardrobe. Walk out of your salon in élan to go home.'],
   supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
@@ -730,9 +730,9 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
   // Seen only in the demo town too: there is no Strength to train without a salon day.
   gym: ['Gym', 'A weight bench, a jump rope and a punching bag, with Coach Marcus at the desk. Each short game costs Stamina and builds Strength. Walk out of your salon in élan to train here.'],
-  rentBack: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
-  rentNorth: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
-  rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
+  rentBack: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
+  rentNorth: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
+  rentEast: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
 }
 
 /** On a trip, a store, the restaurant or the café past its hours: "Closed · opens at {time}". */
@@ -834,7 +834,7 @@ function visit(key: Place | null) {
       visit('shop')
     })
   } else {
-    describe('Riverside park', 'Lily left a note on the bench. “Look across the water when the lanterns come on.”')
+    describe('Riverside park', 'Take a seat by the river. At dusk, the lanterns light up the water.')
     // On a trip the salon's clock sets the time of day, so only the demo can skip to dusk.
     if (!trip) action(night ? 'See the morning' : 'Wait for dusk', toggleTime)
   }

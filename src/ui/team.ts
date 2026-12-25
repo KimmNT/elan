@@ -51,7 +51,7 @@ function staff(s:State,confirming:boolean) {
   const control=team.manager?'<strong class="equipped">'+t('On for good')+'</strong>':
     confirming?'':'<button id="manager" '+(canManage(team)?'':'disabled')+'>'+t('Off · Turn on')+'</button>'
   const ask=confirming&&!team.manager?'<div class="manager-confirm" role="group" aria-labelledby="manager-ask">'+
-    '<p id="manager-ask">'+t('Manager mode stays on for good. Your staff will run the salon, and élan’s story will start from here.')+'</p>'+
+    '<p id="manager-ask">'+t('Manager mode stays on for good. Your team will handle guest visits, and you can set up automatic restocking.')+'</p>'+
     '<button class="primary" id="manager-yes">'+t('Turn on for good')+'</button><button id="manager-no">'+t('Not yet')+'</button></div>':''
   return '<section class="manager"><div><b>'+t('Manager mode')+'</b><small>'+
     (team.manager?t('Your team runs the shift. Set automatic orders under Restock.'):

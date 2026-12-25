@@ -173,7 +173,7 @@ The fade:
 
 **Files:**
 - Modify: `index.html` (dated Updates entry; town feature text; check at 390 and 1280; gate + receipt)
-- Modify: `docs/project-log.md`, `docs/stores-town-story.md` (street order line, rentals, gym lot), `TASKS.md`
+- Modify: `docs/project-log.md`, `docs/stores-town.md` (street order line, rentals, gym lot), `TASKS.md`
 
 - [ ] **Step 1:** Run `npx tsc --noEmit --pretty false`, `npm test` and `npx vite build`. All must exit 0.
 - [ ] **Step 2:** Codex (t5q) review of the whole diff. Fix any blockers, then commit `feat: a town in three rows` and `git push origin dev`.

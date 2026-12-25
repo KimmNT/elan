@@ -1,6 +1,6 @@
 # Home and the daily clock · design · December 23, 2026
 
-Step 1 of three agreed with the owner on December 23: **home and daily clock**, then **Stamina**, then **gym and Strength** ([decisions](../../stores-town-story.md#home-and-the-daily-clock)). This step builds no stats; it gives Stamina a bed and a bedtime to work from. Revised after Codex's first review (eight blockers, each answered below).
+Step 1 of three agreed with the owner on December 23: **home and daily clock**, then **Stamina**, then **gym and Strength** ([decisions](../../stores-town.md#home-and-the-daily-clock)). This step builds no stats; it gives Stamina a bed and a bedtime to work from. Revised after Codex's first review (eight blockers, each answered below).
 
 ## Why
 
@@ -30,9 +30,9 @@ Today a day is the salon's shift (09:00 to 17:00, two real minutes) and the next
 
 **Where home is.**
 
-1. **A townhouse at the west end** (chosen). One more building west of Décor, at x = −37. A real walk home, and it keeps the three shops for rent free for the story.
+1. **A townhouse at the west end** (chosen). One more building west of Décor, at x = −37. A real walk home, and it keeps the three shops for rent available for future expansion.
 2. **A flat above élan**, shophouse style. No walk, which loses the evening walk home the owner asked for.
-3. **One of the shops for rent.** Those three belong to the story of renting a store.
+3. **One of the shops for rent.** Those lots are reserved for possible expansion.
 
 **How the day starts.**
 

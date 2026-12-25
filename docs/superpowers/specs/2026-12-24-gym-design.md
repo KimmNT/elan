@@ -72,7 +72,7 @@ Scoring thresholds for OK / Good / Great per game, and the band width and beat s
 - **Panel.** A new `src/ui/workout.ts` draws each game, the result and the refusal, with keyboard and touch input and reduced-motion support (the moving marker and the rope still move, but without easing flourishes).
 - **Clock.** The shift-pause check in [main.ts](../../../src/town/main.ts) (today `talk.open || menu.open || iframe.store`) also pauses while the workout panel is open.
 - **Town.** [main.ts](../../../src/town/main.ts) opens the gym like a store visit; the "opens soon" card and its Vietnamese strings go, replaced by the room and its strings in [vi.ts](../../../src/i18n/vi.ts).
-- **Records.** Landing page Updates entry, project log, story doc, TASKS.
+- **Records.** Landing page Updates entry, project log, town guide, TASKS.
 
 ## Requirements from Codex's review (December 24)
 
@@ -90,7 +90,7 @@ Also from the review, the builder's to settle within these lines:
 - **Fractions.** Gains are fractions with a small tolerance at the threshold (ten 10% gains reach a level). Check: at level 1 with 95% progress and 25 Stamina, a Great (15%) gives level 2 with 10% progress (95 + 15 = 110, and the extra 10% carries over as it is) and 30/120 Stamina (25 − 15 + 20); sleeping then gives 120/120 with progress kept.
 - **Input hygiene.** A hidden tab or lost focus ends the game with no result and no cost. Key repeat and duplicate synthetic clicks are ignored. A game with no input gives no result (no passive OK). A bench lift held without release ends after a bound.
 - **Refusals** show inside the workout panel, which stays visible at every height (the footer `#hint` hides below 520 px).
-- **Records** include the landing page's current town copy and the story doc's Stamina and Strength section, not only a new Updates entry.
+- **Records** include the landing page's current town copy and the town guide's Stamina and Strength section, not only a new Updates entry.
 
 ## Left to the builder
 

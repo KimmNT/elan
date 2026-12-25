@@ -197,7 +197,7 @@ export class Salon implements SalonGame {
 
   setManager(on: boolean) {
     const s = this.state
-    // Manager mode stays on for good once chosen: the switch locks and the story starts from it.
+    // Manager mode stays on once the owner confirms.
     if (!s.look || on !== true || s.team.manager || !canManage(s.team)) return false
     s.team.manager = on
     this.calendar()

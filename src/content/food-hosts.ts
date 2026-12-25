@@ -2,7 +2,7 @@ import type { FoodPlace } from './food.ts'
 import type { Shopkeeper } from './shopkeepers.ts'
 
 /**
- * Phase 4: who runs the restaurant and the café, and Lily's scene at her café table. Text stays English here and is
+ * The restaurant and café hosts, plus a greeting from Lily at her table. Text stays English here and is
  * translated where it is shown. Kept apart from the three stores' shopkeepers, which sell from a catalog.
  */
 export const foodHosts: Record<FoodPlace, Shopkeeper> = {
@@ -34,15 +34,10 @@ export const foodHosts: Record<FoodPlace, Shopkeeper> = {
   },
 }
 
-/** Lily at her café table: the scene the map card used to show, with her two replies. */
-export const lilyScene = {
+export const lily = {
   name: 'Lily',
-  line: '“My sister’s coming home tomorrow. Could you squeeze us both in before opening?”',
-  replies: [
-    ['I’ll open early.', '“You’d do that for us? I’ll bring the coffee.”'],
-    ['How about noon?', '“Her train leaves at one. Let me check if she can stay a little longer.”'],
-  ] as [string, string][],
+  greeting: 'I love how my rose pink nails look in the sunlight by this window.',
 }
 
 /** Lily is also a salon guest. While she is one of the salon's current guests, her café seat is empty. */
-export const lilyInSalon = (guests: { name: string }[]) => guests.some(guest => guest.name === lilyScene.name)
+export const lilyInSalon = (guests: { name: string }[]) => guests.some(guest => guest.name === lily.name)

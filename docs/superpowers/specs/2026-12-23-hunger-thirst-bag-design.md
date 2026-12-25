@@ -4,9 +4,9 @@ Status: approved by the owner · 2026-12-23. Codex design review: four blockers 
 
 ## Why
 
-The owner wants the trip into town to have an everyday reason, and coins to have a regular use once the salon is unlocked. The owner gets hungry and thirsty while working. Food and drinks bought in town go into a **bag**, so the owner can eat later, in the salon or in town. The bag is also the place where story items will live later: things characters give the owner or ask for. Building it now, around food, means the bag has a use from the first day.
+The owner wants the trip into town to have an everyday reason, and coins to have a regular use once the salon is unlocked. The owner gets hungry and thirsty while working. Food and drinks bought in town go into a **bag**, so the owner can eat later, in the salon or in town.
 
-Background: [stores, town and story](../../stores-town-story.md), sections "Hunger, thirst and the stats bar" and "The bag".
+Background: [stores and town](../../stores-town.md), sections "Hunger, thirst and the stats bar" and "The bag".
 
 ## Goals
 
@@ -19,8 +19,7 @@ Background: [stores, town and story](../../stores-town-story.md), sections "Hung
 
 ## Non-goals
 
-- No story items yet. The bag can hold item kinds that cannot be dropped, but none exist until the story.
-- No Stress, no traits. Stress joins the stats bar with the story.
+- The bag holds food and drinks. Conversations leave the owner’s stats and inventory alone.
 - Hunger and thirst do not change work quality, guest mood, earnings or staff. They only slow the owner and change the face.
 - Staff never get hungry.
 - No cooking, no gifts, no selling items back.
@@ -35,8 +34,8 @@ Background: [stores, town and story](../../stores-town-story.md), sections "Hung
 
 **How food reaches the owner** (decided by the owner on 2026-12-23):
 
-- **Into the bag (chosen).** Buying puts the item in the bag; the owner eats or drinks it later, anywhere. The bag is useful before any story exists. Costs a little more screen work: a bag to open and items to tap.
-- **Eat on the spot.** Simpler and the stat refills at once, but the bag stays empty until the story starts.
+- **Into the bag (chosen).** Buying puts the item in the bag; the owner eats or drinks it later, anywhere. Costs a little more screen work: a bag to open and items to tap.
+- **Eat on the spot.** Simpler and the stat refills at once, but there is nothing to carry in the bag.
 
 **How the restaurant and café sell** (my call, the owner asked me to keep to my picks):
 
@@ -115,13 +114,13 @@ A dated Updates entry describes hunger, thirst, the bag, and the restaurant and 
 - **Slower walk in the salon is real, not just a slower animation.** The owner asked for the owner to walk slower. A slow owner reaches waiting guests a little later; guests keep 65 s of patience and the salon is a few metres across, so the effect is small. Record what a live check shows in the project log.
 - **When stats fall:** see "Hunger and thirst" above (shift-clock seconds only; corrected after Codex's review, which showed `Salon.tick` also runs after 17:00).
 - **Saving in town:** buying, eating and dropping each save through `sharedStore` on the page that plays the salon, also before Manager mode (today `keep()` saves only in Manager mode).
-- **Lily's scene** is the café text and two replies now shown on the map card; it moves into her talk box unchanged. The old map texts ("Meals arrive when your owner gets hungry", the café's "Talk to Lily") are rewritten to match.
+- **Lily at the café.** As of December 25, she greets the owner and chats about nail colour. The player can say goodbye at once.
 - The background doc's "full to low over about one day" proposal is replaced by the rates above.
 
 ## Left to the builder
 
 - Exact stats bar layout and the bag panel's look, within the existing glass style, checked at desktop widths.
 - How the unhappy face is drawn on the existing `Person` rig.
-- Room layouts, shopkeeper looks and greeting lines (placeholders for the owner's story, as with the stores).
+- Room layouts, shopkeeper looks and greeting lines.
 - Item pictures (small drawn icons in the house style, no emoji).
 - Code layout, and tests for the stat rates, the bag rules and the save migration.

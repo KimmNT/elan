@@ -1,6 +1,6 @@
 # Pending (owner put these on hold, December 25)
 
-- [ ] A second store: rent the For rent building, choose its service, staff run it in parallel; today's salon becomes store 1 (build order step 1, docs/stores-town-story.md). Needs a design talk first: services per level, rent prices, how a store comes up for rent
+- [ ] Consider a second store with its own staff. Discuss services, rental costs and when shops become available. See [store expansion](docs/stores-town.md#store-expansion-on-hold).
 - [ ] Home furnishings from the Décor store
 - [ ] Open live checks below that need the owner's normal browser (gym frame rate, Vietnamese screens)
 
@@ -53,7 +53,7 @@
 - [x] Bug: staff walk out again when the owner comes back into the closed salon (reproduced live, root cause in `commute`, fixed, re-checked live)
 - [x] Night fade for every way into bed; morning card on waking
 - [x] No morning summary; a bedtime loan shows as a note on waking (tests/town-store.test.mjs RED → GREEN)
-- [x] Records: landing page entry and Bills copy, project log, story doc
+- [x] Records: landing page entry and Bills copy, project log, town guide
 - [x] Codex review (3 rounds: loan note visibility, reload during the card, clock and input frozen under the cards, inert page), then commit and push to `dev`
 
 # The gym (Stamina and Strength, step 3)
@@ -68,7 +68,7 @@
 - [x] 4. The workout panel: three games, result, refusals (Strength ring "max" at 10: tests/stats.test.mjs RED → GREEN)
 - [x] 5. Town wiring: entering, input ownership, clock pause, attempts, bedtime, reload, demo card, strings (Vietnamese: tests/gym.test.mjs RED → GREEN)
 - [x] Live checks (Playwright): all three games by keyboard; bench by touch at 390; level-up with carry-over and +20 Stamina; clock held during a game; Escape stop costs nothing; B and walking keys held; tired refusal; coach; reload lands outside; another tab's claim cancels a game with nothing saved; 23:59 game holds the clock, then one fade and wake at home with progress kept; demo card
-- [x] Records: landing page (Updates entry, needs and planned copy; gate OK at 390 and 1280), project log, story doc, plan copied in
+- [x] Records: landing page (Updates entry, needs and planned copy; gate OK at 390 and 1280), project log, town guide, plan copied in
 - [x] Fresh reviewer: no blockers; minors fixed (Space on buttons, focus on room click, focus after refresh, card only at the station, double click on Start)
 - [x] Codex round 1: three blockers fixed (Space keyup, panel owns the page, tired message and walking-only claims) plus its minors; tests RED → GREEN, suite 215/215
 - [x] Codex round 2: "OK to commit to dev"
@@ -86,7 +86,7 @@
 - [x] Live checks: all 15 doors reached by fast travel, cross-row walks, the fade on the lane, map views at 390 and 1280; midnight walk home from the Library's end by test
 - [ ] Frame rate against the previous build (the Playwright browser read 1.5 fps on both; check in a normal window)
 - [ ] Entering each room on a real trip from the salon (rooms are unchanged; doors checked in the demo only)
-- [x] Landing entry, project log, story doc
+- [x] Landing entry, project log, town guide
 - [x] Reviews: fresh reviewer (lane taps, card fade) and Codex (camera cut, walk lengths, taps through faded rows), all fixed; owner chose the alley beside élan and kept every road as it is
 - [x] Codex review (round 4: ok to commit), commit and push to `dev`
 - Then: step 3, the gym
@@ -98,7 +98,7 @@
 - [x] Design written (owner: only walking drains, sleep refills, Strength sets the tank, rings for every stat)
 - [x] Model: `src/content/body.ts`, `walk(metres)`, sleep refills to the tank, save version 14, tests (`tests/stamina.test.mjs`)
 - [x] Walking counted on the salon floor, the street and every room (real movement only)
-- [x] Story doc updated
+- [x] town guide updated
 - [x] Codex commits its hunger and thirst rings (30f89d7); Codex reviews the design (no blockers)
 - [x] Stamina and Strength rings on the stats bar, "You’re getting tired" note, Vietnamese strings
 - [x] Live check: street and salon walking drain; the ring turns low and the note fires below 25; sleep refills to 100; rings at 390 and 1280
@@ -119,7 +119,7 @@
 - [x] 5 Salon page: morning HUD, 23:30 warning, bedtime from the salon, Fashion shows Owned, wardrobe only at home
 - [x] 6 Town: townhouse, home room, shop hours, midnight walk or fade, waking at home with "Yesterday at élan"; live checks at 1280 and 390
 - [x] Fixed from the live run: midnight crash before the map is built, stale door button after closing time, stale bills wording (Bills, Team, landing)
-- [x] Landing entry, project log, story doc
+- [x] Landing entry, project log, town guide
 - [x] Landing gate and receipt (185 states, WCAG AA); 390 and 1280 check
 - [x] Codex review round 1: 5 blockers and 4 findings fixed (every-frame sleep, input during bedtime, stale save during the walk, midnight snap save, missing WebGL vs map not built yet, header clock, report read again, salon light after an early close, landing caption)
 - [x] Final fresh review: no Critical or Important open; minors deferred in the ledger
@@ -209,7 +209,7 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Plan agreed and written to docs/salon-expansion.md
 - [ ] Open questions: manicure desks beyond four, room levels and prices, slot order
 - [ ] Step 1 implementation plan
-- Replaced 2026-12-21 by docs/stores-town-story.md (separate stores, town map, Manager mode story)
+- Replaced 2026-12-21 by docs/stores-town.md (separate stores, town map, Manager mode)
 
 ## Walk outside from the main salon (2026-12-22)
 - [x] Walk outside label and E at élan's door; save and open the town with the owner's look
@@ -243,11 +243,11 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] `npm test` 86 of 86, typecheck, build, live check at 1280 (English) and 960 (Vietnamese)
 - [x] Landing entry and team text, glossary, project log; landing at 390 and 1280, page gate
 - [x] Commit and push
-- [x] Codex review (`t5q`): stuck consultation after Buy supplies → Manager mode → Back; rule with a missing value broke the save; focus after confirm; checkbox names; "orders right away" and story wording; tests 86 of 86
+- [x] Codex review (`t5q`): stuck consultation after Buy supplies → Manager mode → Back; rule with a missing value broke the save; focus after confirm; checkbox names; "orders right away" and Manager mode wording; tests 86 of 86
 - [ ] Drive Buy supplies → Manager mode → Back live (probe confirmed the state only)
 
 ## Phase 3a · Paint the whole town (2026-12-22)
-Owner decisions: one long street that scrolls (option A); 3 shops for rent, spread apart; more NPCs; Manicure supply store 15% cheaper than the computer, no store-only items; Phase 2b deferred until the owner's story.
+Owner decisions: one long street that scrolls (option A); 3 shops for rent, spread apart; more NPCs; Manicure supply store 15% cheaper than the computer, no store-only items.
 Layout west → east, 6 units apart: Décor −31 · Library −24 · For rent −18 · Restaurant −12 · Café −6 · élan 0 · For rent 6 · Nail supply 12 · Fashion 18 · City Hall 24 · For rent 30. (City Hall moved east because its tower was cut off at the high west end.)
 - [x] Street: new buildings with their own look, signs and front props; background row, lawns and scenery widened
 - [x] Walking area and routes widened to the whole street; new props blocked

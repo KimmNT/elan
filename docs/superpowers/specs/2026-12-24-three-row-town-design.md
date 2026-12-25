@@ -17,7 +17,7 @@ The town has grown to thirteen buildings and a park. Standing in one straight li
 ```
 
 - Three rows of five lots, west to east as drawn. The park takes one lot of the front row.
-- **Four shops for rent.** The owner added a fourth, then swapped the Library into the front row beside City Hall, so its back-row lot is for rent. The one directly west of élan is "the shop next door", which keeps its existing scene and its story ([A house for rent or sale](../../story.md#1-a-house-for-rent-or-sale)). The other three say they open soon, as today.
+- **Four shops for rent.** The owner added a fourth, then swapped the Library into the front row beside City Hall, so its back-row lot is for rent. The one directly west of élan is "the shop next door", where players can preview a pedicure spa. The other three display rental signs.
 - The **gym** gets the back-row lot beside home. Until step 3 it is a building that says it opens soon, like the other buildings without rooms.
 - élan sits in the middle of the town. A lane separates the back and middle rows; the canal, crossed by two bridges, separates the middle and front rows.
 
@@ -31,7 +31,7 @@ The town has grown to thirteen buildings and a park. Standing in one straight li
 
 ## Non-goals
 
-- No gym gameplay (step 3), no new rooms or interiors, no new story for the new rental shops.
+- No gym gameplay (step 3), no new rooms or interiors, no rental mechanics.
 - No change to stores, prices, the clock, Stamina or the save. Walking still drains Stamina by the metre.
 - No multi-store simulation.
 

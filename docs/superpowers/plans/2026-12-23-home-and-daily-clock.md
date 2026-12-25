@@ -193,7 +193,7 @@ The live object is never mutated: a caller holding `game.state` from before stil
 ### Task 7: Landing page, docs, reviews and ship
 
 **Files:**
-- Modify: `index.html` (dated top Updates entry; features list mentions home and the day), `docs/project-log.md`, `docs/stores-town-story.md` (home and clock "built"), `TASKS.md`
+- Modify: `index.html` (dated top Updates entry; features list mentions home and the day), `docs/project-log.md`, `docs/stores-town.md` (home and clock "built"), `TASKS.md`
 
 - [ ] **Step 1:** Landing entry dated 2026-12-23 ("Home, and a day of your own"): wake at 07:00, the salon opens at 09:00, evenings until midnight, bed starts the next day, automatic bedtime loans, shop hours, outfits only at home. Stage `index.html` with `git hash-object -w --no-filters` + `update-index`; keep CRLF (count before and after).
 - [ ] **Step 2:** Project log entry with the checks, the Codex rounds and the remaining live checks; TASKS.md checklist.

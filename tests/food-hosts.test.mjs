@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { foodHosts, lilyInSalon, lilyScene } from '../src/content/food-hosts.ts'
+import { foodHosts, lilyInSalon, lily } from '../src/content/food-hosts.ts'
 import { shopkeepers } from '../src/content/shopkeepers.ts'
 import { foods } from '../src/content/food.ts'
 import { vi } from '../src/i18n/vi.ts'
@@ -21,13 +21,10 @@ test('the restaurant and the café each have a host with an English name, a gree
   assert.notEqual(foodHosts.restaurant.name, foodHosts.cafe.name)
 })
 
-test('Lily keeps her café scene: her line and two replies, each with her answer', () => {
-  assert.equal(lilyScene.name, 'Lily')
-  assert.equal(lilyScene.replies.length, 2)
-  for (const [reply, answer] of lilyScene.replies) {
-    assert.ok(reply.length > 0)
-    assert.match(answer, /^“.+”$/)
-  }
+test('Lily greets the owner at the café without asking for a decision', () => {
+  assert.equal(lily.name, 'Lily')
+  assert.ok(lily.greeting.trim())
+  assert.ok(!('replies' in lily))
 })
 
 test('Lily is away from her café table only while she is one of the salon’s current guests', () => {
@@ -39,15 +36,14 @@ test('Lily is away from her café table only while she is one of the salon’s c
 test('everything the hosts and Lily say, every menu item and the room replies have Vietnamese text', () => {
   const lines = [
     'See the menu',
-    'Try another reply',
+    'Goodbye',
     'Enter the restaurant',
     'Enter the café',
     'Your bag is full',
     'Not enough coins',
     '{item} is in your bag',
     'Walk out of your salon in élan to buy here.',
-    lilyScene.line,
-    ...lilyScene.replies.flat(),
+    lily.greeting,
     ...foods.map(food => food.name),
     ...places.flatMap(p => [foodHosts[p].greeting, ...foodHosts[p].news, ...foodHosts[p].town]),
   ]

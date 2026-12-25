@@ -10,11 +10,14 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 
 ### Store expansion
 
+**Required for expansion.** Before opening another store, the player must turn on [Manager mode](#manager-mode) in every existing store. This keeps each team serving guests while the owner works at the new location.
+
 **Planned, December 25.** Each new shop follows the same progression as the nail salon.
 
 1. **Learn the service.** Before opening, the player studies the service through short mini-games like the gym activities. Hiring a specialist cannot bypass this step.
 2. **Serve guests personally.** Once the doors open, the player does the actual service for guests. Study is an opening requirement only. For example, a player who studied pedicures now gives pedicures at the spa.
-3. **Build a team.** As that shop grows, it unlocks technician hiring. A fully staffed nail salon can continue serving its own guests while the player works at the new spa. Its Manager mode does not automatically staff the spa.
+3. **Build a team.** The new shop starts with Manager mode off. As the shop grows, the player unlocks technician hiring and builds a team of its own.
+4. **Prepare for the next opening.** For example, the nail salon must be in Manager mode before the pedicure spa can open. To open a third shop, the player must also turn on Manager mode at the spa.
 
 The Library is a possible place to learn. City Hall or the mayor could issue a permit. The exact process is still open.
 

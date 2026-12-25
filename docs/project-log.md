@@ -17,6 +17,7 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 
 ## 2026-12-25 · Opening a new store
 
+- **Required for every expansion.** The owner confirmed that existing stores must run independently. Each must have Manager mode turned on before another can open. Each new store starts with Manager mode off and its own hiring progression.
 - **Owner decision.** [Store expansion](stores-town.md#store-expansion) is the long-term goal. Study the service through mini-games before opening. After opening, the player serves guests personally until the new shop unlocks technician hiring. Keep NPC small talk optional.
 - **Design only.** The Library and City Hall are possible venues. The opening process and hiring milestone are undecided. No gameplay or save changes.
 

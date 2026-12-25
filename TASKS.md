@@ -1,5 +1,6 @@
 # Store expansion (design, December 25)
 
+- [ ] Require active Manager mode in every existing store before opening another. Check that the second store starts with Manager mode off and blocks a third opening until the player turns it on there too.
 - [ ] Plan the [first new store](docs/stores-town.md#store-expansion). Choose the service, study mini-game, opening requirements and cost. The player performs the service until that store unlocks technician hiring.
 
 # Pending (owner put these on hold, December 25)

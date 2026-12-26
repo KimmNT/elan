@@ -16,6 +16,12 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-26 · Six outdoor concept views
+
+- **Design study.** [Compare the six views](art-direction/town-seasons/index.html) with the same fixed camera on the existing WebGL street. Tết 2027, Valentine’s Day and Birthday join Christmas, Halloween and Rainy season. The [town plan](town-seasons.md) separates the three celebrations from the game calendar. No gameplay, music, birthday data or public release changes.
+- **Verified.** Open the comparison with the local development server. Select each label and use the arrow keys to wrap back to Tết. At 1440 × 900, 1024 × 768, 390 × 844 and 320 × 760, each selection displayed one matching 1120 × 630 image with identical framing and no horizontal overflow. No failed requests or page errors on the completed run.
+- **Next pass.** Check prop placement against walking paths and interaction labels before building the decorations in town. Birthday timing and overlapping celebrations remain design decisions.
+
 ## 2026-12-25 · Restock rules at a glance
 
 Restock uses the shared switch, limit picker, checkboxes, steppers and order cards. Verified with a disposable Manager salon at 1280 and 768 px in English and Vietnamese. Turning on restock with five units of Magnetic jade produced 55. Reducing the threshold to one moved focus to plus. The order size, item switch and daily limit changed successfully. Scoped the old stock icon style to avoid tinting checkmarks.

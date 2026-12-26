@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>élan · A year on the riverside</title>
+  <style>
+    @font-face { font-family: Nunito; src: url('../../../landing/fonts/nunito.woff2') }
+    @font-face { font-family: Nunito; src: url('../../../landing/fonts/nunito-vietnamese.woff2'); unicode-range: U+1EA0-1EF9 }
+    @font-face { font-family: Fraunces; src: url('../../../landing/fonts/fraunces.woff2') }
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f8f3e9; color: #254639; font: 650 1rem/1.5 Nunito, sans-serif }
+    main { margin: auto; width: min(94%, 1120px, max(680px, 130vh)); padding: 3vh 0 }
+    header, fieldset { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+    header { justify-content: space-between; margin-bottom: 14px }
+    h1 { margin: 0; font: 500 clamp(25px, 3.3vw, 40px)/1.25 Fraunces, Georgia, serif }
+    small { color: #875031; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase }
+    fieldset { display: grid; grid-template-columns: repeat(6, auto); padding: 0; margin: 0; gap: 6px; border: 0; min-width: 0 }
+    label { position: relative; text-align: center; padding: 11px 12px; border-radius: 25px; cursor: pointer; background: #ebe5d6 }
+    label:has(:checked) { color: white; background: #29513f }
+    label:has(:focus-visible) { outline: 3px solid #bc702b; outline-offset: 2px }
+    input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+    figure { display: none; margin: 0 }
+    main:has(#tet:checked) .tet, main:has(#valentine:checked) .valentine, main:has(#birthday:checked) .birthday,
+    main:has(#winter:checked) .winter, main:has(#autumn:checked) .autumn, main:has(#rain:checked) .rain { display: block }
+    img { display: block; width: 100%; aspect-ratio: 16/9; border-radius: 16px }
+    figcaption { margin-top: 12px }
+    p { margin-top: 6px; font-size: .9rem; color: #656658 }
+    @media (max-width: 1110px) { fieldset { width: 100% } }
+    @media (max-width: 780px) { fieldset { grid-template-columns: repeat(3, 1fr) } }
+    @media (max-width: 490px) { label { font-size: .85rem; padding: 12px 3px } }
+    @media (max-width: 360px) { fieldset { grid-template-columns: repeat(2, 1fr) } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><small>élan · Town concepts</small><h1>A year on the riverside</h1></div>
+      <fieldset aria-label="Compare town celebrations and seasons">
+        <label><input type="radio" name="look" id="tet" checked>Tết 2027</label>
+        <label><input type="radio" name="look" id="valentine">Valentine’s Day</label>
+        <label><input type="radio" name="look" id="birthday">Birthday</label>
+        <label><input type="radio" name="look" id="winter">Christmas</label>
+        <label><input type="radio" name="look" id="autumn">Halloween</label>
+        <label><input type="radio" name="look" id="rain">Rainy season</label>
+      </fieldset>
+    </header>
+    <figure class="tet">
+      <img src="tet-2027.png" alt="Red lanterns surround a gold Tết 2027 sign above élan. A yellow flowering tree with red envelopes and a potted kumquat tree flank the shop.">
+      <figcaption>For Lunar New Year, silk lanterns light the street and lucky red envelopes hang from the yellow mai blossoms.</figcaption>
+    </figure>
+    <figure class="valentine">
+      <img src="valentine.png" alt="A heart of roses crowns the pink-striped salon. Heart balloons float over a red letterbox full of valentines.">
+      <figcaption>A trail of rose petals leads to élan’s Valentine’s Day letterbox. Look for the little hearts tucked under the awning.</figcaption>
+    </figure>
+    <figure class="birthday">
+      <img src="birthday.png" alt="A tiered birthday cake with candles sits beside the salon. Balloon bouquets, bright bunting and wrapped gifts greet visitors.">
+      <figcaption>Birthday bunting stretches from shop to shop. The cake takes centre stage on a little table beside the salon.</figcaption>
+    </figure>
+    <figure class="winter">
+      <img src="christmas.png" alt="A star-topped tree beside élan and warm strings of bulbs along the shopfronts at dusk.">
+      <figcaption>Red bows frame the sign, and warm lights trace the awning as the shop windows glow.</figcaption>
+    </figure>
+    <figure class="autumn">
+      <img src="halloween.png" alt="Carved pumpkins flank the door, paper bats hang above the windows and orange flags span the eaves.">
+      <figcaption>Paper bats and pumpkin faces greet customers. Amber leaves pick up the colour of the roof tiles.</figcaption>
+    </figure>
+    <figure class="rain">
+      <img src="rainy.png" alt="Blue hydrangeas around the salon sign, two striped umbrellas and ripples in shallow puddles.">
+      <figcaption>Blue hydrangeas spill over the window boxes. A yellow umbrella stands out against the wet paving.</figcaption>
+    </figure>
+    <p>These are stills from a 3D design study. Switching views leaves your game and music untouched.</p>
+  </main>
+</body>
+</html>

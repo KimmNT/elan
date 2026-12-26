@@ -1,69 +1,32 @@
 # élan · Outdoor seasons
 
-**Proposed first milestone.** Give the existing three-row, riverside town a distinct seasonal appearance. Keep its small Vietnamese neighbourhood character, softly stylized houses, matte materials and warm window light. Walking through town should feel familiar in every season, with new details around the same landmarks. See the [town layout](stores-town.md#the-town-in-three-rows-built-december-24) and [art direction](art-direction/salon-collections.md).
+Visit [town](../town.html) on a trip or in the standalone demo. Open **Settings → Town decorations** to preview any of the six looks. Choose **Calendar** to follow the date again. Leaving the page or reloading clears a preview. Entering a shop in the same town page keeps it.
 
-## Shopfront study
+## Calendar and art direction
 
-[Compare all six views](art-direction/town-seasons/index.html) locally. Each still uses the existing 3D street and the same camera. Start with Tết 2027 and use the arrow keys or tap a label to compare decorations. All six are concept renders.
+[The outdoor calendar](../src/town/events/calendar.ts) reads UTC on entry, at midnight and on returning to a hidden tab. Birthday and Tết are one-time events in 2027. The owner chose the Birthday date and the Tết start. The end of Tết allows Valentine’s Day to follow it directly. No player birthday is collected.
 
-| Tết 2027 | Valentine’s Day | Birthday |
+| When | Look | At élan and around town |
 | --- | --- | --- |
-| ![Red lanterns, yellow mai blossoms and a potted kumquat tree](art-direction/town-seasons/tet-2027.png) | ![Rose heart and red letterbox](art-direction/town-seasons/valentine.png) | ![Tiered cake and balloon bouquets](art-direction/town-seasons/birthday.png) |
+| January 21, 2027 | Birthday | A cake with candles, wrapped gifts, balloons, bunting and confetti. |
+| February 1–13, 2027 | Tết 2027 | A red and gold plaque, mai blossoms, lucky envelopes, kumquats and strings of lanterns. |
+| February 14 each year | Valentine’s Day | A rose heart, sealed valentines, a letterbox, heart garlands and petals. |
+| October | Halloween | Painted pumpkins, paper bats, plum flags and orange foliage. |
+| December | Christmas | A decorated tree, gifts, red bows, evergreen garlands and a door wreath. |
+| Remaining days | Rainy season | Umbrellas, hydrangeas, blue paving and still puddles with rings of reflected light. |
 
-| Christmas | Halloween | Rainy season |
-| --- | --- | --- |
-| ![Red bows and warm lights](art-direction/town-seasons/christmas.png) | ![Paper bats and pumpkins](art-direction/town-seasons/halloween.png) | ![Blue hydrangeas and wet paving](art-direction/town-seasons/rainy.png) |
-
-## Celebrations
-
-Treat special occasions as temporary decorations over the current outdoor season. Keep the player’s music selection independent. The gallery does not set dates or collect a birthday.
-
-| Occasion | At élan | Around town |
-| --- | --- | --- |
-| Tết • Lunar New Year 2027 | A gold-lettered Tết 2027 plaque above the salon sign, yellow mai blossoms hung with lucky envelopes and a kumquat tree in a red pot. | Strings of red silk lanterns between the shop windows carry the warm evening light down the street. |
-| Valentine’s Day | Roses form a heart along the eaves. A small red letterbox holds sealed valentines beside the pink awning. | Carry the heart garlands onto neighbouring balconies and scatter rose petals along the curb. |
-| Birthday | A tiered cake with piped icing, candles and tiny wrapped gifts sits on a skirted table. Balloon bouquets frame the entrance. | Repeat the colours in the flags above the shops. Leave a little confetti along the pavement. |
-
-For a playable pass, move the cake table, letterbox, larger trees, gifts, umbrellas and pumpkins into existing non-walkable areas. Keep the rain still or omit it for comfort. Before scheduling celebrations, decide whose birthday is celebrated, how players opt in and which decorations take priority on overlapping dates.
-
-## Seasonal looks
-
-| Season | Daylight | Dusk |
-| --- | --- | --- |
-| Rainy season | A just-after-rain afternoon. Sage and deeper leaf greens, blue-grey paving with a few still puddles, mauve and pink flowers, soft cloudy daylight. The canal stays jade. | Warm amber lanterns and windows contrast with cool blue-green banks. Puddles carry soft, fixed highlights. |
-| Halloween | Friendly and playful. Marigold, muted pumpkin orange, plum and deep green. Small painted pumpkins, cat silhouettes and paper bats on shopfronts. Keep tropical foliage. | Steady golden pumpkin and purple lantern details beneath the existing warm street lights. |
-| Christmas | A Vietnamese Christmas streetscape with red ribbons, evergreen garlands, cream stars and warm brass. Keep the greenery, terracotta roofs and clear pavements. | Soft gold and warm white bulbs on garlands, a star and decorated trees. All lights remain steady. |
-
-Use restrained accents with the existing building-specific colours. The three looks should remain identifiable from the high illustrated view as well as beside a shop on foot. Avoid simulated snowfall, decorative ice or autumnal bare trees that would suggest a different climate.
-
-## Where the decorations go
-
-Use [layout.ts](../src/town/layout.ts) for row offsets and landmark positions, and make props at consistent heights relative to the existing models.
-
-| Landmark | Rainy season | Halloween | Christmas |
-| --- | --- | --- | --- |
-| **élan**, middle row (`x=0`) | Blue-green trim in the existing planter flowers and small damp paving patches beside the entrance. | One tiny carved pumpkin inside each existing planter footprint, with paper bats above the shop windows. | A wreath beside the sign and cream-and-gold garland along the sage awning. |
-| **Café**, front row (`x=-14`) | A deeper teal parasol and damp paving around the terrace edges. | Pumpkin motif on the café sign or window boxes and plum parasol trim. | Red ribbon around the parasol pole and little golden stars above the windows. |
-| **Park**, around the west fountain (`x=-4.1, z=14.51`) | Lush fern-green beds and a few shallow, flat puddle decals near the existing flower border. | Low pumpkins and ochre flowers within the fountain's existing flower border. | One decorated tree at an existing park tree position, with red bows or gold stars around the fountain border. |
-
-Later, repeat a small neighbourhood motif at the Décor and Fashion storefronts, the City Hall columns and Library windows. Both bridges may have small accents attached to the outside of their existing rails. Leave signs, doors, sidewalks, landings and the view of the canal clear.
+[Compare the original shopfront studies](art-direction/town-seasons/index.html) locally. The playable version fits the props around the walkable pavement and uses the existing town camera. The preview changes neither the [salon season](../src/content/salon.ts) nor orders, the Music box, selected music or the save format.
 
 ## Implementation and comfort
 
-- [The game's calendar](../src/content/salon.ts) currently resolves October UTC to `Halloween`, December UTC to `Christmas` and all other months to `Rainy season`. During a trip, display `game.state.season` and update after a calendar change or save refresh. The standalone no-save demo can use the same `season(Date.now())` helper. Keep the audio lists, selected music source and Music box ownership independent of the outdoor appearance. No new save fields or purchases are needed for the first three seasons.
-- Model the seasonal additions as small, reusable geometry and per-season palettes near the existing [street builder](../src/town/street.ts). Give `makeStreet` a season setter and let [map.ts](../src/town/map.ts) invalidate the view when it changes. Separate outdoor palettes from the interior lighting. Reuse the same scene for Walk, 3D and Illustrated modes, while applying the existing dusk fraction independently of season. The [outing clock](../src/town/visit.ts) already fades from dawn to day by 09:00 and from about 15:20 to night by 17:00.
-- Build static decorations first. Preserve existing camera framing and follow speed. No extra camera motion, shake, zoom pulses, lightning, flashing bulbs, full-screen rain or moving reflection effects. Use small, world-space details and a softened palette to suggest wet weather. If weather animation is proposed later, make it optional, and fully suppress it when `prefers-reduced-motion` is enabled. Keep the existing reduced-motion treatment for camera transitions and row fades.
-- Reuse the street's seeded placements, instanced geometry, materials and district culling. Let decorations on façades fade with the parent row, including their materials, so the owner stays visible. Avoid new shadow-casting lights and expensive reflections. Static lights can use emissive materials and existing dusk updates. When the season changes, update visibility or colours, invalidate the static sun shadow map once if necessary, and reuse the existing dirty-frame rendering. No extra idle render loop or per-frame geometry creation.
-- [Navigation](../src/town/paths.ts) already defines the walkable paving, alley (`x=-3.6`), side connectors, canal crossings, furniture and park obstructions. Keep physical decorations inside existing blocked footprints or on the building surfaces. Flat decals must not change floor height. Preserve the arched bridge (`x=4`) and flat bridge (`x=-17.5`) clearance, route stops, labels, and the owner's and cat's visibility.
+- [The street](../src/town/street.ts) reuses the existing three rows, paths, landmarks and interiors. [Seasonal dressing](../src/town/events/street.ts) uses the positions in [layout.ts](../src/town/layout.ts). Each row gets separate trim that inherits its current fade. Park decorations sit along the existing fountain borders. Old groups and GPU buffers are released when the look changes.
+- [The renderer](../src/town/map.ts) shares these decorations between Walk, 3D map and Illustrated. Switching looks refreshes the lighting at the current time of day. The camera, reduced-motion behaviour and frame loop stay the same. Bulbs, puddles and raindrops stay still.
+- Keep the [walking routes](../src/town/paths.ts), alley beside élan, both bridge landings, door labels and owner marker clear. Solid bases stay against the buildings or inside fountain beds. Flat petals and puddles do not change floor height.
 
-## First milestone and acceptance
+## Regression checks
 
-Implement only the three landmark treatments in the table and the outdoor palette/dusk variation, using current procedural assets. No costume changes or new interactive objects in this first pass. Expand to the rest of town after the owner reviews this sample.
-
-- [ ] In a disposable preview, exercise all three season values, day and dusk, in Walk, 3D and Illustrated. Capture the same landmark viewpoints for comparison. Changing a season twice restores the original geometry and palette without duplicates or stale glow.
-- [ ] Verify a trip from élan and a standalone town visit. Reload and cross a calendar boundary using a controlled clock fixture. Switch music sources, disable Music and check Music box ownership under the same game season. The outdoor scene stays consistent in every case.
-- [ ] Walk or tap from the salon to the back lane, the café and the park using both bridges where appropriate. Check the cat and NPC paths, doors, map pins, proximity labels and row fade. Keep the same route clearance and walking controls.
-- [ ] Check desktop and tablet in the normal and reduced-motion modes, plus the existing standalone map on a narrow screen. The season is readable at the café, élan and park without camera changes or moving overlays. At dusk the owner marker and interaction labels are still clear.
-- [ ] Compare renderer calls, geometry count and walking/idle frame times with the unmodified town on the same device and route. Investigate persistent frame-time increases or visible stutter. Idle rendering and the static shadow update cadence should stay comparable. Run `npm test` (including the town layout, path, hit, camera, calendar and seasonal tests) and `npm run build`.
-
-Update the public landing page and project log when the first outdoor seasonal treatment ships, with matched shots and remaining verification.
+1. Run [the date and scene tests](../tests/town-events.test.mjs). Check UTC boundaries in 2027 and the same dates the following year. Preview each look twice. Check the original colours return and faded rows do not leave floating decorations.
+2. In town Settings on a trip and in the demo, select a look, resume and switch between Walk, 3D map and Illustrated. Switch to dusk and back. Choose Calendar and reload. Check the English and Vietnamese choices and the door back to élan.
+3. On a disposable save, check that changing outdoor decorations leaves music and orders alone. Change the music preference and check the street stays the same. Cross midnight both with and without a manual preview.
+4. Walk the back lane and both bridges. Inspect the café, park, salon, pins, pets, neighbours and the two shop-next-door states. Repeat on tablet and desktop with normal and reduced motion. Check that the narrow standalone view can still pan.
+5. For device performance work, compare renderer calls, geometry and walking frame times on the same hardware and route. Check for stutter on a slower tablet. See the [project log](project-log.md) for completed checks and open items.

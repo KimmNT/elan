@@ -10,6 +10,7 @@ export type SettingsHost = {
   movement(mouse?: boolean): boolean
   touch: boolean
   town?: boolean
+  townDecorations?(): HTMLElement
   musicBox(): boolean
   save(): void
 }
@@ -35,6 +36,7 @@ export function settingsBody(host: SettingsHost) {
 export function bindSettings(root: ParentNode, host: SettingsHost) {
   const body = root.querySelector<HTMLElement>('.settings-body')
   if (!body) return
+  if (host.townDecorations) body.prepend(host.townDecorations())
   body.querySelector('[data-settings-movement]')!.replaceChildren(cards({
     label: t('Movement'), value: host.movement() ? 'mouse' : 'keys',
     options: [

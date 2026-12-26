@@ -22,6 +22,8 @@ The starter furniture qualifies during Opening Day weeks. Equipping a different 
 
 Use **Décor** to buy fixed floor and wall finishes or unlock custom wall paint. **Bills** shows utilities, rent, payroll and interest. Opening the next day pays the total. A shortfall at closing unlocks a 500-coin loan. See the [daily costs and repayment example](progression.md#daily-bills-and-loans).
 
+In town, open **Settings → Town decorations** to preview any of [six outdoor looks](town-seasons.md) for this visit. Calendar uses UTC. Birthday appears on January 21, 2027, Tết on February 1–13, 2027 and Valentine’s Day each February 14. Other dates follow the salon season. Previews leave music, orders and saved progress alone.
+
 Every place has its own sound under the music. Listen for room air in the salon, crowds at the restaurant and café, steel at the gym, and the river, birds and paper near the park, City Hall and Library. The **Music box** (120 coins at Décor in town) unlocks the soft piano everywhere. Sound starts on the first click, tap or key. A speaker button appears if the browser holds it back. The Settings gear in the salon and town controls music, place sounds and effects independently.
 
 ![Custom wall color, checkerboard tiles, blush leaves and a kitten](../landing/images/custom-salon.webp)

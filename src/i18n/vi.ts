@@ -4,6 +4,9 @@
  * Customer names stay English, as the project brief asks.
  */
 export const vi: Record<string, string> = {
+  'Town decorations': 'Trang trí thị trấn', 'Calendar · {look}': 'Theo lịch · {look}',
+  'Birthday': 'Sinh nhật', 'Tết 2027': 'Tết 2027', 'Valentine’s Day': 'Lễ Tình nhân',
+  'Preview for this visit. Music and orders stay the same.': 'Xem thử trong lần ghé thăm này. Nhạc và đơn hàng vẫn giữ nguyên.',
   // Game-wide Settings sound controls.
   'About sound': 'Giới thiệu âm thanh',
   'Place sounds': 'Âm thanh môi trường',

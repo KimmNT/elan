@@ -12,6 +12,7 @@ import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
 import { places, type Place } from './street.ts'
 import { createMap } from './map.ts'
+import { townDecorations } from './events/settings.ts'
 import { browserStore, savedLook, sharedStore } from '../storage/progress.ts'
 import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
@@ -697,7 +698,9 @@ const time = find('button#time')
 const settingsButton = find<HTMLButtonElement>('button#settings'),
   settingsPanel = find<HTMLDialogElement>('#settings-panel')
 settingsButton.append(createElement(Settings))
+const decorations = townDecorations(look => map?.setLook(look))
 const settingsHost: SettingsHost = {
+  townDecorations: decorations.control,
   musicBox: () => !!game?.state.musicBox,
   movement(mouse) {
     try {
@@ -952,12 +955,13 @@ if (!canvas.getContext('webgl2', { antialias: true })) {
   holdPage(false)
   loanNote()
 } else {
-  await document.fonts.load('600 28px Fraunces').catch(() => {})
+  await document.fonts.load('600 28px Fraunces', 'élan Tết 2027').catch(() => {})
   setup()
 }
 
 function setup() {
   map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
+  decorations.refresh()
   // A reload while in a store starts on the pavement outside it.
   const at = params.get('at') as Room | null
   // The gym too: a reload during a workout starts outside its door, with no game in progress and nothing counted.

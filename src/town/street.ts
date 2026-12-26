@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { buildDecor, disposeDecor } from './events/decor.ts'
+import { decoratePark, decorateRow, townPalette } from './events/street.ts'
+import type { TownLook } from './events/calendar.ts'
 import { streetTrees, gap, alley, connector } from './paths.ts'
 import { rows, places, bridges, type RowId } from './layout.ts'
 
@@ -71,13 +74,22 @@ export function makeStreet(scene: T.Scene) {
     frame.updateMatrix()
     batches.get(key)!.items.push([frame.matrix.clone(), material === kit.paint ? c : '#ffffff'])
   }
+  const recolor: ((palette: Map<string, string>) => void)[] = []
+  const seasonal = townPalette('Christmas', green)
   function flush(group: T.Group | T.Scene) {
     for (const { shape, material, items } of batches.values()) {
       const mesh = new T.InstancedMesh(shape, material, items.length)
       mesh.castShadow = mesh.receiveShadow = material instanceof T.MeshStandardMaterial && Object.values(kits).some(k => k.paint === material)
+      const tinted: [number, string][] = []
       items.forEach(([transform, c], i) => {
+        if (seasonal.has(c)) tinted.push([i,c])
         mesh.setMatrixAt(i, transform)
         mesh.setColorAt(i, new T.Color(c))
+      })
+      if (tinted.length) recolor.push(palette => {
+        const color = new T.Color()
+        for (const [i,c] of tinted) mesh.setColorAt(i, color.set(palette.get(c) ?? c))
+        mesh.instanceColor!.needsUpdate = true
       })
       group.add(mesh)
     }
@@ -134,7 +146,7 @@ export function makeStreet(scene: T.Scene) {
     for (let i = -2; i <= 2; i++) ball(pick(green), x + i * 0.14, base + 0.8, z, 0.25, 0.95, 0.31, 0, -i * 0.53)
     flowers(x, base + 0.65, z + 0.21, 0.5)
   }
-  function tree(x: number, z: number, h: number, blossom = false) {
+  function tree(x: number, z: number, h: number, blossom = false, spread = 1) {
     pole('#80523e', x, h * 0.32 - 0.1, z, h * 0.094, h * 0.65 + 0.2, h * 0.094)
     for (const dir of [-1, 1]) box(wood, x + dir * 0.102 * h, h * 0.47, z, h * 0.052, h * 0.4, h * 0.05, 0, -dir * 0.64)
     for (let i = 0; i < 11; i++) {
@@ -143,10 +155,10 @@ export function makeStreet(scene: T.Scene) {
       const s = (0.33 + random() * 0.23) * h
       ball(
         pick(blossom ? pink : green),
-        x + Math.cos(a) * r,
+        x + Math.cos(a) * r * spread,
         h * (0.65 + i * 0.024),
         z + Math.sin(a) * r,
-        s,
+        s * spread,
         s * 0.95,
         s,
       )
@@ -294,6 +306,7 @@ export function makeStreet(scene: T.Scene) {
   })
 
   // The middle row, today's main street: Nail supply, the shop next door, élan, Fashion and a shop for rent.
+  let tetSign: T.Mesh
   const empty = new T.Group(),
     spa = new T.Group()
   inRow('middle', () => {
@@ -315,12 +328,11 @@ export function makeStreet(scene: T.Scene) {
     house(0, 0.25, 5.21, '#ffdfb4', tea, ['#477465', '#598374', '#4d7063'])
     awning(0, 2.62, 0.33, 4.85, '#78a082')
     box(tea, 0, 3.47, 0.63, 2.38, 1.02, 0.19)
+    tetSign = sign('Tết 2027', 0, 4.75, .94, 2.36, .76, '#bd111f', '#ffea96')
+    add(tetSign)
     add(sign('élan', 0, 3.47, 0.74, 2.26, 0.92, tea, '#ffefbe'))
     for (const dir of [-1, 1]) {
-      planter(dir * 2.18, 1.01)
       box(tea, dir * 1.78, 3.19, 0.62, 1.24, 0.31, 0.48)
-      flowers(dir * 1.8, 3.44, 0.66, 1.27)
-      for (let j = 0; j < 8; j++) flowers(dir * (2.34 + random() * 0.14), 5 - j * 0.23, 0.47, 0.44 - j * 0.04)
     }
     // The shop next door, west of élan: shutters and a heart until the pedicure spa preview opens it.
     const shop = x('shop')
@@ -428,7 +440,9 @@ export function makeStreet(scene: T.Scene) {
   groupScenery = true
   // Street trees in the gaps between lots, and flowers at their feet.
   streetTrees.forEach(({ x: tx, z }, i) => {
-    tree(tx, z - 0.45, 2.87, i % 3 === 1)
+    // Keep the street tree beside élan narrow enough to see the window display.
+    const besideSalon = tx === 3 && z === rows.middle.z + .9
+    tree(tx, z - 0.45, 2.87, i % 3 === 1, besideSalon ? .54 : 1)
     flowers(tx, 0.2, z + 0.1, 1.18)
   })
   // Ground north of the canal, and neighbouring blocks behind the back row and beyond the rows' ends.
@@ -636,13 +650,38 @@ export function makeStreet(scene: T.Scene) {
     }
     signs.forEach((m) => mix('#ffffff', '#ffdba5', m.color))
   }
+  const facades = Object.fromEntries(rowIds.map(id => [id, {
+    group: groups[id], materials: [...Object.values(kits[id]), ...rowSigns[id]],
+  }])) as Record<RowId, { group: T.Group; materials: T.Material[] }>
+  let decorations: T.Group[] = []
+  function decorate(look: TownLook) {
+    decorations.forEach(disposeDecor)
+    const park = buildDecor(d => decoratePark(d, look))
+    scene.add(park)
+    decorations = [park]
+    tetSign.visible = look === 'Tết 2027'
+    const palette = townPalette(look, green)
+    recolor.forEach(apply => apply(palette))
+    for (const id of rowIds) {
+      const trim = buildDecor(d => decorateRow(d, look, id))
+      trim.position.z = rows[id].z
+      groups[id].add(trim)
+      decorations.push(trim)
+      const materials = new Set<T.Material>([...Object.values(kits[id]), ...rowSigns[id]])
+      trim.traverse(obj => {
+        if (!(obj instanceof T.Mesh)) return
+        obj.material.transparent = kits[id].paint.transparent
+        obj.material.opacity = kits[id].paint.opacity
+        materials.add(obj.material)
+      })
+      facades[id].materials = [...materials]
+    }
+  }
   return {
     boat,
     lighting,
-    /** Each row's group and every material it draws with, for fading a row that covers the owner. */
-    rows: Object.fromEntries(
-      rowIds.map(id => [id, { group: groups[id], materials: [...Object.values(kits[id]), ...rowSigns[id]] as T.Material[] }]),
-    ) as Record<RowId, { group: T.Group; materials: T.Material[] }>,
+    decorate,
+    rows: facades,
     previewSpa(open: boolean) {
       empty.visible = !open
       spa.visible = open

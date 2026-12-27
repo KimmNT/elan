@@ -1,10 +1,11 @@
 import {
   createElement, BookOpen, Brush, Coffee, Dumbbell, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun,
-  Sparkles, Sunrise, UtensilsCrossed, X, Coins, Settings,
+  Sparkles, Sunrise, UtensilsCrossed, X, Coins, Settings, Receipt,
 } from 'lucide'
 import { bindSettings, movementKey, settingsBody, type SettingsHost } from '../ui/settings.ts'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
+import { reportBody } from '../ui/report.ts'
 import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
 import { defaultLook } from '../content/wardrobe.ts'
 import type { Pet } from '../content/home.ts'
@@ -70,10 +71,11 @@ function lose() {
   sound?.stop()
 }
 const claim = game && playHere(lose)
-// The street's or the room's song (after the music box), sound bed and effects. The demo town, with no salon, is silent.
+// The street's or the room's music, sound bed and effects. The demo town, with no salon, is silent.
 // It starts on the street; a reload inside a room switches it there as the room opens (enterStore).
 const sound = game ? createPlayer('street', {
   owns: () => !away && !!claim?.stillHere(),
+  season: () => game?.state.season ?? '',
   musicBox: () => !!game?.state.musicBox,
 }) : null
 /** The park, City Hall and the Library grow louder as the owner walks near them on the street. */
@@ -105,6 +107,7 @@ function refresh() {
   // A workout belongs to the old copy: end it before the game is swapped, so its result can never reach the new one.
   const training = workout.open
   workout.cancel()
+  if (settingsPanel.open && settingsPanel.querySelector('.day-money')) settingsPanel.close()
   // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
   const store = shopping
   closeStore()
@@ -407,7 +410,19 @@ if (trip) {
   purseGain.className = 'purse-gain'
   purseGain.setAttribute('aria-hidden', 'true')
   purse.append(createElement(Coins), purseN, purseGain)
-  needsBar.querySelector('.needs')!.append(purse)
+  const reportButton = document.createElement('button')
+  reportButton.type = 'button'
+  reportButton.className = 'town-bills'
+  reportButton.setAttribute('aria-haspopup', 'dialog')
+  reportButton.append(createElement(Receipt), t('Bills & report'))
+  reportButton.onclick = () => {
+    if (!game || !canOpenPanel() || stale() || !claim?.stillHere()) return
+    const s = game.state
+    if (s.phase === 'closed') game.readReport()
+    openPanel(reportButton, t('Day {n}', { n: s.day }),
+      t(s.phase === 'closed' ? 'Closing report' : 'Today so far'), reportBody(s))
+  }
+  needsBar.querySelector('.needs')!.append(purse, reportButton)
   let purseShown: number | null = null
   let purseGame = game
   let gainTimer = 0
@@ -701,6 +716,7 @@ settingsButton.append(createElement(Settings))
 const decorations = townDecorations(look => map?.setLook(look))
 const settingsHost: SettingsHost = {
   townDecorations: decorations.control,
+  season: () => game?.state.season ?? '',
   musicBox: () => !!game?.state.musicBox,
   movement(mouse) {
     try {
@@ -717,22 +733,27 @@ const settingsHost: SettingsHost = {
     if (!away && !bedtime) game?.save()
   },
 }
-function openSettings() {
+// Both panels pause the clock and release movement inputs until dismissed.
+let panelTrigger = settingsButton
+function openPanel(trigger: HTMLButtonElement, label: string, title: string, body: string) {
+  panelTrigger = trigger
   map?.walk.stop()
   map?.room?.stop()
-  settingsPanel.innerHTML = '<div class="label">élan</div><h1 id="settings-title">' + t('Settings') + '</h1>' +
-    settingsBody(settingsHost) + '<div class="settings-actions"><button class="primary" type="button">' + t('Resume') + '</button></div>'
-  bindSettings(settingsPanel, settingsHost)
+  settingsPanel.innerHTML = '<div class="label">' + label + '</div><h1 id="settings-title">' + title + '</h1>' +
+    body + '<div class="settings-actions"><button class="primary" type="button">' + t('Resume') + '</button></div>'
+  if (trigger === settingsButton) bindSettings(settingsPanel, settingsHost)
   settingsPanel.querySelector<HTMLButtonElement>('.settings-actions button')!.onclick = () => settingsPanel.close()
   settingsPanel.showModal()
+  settingsPanel.scrollTop = 0
 }
 // Not while going to bed or on the morning card (they hold the screen), nor over a talk, a store menu, a workout or a
 // catalog: those keep their own focus, so finish or close them first.
+const canOpenPanel = () => !bedLocked() && !away && !talk.open && !menu.open && !workout.open && !shopping
 settingsButton.onclick = () => {
-  if (!bedtime && !dawn && !away && !talk.open && !menu.open && !workout.open && !shopping) openSettings()
+  if (canOpenPanel()) openPanel(settingsButton, 'élan', t('Settings'), settingsBody(settingsHost))
 }
 settingsPanel.onclose = () => {
-  settingsButton.focus()
+  panelTrigger.focus()
   // The E prompt was hidden while the panel showed; show it again for whatever the owner stands at.
   if (inStore) roomPrompt(map?.room?.near ?? null)
 }

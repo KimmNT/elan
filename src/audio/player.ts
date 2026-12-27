@@ -3,16 +3,19 @@ import { effectSrc, placeBed, spotBed, spots, trackSrc, tracks, type Effect, typ
 import { t } from '../i18n/index.ts'
 import { enter, next, remember, type Queues } from './playlist.ts'
 import { soundOptions, type SoundSettings } from './prefs.ts'
+import { seasonalVideos } from './seasonal.ts'
+import { openVideos } from './youtube.ts'
 import './player.css'
 
 /**
  * The page's sound: one player per top-level page that plays the salon (the salon floor or the town), never in the
- * store or wardrobe frames. Three layers on their own volumes: the song (only once the Décor store's music box is
- * bought), the place's sound bed, and short effects. Nothing plays until the player taps, clicks or presses a key
+ * store or wardrobe frames. Three layers on their own volumes: music (piano by default),
+ * the place's sound bed, and short effects. Nothing plays until the player taps, clicks or presses a key
  * (the browser's autoplay rule), and nothing plays while the page is hidden or another page holds the salon.
  */
 export interface PlayerHooks {
   owns(): boolean // this page still holds the salon (src/ui/elsewhere.ts)
+  season(): string
   musicBox(): boolean // read from the current game each time, so a refreshed game is picked up
 }
 export interface Player {
@@ -71,7 +74,16 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   // Still this page's sound to play and to remember: not stopped, not hidden away, still holding the salon.
   const owner = () => !stopped && !gone && hooks.owns()
   const active = () => owner() && !!ctx && ctx.state === 'running' && !document.hidden
-  const wantSong = () => active() && hooks.musicBox() && settings.music.on && settings.music.volume > 0
+  const musicOn = () => active() && settings.music.on && settings.music.volume > 0
+  let videoKey = ''
+  let failedList = ''
+  let closeVideos: (() => void) | undefined
+  function stopVideos() {
+    closeVideos?.()
+    closeVideos = undefined
+    videoKey = ''
+  }
+  const wantSong = () => musicOn() && !videoKey
   const wantBeds = () => active() && settings.places.on && settings.places.volume > 0
 
   function volumes() {
@@ -249,13 +261,30 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     settings = soundOptions.get()
     if (!active() || !settings.effects.on || settings.effects.volume === 0) silenceEffects()
     volumes()
+    const videos = musicOn() ? seasonalVideos(hooks.musicBox(), hooks.season()) : []
+    // A transient video outage should never overwrite the player's saved music season.
+    const list = videos.join(':')
+    if (failedList !== list) failedList = ''
+    const key = list && failedList !== list ? [place, settings.music.volume, list].join(':') : ''
+    if (key !== videoKey) {
+      stopVideos()
+      videoKey = key
+    }
     // With no song wanted, a running context is success (place sounds); a wanted song removes the button once it plays.
     if (active() && !wantSong()) unblock()
     startSong()
+    if (key && !closeVideos) closeVideos = openVideos(place, videos, settings.music.volume, musicOn, () => {
+      failedList = list
+      refresh()
+    })
     startBeds()
     clearInterval(ticker)
-    // Every 3 s: remember the position, or stop if the song is no longer wanted (Start over took the box, say).
-    if (wantSong()) ticker = window.setInterval(() => (wantSong() ? savePosition() : refresh()), 3000)
+    // The calendar can change while the owner is in town.
+    const season = hooks.season()
+    if (musicOn()) ticker = window.setInterval(() => {
+      if (!musicOn() || season !== hooks.season()) refresh()
+      else if (wantSong()) savePosition()
+    }, 3000)
   }
 
   function silenceEffects() {
@@ -266,6 +295,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
 
   /** Hidden or leaving: remember the position, then silence everything at once and drop any pending start. */
   function hush() {
+    stopVideos()
     savePosition()
     token++
     silenceEffects()
@@ -287,6 +317,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     refresh()
   })
   const unsubscribeSound = soundOptions.subscribe(refresh)
+  addEventListener('elan:music-source', refresh)
 
   return {
     setPlace(to) {
@@ -296,6 +327,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       place = to
       current = null
       token++
+      if (closeVideos) return refresh()
       if (ctx && songFade) {
         const now = ctx.currentTime
         songFade.gain.cancelScheduledValues(now)
@@ -340,6 +372,8 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       token++
       silenceEffects()
       unsubscribeSound()
+      removeEventListener('elan:music-source', refresh)
+      stopVideos()
       clearInterval(ticker)
       song.pause()
       silenceBeds()

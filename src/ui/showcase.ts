@@ -5,6 +5,8 @@ import {
 import { deliveryPrice, restockLimits, restockSets, stock, supplies } from '../content/recipes.ts'
 import { defaultLook } from '../content/wardrobe.ts'
 import { vi } from '../i18n/vi.ts'
+import { musicSeasonPicker } from './music-season.ts'
+import { season } from '../content/salon.ts'
 import { button, cards, checkbox, confirmDialog, dropdown, icon, slider, stepper, toggle, tooltip } from './controls'
 import type { OwnerPreview } from '../world/owner-preview.ts'
 
@@ -18,7 +20,7 @@ let screen = 0
 let portrait: OwnerPreview | undefined
 const t = (en: string, vn: string) => vietnamese ? vn : en
 const defaults = () => ({
-  movement: 'keys', music: true, places: true, effects: false,
+  movement: 'keys', music: true, places: true, effects: false, musicSource: 'piano',
   auto: true, threshold: 2, amount: 'single', limit: '150',
   order: 'name', price: 28, owned: false,
   look: defaultLook('female')
@@ -43,8 +45,8 @@ function settings(panel: HTMLElement) {
   })
   const sound = node('h2', '', t('Sound', 'Âm thanh'))
   sound.append(tooltip(t('About music', 'Về nhạc nền'), t(
-    'A music box from Décor unlocks background music. Place sounds and effects are available from the start.',
-    'Hộp nhạc ở cửa hàng Nội thất mở khóa nhạc nền. Âm thanh môi trường và hiệu ứng có sẵn từ đầu.'
+    'Piano, place sounds and effects are available from the first click, tap or key.',
+    vi['Piano, place sounds and effects are available from the first click, tap or key.']
   )))
   const rows = node('div', 'rows')
   function channel(key: 'music' | 'places' | 'effects', label: string, icon: IconNode) {
@@ -54,6 +56,8 @@ function settings(panel: HTMLElement) {
   channel('places', t('Place sounds', 'Âm thanh môi trường'), Leaf)
   channel('effects', t('Sound effects', 'Hiệu ứng âm thanh'), AudioLines)
   panel.append(movement, sound, rows)
+  panel.append(musicSeasonPicker(text => t(text, vi[text] ?? text), season(Date.now()), demo.musicSource, [],
+    value => { demo.musicSource = value }))
 }
 
 function restock(panel: HTMLElement) {

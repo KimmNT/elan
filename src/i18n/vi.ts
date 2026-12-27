@@ -8,12 +8,27 @@ export const vi: Record<string, string> = {
   'Birthday': 'Sinh nhật', 'Tết 2027': 'Tết 2027', 'Valentine’s Day': 'Lễ Tình nhân',
   'Preview for this visit. Music and orders stay the same.': 'Xem thử trong lần ghé thăm này. Nhạc và đơn hàng vẫn giữ nguyên.',
   // Game-wide Settings sound controls.
+  'Back to piano': 'Quay lại nhạc piano',
+  'YouTube unavailable. Playing piano.': 'YouTube không khả dụng. Đang phát nhạc piano.',
+  'Press play in YouTube to start.': 'Nhấn nút phát trên YouTube để bắt đầu.',
   'About sound': 'Giới thiệu âm thanh',
   'Place sounds': 'Âm thanh môi trường',
   'Sound effects': 'Hiệu ứng âm thanh',
-  'Buy a music box at the Décor store to hear background music.': 'Mua hộp nhạc ở cửa hàng Trang trí để nghe nhạc nền.',
-  'A music box from the Décor store unlocks background music. Place sounds and effects are available from the start.':
-    'Hộp nhạc ở cửa hàng Trang trí mở khóa nhạc nền. Âm thanh môi trường và hiệu ứng có sẵn từ đầu.',
+  'Piano, place sounds and effects are available from the first click, tap or key.':
+    'Nhạc piano, âm thanh môi trường và hiệu ứng có sẵn ngay từ lần nhấp, chạm hoặc bấm phím đầu tiên.',
+  'Music source': 'Nguồn nhạc',
+  'élan piano': 'Piano élan',
+  '{season} · YouTube': '{season} · YouTube',
+  'Music season': 'Mùa nhạc',
+  'In town': 'Trong phố',
+  'Automatic': 'Tự động',
+  'Everyday plays élan piano all year.': 'Chọn Thường ngày để nghe nhạc piano của élan quanh năm.',
+  'Automatic follows the town calendar.': 'Chế độ Tự động chọn nhạc theo mùa trong phố.',
+  'Only the music changes.': 'Chỉ nhạc thay đổi, mùa trong phố vẫn giữ nguyên.',
+  'Piano plays until this playlist is ready.': 'Bạn sẽ nghe piano cho đến khi có danh sách nhạc này.',
+  'Keep the YouTube player visible while its music plays.': 'Hãy giữ trình phát YouTube hiển thị khi nhạc đang phát.',
+  'The Music box at Décor lets you save a music season or follow the calendar.': 'Với hộp nhạc ở cửa hàng Trang trí, bạn có thể lưu mùa nhạc yêu thích hoặc để nhạc tự đổi theo mùa.',
+  'Seasonal music is coming later.': 'Nhạc theo mùa sẽ có sau.',
   'Sound settings could not be saved and will last only on this page.': 'Không thể lưu cài đặt âm thanh; lựa chọn chỉ có hiệu lực trên trang này.',
   // Standalone town preview
   'élan · Riverside': 'élan · Phố ven sông',
@@ -405,6 +420,21 @@ export const vi: Record<string, string> = {
   'A little more care around the edges next time.': 'Lần sau tỉ mỉ hơn ở phần viền nhé.',
 
   // Closing report
+  'Bills & report': 'Hóa đơn và báo cáo',
+  'Today so far': 'Tạm tính hôm nay',
+  'Starting balance': 'Số dư đầu ngày',
+  'Earned today': 'Thu hôm nay',
+  'Spent today': 'Chi hôm nay',
+  'Borrowed today': 'Vay hôm nay',
+  'Loan repayment': 'Trả nợ gốc',
+  'Estimated bills': 'Hóa đơn dự tính',
+  'Automatic loan at bedtime': 'Tự động vay khi đi ngủ',
+  'Shortfall so far': 'Số tiền còn thiếu',
+  'Wake up with': 'Số dư khi thức dậy',
+  'After estimated bills': 'Còn lại sau hóa đơn dự tính',
+  'Bills by store': 'Hóa đơn theo cửa hàng',
+  'élan · Nail salon': 'élan · Tiệm móng',
+  'Day details': 'Chi tiết trong ngày',
   'Closing report': 'Báo cáo cuối ngày',
   'Day {n} · Salon closed': 'Ngày {n} · Tiệm đã đóng cửa',
   'Total income': 'Tổng thu',
@@ -924,10 +954,10 @@ export const vi: Record<string, string> = {
     'Đêm qua élan đã vay {n} xu để trả hóa đơn. Hãy trả nợ ở mục Hóa đơn trong tiệm.',
   // The Décor store's music box (December 25).
   'Music box': 'Hộp nhạc',
-  'Music plays wherever you go.': 'Nhạc phát ở mọi nơi bạn đến.',
-  'Wind it once and soft piano plays wherever you go, in the salon and all over town.':
-    'Lên dây một lần, tiếng piano nhẹ nhàng sẽ phát ở mọi nơi bạn đến, trong tiệm và khắp thị trấn.',
-  'Music box bought. Music plays wherever you go.': 'Đã mua hộp nhạc. Nhạc phát ở mọi nơi bạn đến.',
+  'Pick a music season in Settings or let it follow the town calendar.': 'Chọn mùa nhạc trong Cài đặt hoặc để nhạc tự đổi theo mùa trong phố.',
+  'Coming later': 'Sẽ có sau',
+  'Music box bought. Choose your music season in Settings.':
+    'Đã mua hộp nhạc. Chọn mùa nhạc trong Cài đặt.',
   'Your salon changed in another tab. Leave the store and come back to buy.':
     'Tiệm của bạn vừa thay đổi ở một thẻ khác. Hãy rời cửa hàng rồi quay lại để mua.',
   'Couldn’t save. Your coins are unchanged.': 'Không lưu được. Số xu vẫn như cũ.',

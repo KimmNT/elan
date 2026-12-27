@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { settingsBody } from '../src/ui/settings.ts'
+import { musicChoices, settingsBody } from '../src/ui/settings.ts'
+import { availableSeasons } from '../src/audio/seasonal.ts'
+import { musicSeasons } from '../src/ui/music-season.ts'
 import { vi } from '../src/i18n/vi.ts'
 
 const host = (extra = {}) => ({ movement: () => false, touch: false, musicBox: () => false, save() {}, ...extra })
@@ -14,12 +16,32 @@ test('Settings provides mounts for movement, sound and language in order', () =>
   assert.match(html, /data-settings-unsaved role="status" hidden/)
 })
 
-test('music box hint reflects ownership, without hiding sound settings', () => {
+test('seasonal source controls reflect availability and ownership without hiding sound settings', () => {
   const without = settingsBody(host())
   const withBox = settingsBody(host({ musicBox: () => true }))
-  assert.match(without, /Buy a music box at the Décor store/)
-  assert.doesNotMatch(withBox, /Buy a music box at the Décor store/)
+  assert.match(without, /data-settings-sound/)
   assert.match(withBox, /data-settings-sound/)
+  assert.match(withBox, /data-settings-season/)
+  assert.doesNotMatch(without, /data-settings-season/)
+  if (availableSeasons.length) {
+    assert.match(without, /data-settings-music/)
+    assert.match(without, /Keep the YouTube player visible/)
+    assert.match(without, /Music box at Décor/)
+  } else {
+    assert.match(without, /Seasonal music is coming later/)
+    assert.doesNotMatch(without, /data-settings-music/)
+  }
+})
+
+test('the Music box shows all five choices even when only one playlist is ready', () => {
+  assert.deepEqual(musicChoices(['Christmas']), [
+    { value: 'piano', label: 'élan piano' },
+    { value: 'Christmas', label: 'Christmas · YouTube' },
+  ])
+  assert.deepEqual(musicSeasons(text => text).map(({value, label}) => [value, label]), [
+    ['auto', 'Automatic'], ['piano', 'Everyday'], ['Christmas', 'Christmas'],
+    ['Halloween', 'Halloween'], ['Rainy season', 'Rainy season'],
+  ])
 })
 
 test('movement and language guidance remains appropriate to the host', () => {
@@ -34,7 +56,13 @@ test('movement and language guidance remains appropriate to the host', () => {
 
 test('new sound text has Vietnamese translations', () => {
   for (const text of ['About sound', 'Place sounds', 'Sound effects',
-    'Buy a music box at the Décor store to hear background music.',
-    'A music box from the Décor store unlocks background music. Place sounds and effects are available from the start.',
+    'Piano, place sounds and effects are available from the first click, tap or key.',
+    'Music source', 'élan piano', '{season} · YouTube', 'Automatic', 'Music season', 'In town',
+    'Everyday plays élan piano all year.', 'Automatic follows the town calendar.',
+    'Only the music changes.', 'Piano plays until this playlist is ready.',
+    'Keep the YouTube player visible while its music plays.',
+    'The Music box at Décor lets you save a music season or follow the calendar.', 'Seasonal music is coming later.',
+    'Pick a music season in Settings or let it follow the town calendar.', 'Coming later',
+    'Music box bought. Choose your music season in Settings.',
     'Sound settings could not be saved and will last only on this page.']) assert.ok(vi[text], text)
 })

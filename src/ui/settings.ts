@@ -1,5 +1,7 @@
 import { Keyboard, Mouse, Music, Leaf, AudioLines } from 'lucide'
+import { musicSeasonPicker } from './music-season.ts'
 import { soundOptions, type Layer } from '../audio/prefs.ts'
+import { availableSeasons, chooseMusicSource, musicSource } from '../audio/seasonal.ts'
 import { languages, language, setLanguage, t } from '../i18n/index.ts'
 import { cards, dropdown, toggle, tooltip } from './controls/index.ts'
 
@@ -12,6 +14,7 @@ export type SettingsHost = {
   town?: boolean
   townDecorations?(): HTMLElement
   musicBox(): boolean
+  season(): string
   save(): void
 }
 
@@ -25,12 +28,23 @@ export function settingsBody(host: SettingsHost) {
     '<p class="settings-hint">' + t('Hold a key to walk. Combine two directions to move diagonally.') + ' ' +
       t('Right-click the floor to walk there. Right-click another spot to change course.') + '</p>' +
     '<h3>' + t('Sound') + ' <span data-settings-help></span></h3>' +
-    (!host.musicBox() ? '<p class="settings-hint">' + t('Buy a music box at the Décor store to hear background music.') + '</p>' : '') +
     '<div class="settings-sound" data-settings-sound></div>' +
+    (host.musicBox() ? '<div data-settings-season></div>' : availableSeasons.length ?
+      '<div class="settings-music" data-settings-music></div>' +
+      '<p class="settings-hint">' + t('Keep the YouTube player visible while its music plays.') + '</p>' +
+      '<p class="settings-hint">' + t('The Music box at Décor lets you save a music season or follow the calendar.') + '</p>' :
+      '<p class="settings-hint">' + t('Seasonal music is coming later.') + '</p>') +
     '<p class="settings-hint" data-settings-unsaved role="status" hidden></p>' +
     '<div class="settings-language" data-settings-language></div>' +
     '<p class="settings-hint">' + t('The game reloads in the new language. Your progress is saved first.') + '</p>' +
     '</div>'
+}
+
+export function musicChoices(seasons = availableSeasons) {
+  return [
+    { value: 'piano', label: t('élan piano') },
+    ...seasons.map(season => ({ value: season, label: t('{season} · YouTube', { season: t(season) }) })),
+  ]
 }
 
 export function bindSettings(root: ParentNode, host: SettingsHost) {
@@ -47,7 +61,7 @@ export function bindSettings(root: ParentNode, host: SettingsHost) {
   }))
   body.querySelector('[data-settings-help]')!.replaceChildren(tooltip(
     t('About sound'),
-    t('A music box from the Décor store unlocks background music. Place sounds and effects are available from the start.')
+    t('Piano, place sounds and effects are available from the first click, tap or key.')
   ))
   const note = body.querySelector<HTMLElement>('[data-settings-unsaved]')!
   const settings = soundOptions.get()
@@ -67,6 +81,17 @@ export function bindSettings(root: ParentNode, host: SettingsHost) {
       },
     }))
   }
+  function changeMusic(value: string) {
+    const saved = chooseMusicSource(value)
+    note.textContent = saved ? '' : t('Sound settings could not be saved and will last only on this page.')
+    note.hidden = saved
+  }
+  const box = body.querySelector('[data-settings-season]')
+  if (box) box.replaceChildren(musicSeasonPicker(t, host.season(), musicSource(true), availableSeasons, changeMusic))
+  const source = body.querySelector('[data-settings-music]')
+  if (source) source.replaceChildren(dropdown({
+    label: t('Music source'), value: musicSource(false), options: musicChoices(), change: changeMusic,
+  }))
   const picker = dropdown({
     label: t('Language'), value: language,
     options: languages.map(item => ({ value: item.id, label: item.name })),

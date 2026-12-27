@@ -2,9 +2,7 @@ import { canPaint, formula, hasRecipe, missingSupplies, recipes, stepsFor } from
 import { handle } from '../content/handles.ts'
 import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
-import { bills } from '../game/studio.ts'
 import { reportBody } from './report.ts'
-import { reportOf } from '../game/report.ts'
 import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
@@ -162,12 +160,11 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   function report() {
     const s=game.state
     if (!canReport()) return
-    const due=bills(s)
     const finances=()=>shopPanel(game,'Bills',report,practice)
     const actions:Action[]=[['Stay in salon',back],['Decorate',upgrades],['Bills',finances],['Walk outside',()=>{back();walkOut()},'primary']]
     game.readReport()
     panel(t('Day {n} · Salon closed',{n:s.day}),t('Closing report'),
-      reportBody(reportOf(s),{due:due.total,shortfall:due.shortfall,cash:s.cash,nextDay:s.day+1}),actions,'receipt')
+      reportBody(s),actions,'receipt')
   }
 
   function practice(d:Design,returnToBook:()=>void){
@@ -216,7 +213,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   }
   // The game's settings (shared with the town), opened from the gear in the top-right corner, not the salon menu.
   function settings() {
-    const host={movement,touch:touch.matches,musicBox:()=>game.state.musicBox,save:()=>{game.save()}}
+    const host={movement,touch:touch.matches,musicBox:()=>game.state.musicBox,season:()=>game.state.season,save:()=>{game.save()}}
     panel(t('élan'),t('Settings'),settingsBody(host),[['Resume',back,'primary']])
     bindSettings(dialog,host)
   }

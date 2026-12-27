@@ -162,7 +162,7 @@ export interface State {
   stamina: number // 0 to staminaMax(strength); walking and gym games drain it, sleep refills it; below 25 the owner walks slower
   strength: number // whole level, 1 to 10; sets the stamina tank (the gym raises it)
   strengthProgress: number // 0–1 toward the next Strength level
-  musicBox: boolean // bought once at the Décor store: the song plays in every place (version 16)
+  musicBox: boolean // bought once at the Décor store: manual or automatic music season (version 16)
   // Version 17. The owner-wide staff uniform unlock (bought once at the Décor store, good in every store) and each store's
   // chosen pair, as palette ids from src/content/uniform.ts (never colours). A store with no pair wears the default pair.
   uniformUnlock: boolean

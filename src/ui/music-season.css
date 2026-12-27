@@ -1,0 +1,29 @@
+.music-season { margin-top: 1em; container-type: inline-size }
+.music-season .ec-cards { grid-template-columns: repeat(5, 1fr); gap: .4em }
+.music-season .ec-cards legend { width: 100%; margin-bottom: .6em }
+.music-season legend span {
+  float: right; background: var(--ui-wash); color: var(--ui-sage);
+  padding: .16em .75em; border-radius: var(--ui-round); font: 750 .82em/1.5 Nunito, sans-serif;
+}
+.music-season .ec-cards .ec-card {
+  flex-direction: column; justify-content: start; gap: .45em;
+  min-width: 0; padding: .75em .15em; font-size: .84em; text-align: center; line-height: 1.25;
+}
+.music-season .ec-card svg:first-of-type {
+  box-sizing: content-box; width: 23px; height: 23px; border-radius: 50%;
+  color: var(--ui-sage); background: #edebde; padding: 7px;
+}
+.music-season .ec-card:has([value="piano"]) svg:first-of-type { background: #f9e6c7; color: #88552c }
+.music-season .ec-card:has([value="Christmas"]) svg:first-of-type { background: #d8ebe1; color: #226448 }
+.music-season .ec-card:has([value="Halloween"]) svg:first-of-type { background: #ffe0c4; color: #a34824 }
+.music-season .ec-card:has([value="Rainy season"]) svg:first-of-type { background: #dcecf5; color: #356080 }
+.music-season .ec-card svg:last-child { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px }
+.music-season p { margin: .55em 0; font-size: .88em; color: var(--ui-muted) }
+@container (max-width: 475px) {
+  .music-season .ec-cards { grid-template-columns: repeat(6, 1fr) }
+  .music-season .ec-cards .ec-card { grid-column: span 2 }
+  .music-season .ec-cards .ec-card:nth-of-type(-n+2) { grid-column: span 3 }
+}
+@container (max-width: 320px) {
+  .music-season legend span { display: block; float: none; width: fit-content; margin-top: .4em }
+}

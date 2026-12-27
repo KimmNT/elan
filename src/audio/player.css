@@ -18,3 +18,36 @@
 }
 .sound-resume svg { width: 24px; height: 24px }
 .sound-resume:focus-visible { outline: 3px solid #f7d596; outline-offset: 3px }
+
+/* Keep native video controls visible. The return button sits outside the iframe. */
+.seasonal-player, .seasonal-notice {
+  position: fixed;
+  z-index: 45;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 65px);
+  background: #23392f;
+  color: #fff9ea;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 4px 16px #3c1f1730;
+  font: 700 14px Nunito, sans-serif;
+}
+.seasonal-player iframe {
+  display: block;
+  width: clamp(356px, 26vw, 480px);
+  height: clamp(201px, 14.625vw, 270px);
+  border: 0;
+}
+.seasonal-player button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.seasonal-player button:hover, .seasonal-player button:focus-visible { background: #405945 }
+.seasonal-notice { padding: 12px 16px }

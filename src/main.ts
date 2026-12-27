@@ -108,8 +108,8 @@ const claim = playHere(()=>{
   shared?.close()
   sound.stop()
 })
-// The salon's song (after the music box), its room sound and effects; silent while another page holds the salon.
-const sound = createPlayer('salon', { owns: () => !restored && claim.stillHere(), musicBox: () => game.state.musicBox })
+// The salon's music, its room sound and effects; silent while another page holds the salon.
+const sound = createPlayer('salon', { owns: () => !restored && claim.stillHere(), musicBox: () => game.state.musicBox, season: () => game.state.season })
 // Panels opened from the computer (the Team panel's uniform colours) write only while this page still plays the salon, over the latest save.
 setPageCheck({ stillHere: () => !restored && claim.stillHere(), stale: () => !!shared?.stale })
 function reload() {
@@ -314,7 +314,7 @@ function open() {
       && world.target('outside')?.near) act('outside')
   })
   let watered = game.state.watered.length
-  // The song follows the music box as it changes (Start over erases it, by click or by keyboard).
+  // Start over removes the Music box, so automatic selection must return to piano.
   let boxHeard = game.state.musicBox
   // The 23:30 warning shows once a day. A save already past it at load (or at midnight) does not warn again.
   let warned = clockMinutes(game.state)>=warning ? game.state.day : 0

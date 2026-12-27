@@ -6,6 +6,7 @@ import { petPrice } from '../game/studio.ts'
 import { shopImage } from '../world/index.ts'
 import { t } from '../i18n/index.ts'
 import { musicBoxPrice } from '../content/sound.ts'
+import { availableSeasons } from '../audio/seasonal.ts'
 import { symbol } from './pictures.ts'
 import { buyMusicBox, musicBoxOffered, type PurchaseCheck } from './music-box.ts'
 import { buyUniform, uniformOffered } from './uniform.ts'
@@ -22,9 +23,10 @@ let musicNote = ''
 function musicBoxCard(game:SalonGame) {
   const s=game.state
   const action=s.musicBox?'<span class="equipped">'+t('Owned')+'</span>':
-    '<button data-musicbox class="primary" '+(s.cash<musicBoxPrice?'disabled':'')+'>'+t('Buy')+' · '+t('{n} coins',{n:musicBoxPrice})+'</button>'
+    availableSeasons.length?'<button data-musicbox class="primary" '+(s.cash<musicBoxPrice?'disabled':'')+'>'+t('Buy')+' · '+t('{n} coins',{n:musicBoxPrice})+'</button>':
+    '<button disabled>'+t('Coming later')+'</button>'
   return '<article class="product music-box"><span class="music-box-icon">'+symbol('Music box').outerHTML+'</span><div><b>'+t('Music box')+'</b>'+
-    '<small>'+t(s.musicBox?'Music plays wherever you go.':'Wind it once and soft piano plays wherever you go, in the salon and all over town.')+'</small>'+
+    '<small>'+t('Pick a music season in Settings or let it follow the town calendar.')+(availableSeasons.length?'':' '+t('Seasonal music is coming later.'))+'</small>'+
     action+'<small role="status">'+musicNote+'</small></div></article>'
 }
 
@@ -114,10 +116,10 @@ export function bindDecor(root:HTMLElement, game:SalonGame, type:DecorType|undef
   }
   // Only the Décor store draws this button, and only with the town's claim and freshness checks to hand.
   on('[data-musicbox]',b=>{
-    if(!check)return
+    if(!check||!availableSeasons.length)return
     b.disabled=true // a double press reaches the game once; the redraw shows Owned
     const result=buyMusicBox(game,check)
-    musicNote=result==='bought'?t('Music box bought. Music plays wherever you go.'):
+    musicNote=result==='bought'?t('Music box bought. Choose your music season in Settings.'):
       result==='stale'?t('Your salon changed in another tab. Leave the store and come back to buy.'):
       result==='unsaved'?t('Couldn’t save. Your coins are unchanged.'):''
     // A lost claim shows the town's takeover notice; the catalog stays as it was.

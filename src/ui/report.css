@@ -1,0 +1,18 @@
+/* Readable on the salon's paper and in the town's dialog. */
+.day-money { font-variant-numeric: tabular-nums; line-height: 1.35 }
+.day-money .money-row { display: flex; justify-content: space-between; gap: 1em; padding: .38em 0 }
+.day-money b { white-space: nowrap }
+.day-money .wake-balance {
+  margin: .45em 0; padding: .35em .8em; border-radius: 12px;
+  background: #405840; color: #fffaf0; font-weight: 800; font-size: 1.15em;
+}
+.day-money .wake-balance b { color: #ffe0a2 }
+.day-money small { display: block; color: #655a4a; font-size: .88em }
+.day-money h2 { font: 800 1em/1.3 Nunito, sans-serif; margin: 1.2em 0 .45em }
+.day-money summary { cursor: pointer; padding: .75em 0; font-weight: 800 }
+.day-money .store-bill { padding: 0 .85em; background: #eae6d9; border-radius: 12px }
+.day-money .store-bill[open] { padding-bottom: .5em }
+.day-money .store-bill summary b { float: right }
+.day-money .store-bill .money-row { font-size: .94em; border-top: 1px solid #d6cfc0 }
+.day-money p { margin: .5em 0 }
+.day-money summary:focus-visible { outline: 3px solid #af7138; outline-offset: 2px }

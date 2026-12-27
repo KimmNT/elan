@@ -7,7 +7,7 @@ export const musicBoxOffered = (store: string | undefined) => store === 'decor'
 export interface PurchaseCheck {
   stillHere(): boolean
   stale(): boolean
-  bought?(): void // the page's player starts the song at once
+  bought?(): void // the page refreshes its available music choices
 }
 
 /**

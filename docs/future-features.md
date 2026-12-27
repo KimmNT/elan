@@ -1,20 +1,20 @@
 # élan feature investigations · December 18, 2026
 
-The game saves in this browser. Audio is in preview. The decisions below describe planned features.
+The game saves in this browser. Piano and place sounds are playable. Seasonal playlists await their first videos. The decisions below describe planned features.
 
 ## Sound first
 
 ### One playlist for every store
 
-**Confirmed December 25.** Players choose **élan music** or **YouTube**. The developers curate both playlists and handle all additions and removals. Players have no playlist editor or URL field.
+**Updated December 26.** Piano is free after the first input. Developers add authorized, embeddable HTTPS video URLs to [the seasonal lists](../src/content/seasonal.ts), one per entry. Every populated list is freely available. The Music box adds five choices in the salon and town. Automatic follows the calendar. Everyday keeps the piano. Christmas, Halloween and Rainy season stay selected year-round. A missing or unavailable list leaves piano playing without erasing the choice. No player URL field.
 
 For the selected source, every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
 
-**Proposed controls.** Offer the source choice in Sound settings alongside separate on/off switches for music, place sounds and effects. Stop the previous source before starting another. Muting music leaves the salon sounds available.
+**Controls.** Offer the source choice in Sound settings alongside separate on/off switches for music, place sounds and effects. Stop the previous source before starting another. Muting music leaves the salon sounds available.
 
-**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). If the playlist is unavailable, offer a switch back to élan music.
+**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). Players can switch back to piano below the video. If all entries fail, the game resumes piano.
 
-**Suggested playback.** Give each location its own shuffle and remember its position when the player leaves. Only the place the player visits should be audible, even while staff run other stores. Avoid replaying the song the player just heard on entering a different store when another track is available.
+**Playback.** Each location shuffles the list and remembers its position in the tab. Only the place the player visits should be audible, even while staff run other stores. Avoid replaying the song the player just heard on entering a different store when another track is available.
 
 **Playtest.** With several tracks, compare a full cycle at élan, the café and Décor. Each should play every track once in a different sequence. With a single preview track, every location can play it without waiting for a different order.
 
@@ -37,6 +37,10 @@ Reuse the [versioned save](../src/storage/progress.ts) as a single snapshot. Loa
 If both copies changed, pause and show day, owner, wallet and last sync for each. Keep a backup of the displaced copy. Mixing two ledgers risks duplicate receipts and loan payments. A reset should explicitly say which salon it erases and invalidate stale devices. Keep controls and audio volume device-specific.
 
 Prove the handoff with two browsers. Finish a set on A, pay on B, then reconnect an offline A and confirm the guest cannot pay again. Repeat with an active technician, an older save, a failed upload, sign-out on a shared machine and an attempt to read another account’s row.
+
+## Outdoor seasons
+
+The [six town looks](town-seasons.md) are playable. Town decorations follow the UTC calendar and allow previews independently of music. Further checks include the two bridge routes and performance on physical tablets.
 
 ## A seasonal garden
 

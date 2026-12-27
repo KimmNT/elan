@@ -65,7 +65,7 @@ export function outing(game: SalonGame) {
       const p = (minutes - opens) / (shiftEnd - opens), t = Math.min(1, Math.max(0, (p - 0.79) / 0.21))
       return t * t * (3 - 2 * t)
     },
-    /** True while the day's report waits unread (it opens through élan's door or at waking). */
+    /** True until the owner reads the closing report in the salon or opens Bills & report in town. */
     get reportDue() {
       const r = game.state.report
       return game.state.phase === 'closed' && !!r && r.day === game.state.day && r.unread

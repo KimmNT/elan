@@ -1,4 +1,4 @@
-/** Music and place sounds. The music box is bought once at the Décor store; it unlocks the song in every place. */
+/** Music and place sounds. The music box is bought once at the Décor store; it lets players pin a music season or follow the calendar. */
 export const musicBoxPrice = 120 // playtest value (owner's "go", December 25): the second desk's price, under a technician
 
 // Files and their provenance: public/assets/audio/. The build uses a relative base (--base=./); tests run outside Vite.

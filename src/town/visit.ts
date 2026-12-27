@@ -1,9 +1,13 @@
 import type { SalonGame, State } from '../game/api.ts'
 import type { Store } from '../ui/shop.ts'
+import type { PurchaseCheck } from '../ui/music-box.ts'
 import { clockMinutes, clockText, shiftEnd, wake, opens } from '../game/clock.ts'
 
-/** What the town hands to a store's frame: the salon, which store, and how to step back onto the street. */
-export type StoreVisit = { game: SalonGame; store: Store; leave: () => void }
+/**
+ * What the town hands to a store's frame: the salon, which store, how to step back onto the street, and the town's
+ * claim and freshness (`check`), read before a purchase that must never land on another page's day.
+ */
+export type StoreVisit = { game: SalonGame; store: Store; leave: () => void; check: PurchaseCheck }
 /** What the town hands to the home frame (the wardrobe): the salon, and how to close it. */
 export type HomeVisit = { game: SalonGame; leave: () => void }
 
@@ -61,7 +65,7 @@ export function outing(game: SalonGame) {
       const p = (minutes - opens) / (shiftEnd - opens), t = Math.min(1, Math.max(0, (p - 0.79) / 0.21))
       return t * t * (3 - 2 * t)
     },
-    /** True while the day's report waits unread (it opens through élan's door or at waking). */
+    /** True until the owner reads the closing report in the salon or opens Bills & report in town. */
     get reportDue() {
       const r = game.state.report
       return game.state.phase === 'closed' && !!r && r.day === game.state.day && r.unread

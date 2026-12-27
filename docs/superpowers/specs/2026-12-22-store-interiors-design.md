@@ -4,7 +4,7 @@ Status: approved by the owner and built · 2026-12-22. Built differences: shopke
 
 ## Why
 
-Today, pressing **E** at the Nail supply, Fashion or Décor door lays the catalog straight over the street. The owner wants going into a store to feel like entering a real place: step inside, walk up to the shopkeeper, talk, and only then see the catalog. The stores are also where the town's story will grow, so the talk should be a conversation with choices, not a one-line greeting.
+Today, pressing **E** at the Nail supply, Fashion or Décor door lays the catalog straight over the street. The owner wants going into a store to feel like entering a real place: step inside, walk up to the shopkeeper, talk, and only then see the catalog. Players can also ask about nail trends or chat about the town.
 
 ## Goals
 
@@ -17,7 +17,7 @@ Today, pressing **E** at the Nail supply, Fashion or Décor door lays the catalo
 ## Non-goals
 
 - No insides for the library, restaurant, café, city hall or the rentable shops. They stay as they are today.
-- No stat changes, story branches or relationship tracking from conversations yet. The talk is built so story lines can be added later.
+- Conversations leave stats and relationships unchanged.
 - No change to what the stores sell or their prices.
 
 ## Anti-goals
@@ -45,7 +45,7 @@ Choices in every store:
 
 1. **Show me what you have**: closes the talk and opens that store's catalog. Closing the catalog returns to the store's inside, not the street.
 2. **What's new?**: one line, store-specific. At the Nail supply it names one of this week's trending styles (from the existing trend data); Fashion and Décor pick from a few short lines.
-3. **Ask about the town**: one line of town talk from a small list per shopkeeper. This is the slot the story fills later.
+3. **Ask about the town**: one line of town talk from a small list per shopkeeper.
 4. **Goodbye**: closes the talk. The owner can keep looking around or walk out.
 
 After a one-line answer (2 or 3) the choices show again. Escape closes the talk. All text goes through `t()` with Vietnamese strings added.

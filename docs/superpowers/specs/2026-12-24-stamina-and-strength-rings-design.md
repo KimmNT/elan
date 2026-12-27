@@ -13,7 +13,7 @@ The owner decided on December 24:
 - Every step costs the same. Strength sets the size of the Stamina tank, so a stronger owner takes longer to get tired.
 - Every stat shows as a ring, in the style of the hunger and thirst rings. This applies to Stamina and Strength now, and to any later stat.
 
-This replaces the earlier plan in [the stores and town story](../../stores-town-story.md#home-and-the-daily-clock). That plan had Stamina draining through the day and Strength slowing the drain.
+This replaces the earlier plan in [the stores and town guide](../../stores-town.md#home-and-the-daily-clock). That plan had Stamina draining through the day and Strength slowing the drain.
 
 ## Goals
 
@@ -63,7 +63,7 @@ The drain counts the owner's real movement. A blocked step or standing still cos
 - **Game.** `walk(metres)` lowers Stamina, never below 0, and only for a positive finite distance. `sleep()` sets Stamina to `staminaMax(strength)` in the same single write it already makes.
 - **Pages.** The salon scene, the street walker and the room walkers each report the distance the owner moved. `main.ts` (the salon) and `town/main.ts` pass it to `game.walk`, but not while the owner is away, asleep, or in another page's tab.
 - **Rings.** The stats bar draws its rings from one list: hunger, thirst, Stamina and Strength. The Stamina ring uses a lightning-bolt icon and the same low warning as the others. The Strength ring uses a dumbbell icon, shows the level number in its centre, and fills with `strengthProgress`. The words go in `aria-label` and `title`, such as "Stamina 62 of 100" and "Strength level 1". Vietnamese strings are added for each.
-- **Docs.** The story doc gets the decided rules. The landing page gets an Updates entry and the stats card. The project log gets an entry.
+- **Docs.** The town guide gets the decided rules. The landing page gets an Updates entry and the stats card. The project log gets an entry.
 
 ## Left to the builder
 

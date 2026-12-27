@@ -145,7 +145,7 @@ Add Vietnamese for every new favourite, title and shade not already in `vi.ts`.
 ### Task 5: Landing, docs, review, ship
 
 **Files:**
-- Modify: `index.html` (new top Updates entry dated 2026-12-23; lookbook/feature text if it says every guest is a woman), `docs/project-log.md` (entry), `TASKS.md` (checklist), `docs/stores-town-story.md` only if it lists guests or hosts.
+- Modify: `index.html` (new top Updates entry dated 2026-12-23; lookbook/feature text if it says every guest is a woman), `docs/project-log.md` (entry), `TASKS.md` (checklist), `docs/stores-town.md` only if it lists guests or hosts.
 
 - [ ] **Step 1:** Write the landing entry and log entry; keep `index.html` CRLF (stage with `git hash-object -w --no-filters` + `update-index --cacheinfo`).
 - [ ] **Step 2:** Run the landing gate (`verify_states.mjs` and the receipt wrapper) → `OK` and `true`; check 390 and 1280.

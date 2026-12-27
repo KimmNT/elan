@@ -141,6 +141,19 @@ header {
 #needs .purse[hidden] {
   display: none;
 }
+#needs .town-bills {
+  padding: .5em .8em;
+  color: var(--ink);
+  background: var(--milk);
+  box-shadow: var(--shadow);
+  font-weight: 800;
+  border-radius: 14px;
+  white-space: nowrap;
+}
+#needs .town-bills:hover { background: #ffedce }
+@media (max-width: 610px) {
+  #needs .needs { flex-wrap: wrap; max-width: calc(100vw - 38px) }
+}
 #needs .purse svg {
   width: 1.15em;
   height: 1.15em;

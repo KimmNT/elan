@@ -1,3 +1,125 @@
+# Store expansion: the main progression goal (owner decision, December 25; guide docs/stores-town.md#store-expansion)
+
+élan stays a relaxed nail art and management game. NPC small talk stays optional and always ends with Goodbye. No storyline, no Stress.
+
+## Confirmed rules (requirements)
+
+- R1. Every existing store has Manager mode on before another store can open.
+- R2. The player studies the new service through mini-games before opening. Hiring never bypasses study.
+- R3. A new store opens with Manager mode off. The player serves its guests personally until that store unlocks technician hiring, then builds its own team.
+- R4. Earlier stores keep running on their own: their own guests, team, bills and reputation (what else is shared or per store: D6 and D7).
+- R5. The owner stands in one store at a time, and the camera stays inside that store.
+- R6. Today's salon becomes store 1. Old saves (version 16, the music box, and every older version; each later feature that bumps the version extends the migration fixtures) carry over with no loss of orders, bills, payments, history, lookbook, staff or décor.
+- R7. Each store is a different kind of business with its own tools, items and supplies. Nothing carries over between stores except decorations (owner, December 25). Owner-approved exceptions: the music box and the staff uniform unlock are owner-wide purchases; each store keeps its own uniform colours. Supplies, staff, equipment and uniform choices never transfer.
+
+## Decisions (owner: "go with your suggestions for the open questions", December 25; prices are playtest values)
+
+- [x] D1. Store options (owner): **a hair salon or a massage and spa room**, chosen by the player at any For rent lot. Each is a totally different kind of store with its own tools, items and supplies; only decorations are shared with other stores (R7). Each store's computer sells its own supplies; the Nail supply store stays nail-only. Build order (Claude's call): the massage and spa room first, being the smaller art job, so the store loop goes live sooner; the opening flow offers only kinds that are fully built.
+- [x] D2. Study: **at the Library**, three short mini-games for the service (built like the three gym stations). Each passes at a score of 70% or more; a service is studied once all three have passed. Retries are free and unlimited (each try costs Stamina like a gym game, no coins). Passing is kept in the save.
+- [x] D3. Permit: **yes, from City Hall**, issued at once for 100 coins when the service is studied. No level or reputation gate beyond R1 and R2. It gives City Hall a purpose without adding a wait.
+- [x] D4. Property: **rent, not buy**. Opening costs 250 coins (deposit and fit-out, paid with the permit check passed); daily rent 30, on that store's own bill. First lot: **the shop just west of élan**; back, north and east come later. Any lot can hold any service.
+- [x] D5. Hiring in a new store: **at that store's own level 4**, using today's reputation thresholds (0, 3, 5, 8, 12, 20, 35) and hire prices. Its Manager mode needs the same three roles as today: a technician, a greeter and a cashier.
+- [x] D6. Shared or per store: **one shared wallet** (the owner's coins). **Per store**: level and reputation, Storage stock and restock rules, team, desks, décor, guests, bills. **Owner-wide**: look, stats, bag, pets, home, settings, studied services and permits, the music box and the uniform unlock. **Per store** also: the chosen uniform and apron colours.
+- [x] D7. Days and bills: **one clock for the whole town** (the salon clock already drives it). At bedtime each store's bills are paid exactly once for that day and listed per store on the closing report; a shortfall uses the existing automatic loan once for the total. A simulation tick never charges bills.
+
+## Implementation, in order (tests first; Codex review before each commit)
+
+- [ ] 1. Manager requirement, pure and with no UI: `managersReady(stores)` is true only when every store has Manager mode on (R1). It is one requirement of opening, not the whole eligibility (task 5). Tests: one store with Manager off fails it; on passes; two stores with the second off fail it.
+- [ ] 2. Next save version (16 is the music box, 17 the staff uniforms), a list of stores (shape fixed by D6 and D7: shared wallet and one clock; level, reputation and stock per store). Move each salon's own parts (guests, desks, team, bills, reputation, dirt and dry plants, décor, plus whatever D6 makes per store) into `stores[0]`; keep owner-wide parts (look, stats, bag, pets, home, settings, plus whatever D6 makes shared) where they are. Accept: migration tests from v15 and the older fixtures keep every order, bill, payment and history entry; all existing tests pass, moved where needed; an old live save loads in a disposable browser profile as store 1 with nothing lost (R6).
+- [ ] 3. Stores run in parallel. A staffed store the owner is not in keeps serving, earning and restocking, reusing the Manager mode tick that already runs while the owner is in town (R4). Today `Salon.advance` also drains the owner's needs (src/game/salon.ts `drain`), so ticking one copy per store could drain the owner twice or let one copy's save overwrite another's. Accept, by tests: per elapsed interval the owner's needs drain exactly once, however many stores tick; each store advances once per elapsed interval, and its daily bills are paid exactly once per store-day at the settlement point chosen in D7 (today `Salon.endDay` settles bills at bedtime), even across reloads and retries; a simulation tick never charges daily bills; nothing freezes or runs twice; covered for time spent in store 2, in town and overnight (D7 decides the day close).
+- [ ] 4. Study the new service (after D1, D2). Mini-games built like the gym stations, progress saved per service, and no hire can stand in for it (R2). Accept: tests for progress, pass mark and the hiring refusal; played live by mouse and by touch.
+- [ ] 5. Opening flow (after D3, D4). Order: the player chooses the service and the property first; then eligibility is checked as a whole: study passed for that service (R2), permit if one is needed, enough coins, the lot still vacant, and every store's Manager mode actually on right now (task 1). Validate everything before charging. Payment and the new store's creation are one save: a refusal, a stale tab or a failed write leaves coins and the property unchanged, and a repeated or double click cannot charge twice. Keep opening unavailable in the game until tasks 6 and 7 work (its door, its service and the initial hiring lock). Accept: a test for each refusal, for a stale tab and a failed write, for a repeat, and for a successful opening; live check.
+- [ ] 6. The new store's room and service, one kind at a time (massage and spa room first, then the hair salon; D1). Its interior, its own guest flow, its own tools and supply catalog on its own computer with nothing shared but décor (R7), and the service the player performs by hand; walk in and out through its own door; camera inside (R5). Accept: serve one guest end to end by mouse and by touch.
+- [ ] 7. Per-store team and Manager mode (after D5). The new store opens with Manager mode off and hiring locked until its milestone (R3); then hiring, then Manager mode with the usual confirmation. Accept: tests; turning Manager on in store 2 clears only the Manager requirement for a third store, and every other eligibility check still applies.
+- [ ] 8. Town and HUD. Show which store the owner is in, mark owned stores on the street and map, and list stores with their status (for example on the computer). Vietnamese for every new line.
+- [ ] 9. Records. Landing page entry, guide, project log, glossary, first-playable; checks at desktop and tablet sizes.
+
+**End-to-end acceptance.** From a store 1 save at level 4 with Manager mode on: study, open store 2, serve its guests personally while store 1 earns on its own, reach the hiring milestone, hire, turn on Manager mode there, and see the Manager requirement for a third store met (the rest of its eligibility still checked). Opening store 2 charges once even after a reload or a double click. Reloading at every step keeps progress, and a save from before version 16 still loads as store 1.
+
+# Music and sound (owner: "alright, go!", December 25; plan reviewed by Codex; source docs/future-features.md "Sound first")
+
+December 26 update. Piano starts free with the first input. Each place has its own ambience. Settings offers each configured YouTube list for free. The 120-coin Music box from Décor lets owners pin a music season or follow the calendar. New purchases wait until the first list is available. Confirm Sound plugin terms before a release.
+
+- [x] Six [outdoor looks](docs/town-seasons.md) follow the UTC calendar. Preview them in town Settings independently of music preferences.
+- [ ] Add authorized video URLs to [seasonal lists](src/content/seasonal.ts) and check the visible YouTube player on desktop and tablet, including autoplay, blocked embeds, room changes and return to piano.
+
+- [x] 1. (code + tests done; live check with task 4) Music box: Décor store only (not the computer), one owner-wide unlock in the save (next save version), coins + spent + musicBox in one write with rollback; tests (store yes, computer no, double press, stale tab, throwing storage, reload, Start over)
+- [x] 2. Sound settings in localStorage `elan.sound` (music, place sounds, effects: on/off + volume); tests (place sounds default 100%: Codex mixed them at -32 to -39 LUFS under the piano's -19)
+- [x] 3. Playlist rule: per-place queue incl. street and home, track id + offset apart from the save, removed track, one-track continuity, skip just-heard only with an alternative; tests
+- [x] 4. One player per playing top-level page (none in catalog or wardrobe frames): gesture start, stop on claim loss and pagehide, pause when hidden, ignore late loads, resume only with claim + visible, rebind after refresh, tap-to-resume; checks for two windows, Back, a purchase from a catalog frame, blocked audio, missing file
+  - Code in src/audio/player.ts (+ main.ts, town/main.ts). Live-checked by t61: gesture start, salon song + sound, takeover by a second window, street → gym switch. Rest handed to the playtest session (t63), brief in the job's tmp/m-playtest-brief.md
+- [x] 5. Place sounds: a loop per room, park / City Hall / Library fade by distance on the street; files from Codex (Sound plugin)
+  - Files copied to public/assets/audio/ with Codex's README.txt (provenance, terms to confirm before a public release); gapless buffer loops; distance fade in code, live check with t63
+- [x] 6. Salon door, checkout, cap and brush effects. Re-entry, hidden frames and bedtime leave no backlog.
+- [x] 7. Sound controls use the existing Settings modal and its movement, clock, focus, bedtime and claim guards.
+- [x] 8. Separate on/off switches for music, place sounds and effects. The mix levels remain internal.
+- [x] 9. Records and checks: landing page entry, project log, first-playable, README; tsc, npm test, build, landing gate; desktop and tablet; Codex review before the commit
+
+# Game settings outside the store (owner decision, December 25; build right after the music commit)
+
+Owner: Settings controls the game, not a store, so it leaves the salon's pause menu; any setting that belongs to one store stays inside that store. A gear button in the same top-right corner on the salon and town pages.
+
+- [x] 1. Shared Settings panel (new module) for the salon and the town: Movement, Sound (placeholder until task 8 of Music and sound), Language; titled "Settings", not "Salon settings"; tests for what the panel offers
+- [x] 2. Gear icon button (Lucide, aria-label and title "Settings", translated) next to the wallet and menu in the salon, and in the same top-right corner in the town; Escape and focus return as the other panels; works with touch
+- [x] 3. Remove Settings from the salon's ☰ menu; store-only settings (staff uniform colours, future restock rules) live in that store's menu
+- [x] 4. Records: landing page update entry (it now says Settings is in the pause menu), project log; desktop and tablet; Codex review before the commit
+  - Reviewed by the élan review session (two town blockers fixed: clock ran under the panel; panel stuck open at midnight). Live: salon and town pass (playtest), and the six follow-ups pass: clock still under the panel, a 00:00 save from another window closes the panel and bedtime runs normally (the panel writes nothing), gear refused over talk / catalog / menu / workout, Escape focus, store room keys, Play here from a second window. Not tried: the gear while the jump-rope game runs.
+
+# Staff uniforms (owner decision, December 25; build after Music and sound)
+
+Why: in a full room the owner can't tell their staff from customers, or find themselves. Today staff take clothes and hair from the townsfolk pool, and only the apron differs, by role (src/world/scene.ts `syncEmployees`, src/world/people.ts `uniform`).
+
+Owner decisions: a uniform colour (top and trousers/skirt) and an apron colour per store, worn by every staff member there, whatever their role; no badges or role marks; bought once at the Décor store and then usable in every store, future ones included.
+Defaults taken (owner can change): 150 coins; about 10 swatches per colour chosen to stay distinct from guests' clothes (not a free picker); the owner keeps their own wardrobe outfit; customers and townsfolk never wear the chosen uniform colours; before buying, stores look as today.
+
+Codex design review (December 25) folded in below.
+
+- [x] 1. Save (version after the music box's 16; coordinate with store expansion task 3 and extend R6 fixtures): owner-wide unlock + per-store `{ uniform, apron }` as stable palette ids, never hex. Unknown ids or a half pair are repaired to a valid pair, never dropping the save. Purchase sets the store's first valid pair; a new store starts on a default pair. Without the unlock, today's role aprons and clothes stay. Sleep, hire, reload and visiting another store keep the chosen pair; Start over removes the unlock. Tests for each
+- [x] 2. Purchase in the Décor store only (not the computer), reusing `PurchaseCheck` (`src/ui/music-box.ts`): claim and freshness checked, coins + spent + unlock in one write with rollback. Each colour change also saves or rolls back under the same checks
+- [x] 3. Palette (8 uniforms and 7 aprons after the live look): about 10 named uniform colours and a set of apron colours, reserved apart from every NPC clothing colour (jackets, skirts, trousers) and the owner's wardrobe; checked side by side with NPCs at the overhead camera, at day and dusk, and in greyscale. A rule keeps the apron readable against the uniform (no equal or too-close pair). Same staff silhouette for every role
+- [x] 4. Models: `people.ts` treats `uniform` as the apron only today; resolve clothes (top, trousers or skirt, sleeves, legs) and apron separately, keeping old callers, every role and both genders. Don't mutate shared materials (`props.ts` caches by colour, so guests would change too). `scene.ts` makes employees once by key: recolour existing models on a change, keeping position, path, visibility (already away after closing), pose, serving and the cleaner's chore. Pass the pair through the `main.ts` snapshot and `WorldState`. `shop-image.ts` caches by id: key the staff preview by pair (or invalidate only it), guest portraits unchanged, no pre-rendering of every pair
+- [x] 5. Finding yourself: make the owner's existing marker (salon cone, `scene.ts`; town floor ring and arrow, `walkers.ts`) clearer in a crowded salon, without recolouring the owner or adding staff badges
+- [x] 6. Picker in the store's manage screen (élan: the salon computer): translated named swatches, checkmark and selected state for screen readers, visible focus, 44 px targets, arrow keys within each group, good contrast, a staff figure preview. Preview stays apart from the saved colours; "In use" shows only after a successful write. Uses existing or showcase-approved components (shared UI components)
+- [x] 7. Records and checks: landing page entry, project log, first-playable; four desks, both genders, day and dusk, desktop and tablet; Codex review before the commit. Records written (landing entry, project log, first-playable, README). Still unverified live (see the project log): the Décor purchase, the Uniform tab (keyboard, touch, Vietnamese), the new owner marker, the darker emerald at dusk, a real tablet.
+
+# Shared UI components (owner agreed December 25, relayed by Codex)
+
+Build a small élan component library, show it in an interactive showcase the owner tries and approves, and only then move game screens onto it.
+
+## Requirements
+- Look: the cream, sage and honey palette (today's `--paper`, `--sage`, `--honey` in src/ui/salon.css), rounded edges, subtle shadows, gentle motion, Lucide icons (already a dependency).
+- Stack: today's TypeScript and CSS, no framework. Reuse native control behaviour where practical (real `input`, `button`, `dialog`); a lightweight library is fine where it saves time, especially for an accessible dropdown.
+- Every component: mouse, keyboard and tablet touch (44 px targets on a coarse pointer); visible focus; hover, pressed, selected and disabled states; reduced motion; English and Vietnamese; a hook for optional sound feedback later (the music plan's effects layer).
+
+## Implementation, in order
+- [x] 1. Shared [tokens](src/ui/controls/tokens.css) for colours, radii, shadows, motion and focus.
+- [x] 2. [Controls](src/ui/controls/index.ts) include radio cards, checkbox, switch, dropdown, slider, stepper, tooltip and confirmation dialog.
+- [x] 3. The standalone `components.html` previews Settings, Restock, shop filters and Wardrobe with language, reduced motion and disabled states. The slider filters polish by price.
+- [x] 4. TypeScript, stepper tests, browser state and layout checks at 390 px and desktop, keyboard and tablet touch emulation, and Codex review. See the [project log](docs/project-log.md).
+- [x] 5. Owner approved the showcase on December 25.
+- [ ] 6. Move screens one at a time, each its own commit and review: Settings first (it also gets the music controls), then Restock, shop filters, Wardrobe; later screens use the library from the start (future stores, Library study, City Hall permit, music settings).
+- [ ] 7. Records: landing page entry when players see the change, project log, README.
+
+# Pending (owner put these on hold, December 25)
+
+- [ ] Home furnishings from the Décor store
+- [ ] Open live checks below that need the owner's normal browser (gym frame rate, Vietnamese screens)
+
+# Tap to walk on tablets (owner's request, December 25; design docs/superpowers/specs/2026-12-25-tap-to-walk-design.md)
+
+- [x] Tap rule: world/tap.ts (fingerTap, createTap, keepPath), tests/tap.test.mjs RED → GREEN, 7 tests
+- [x] Scene: shared walkToward, SalonWorld.approach(id), path origin, sync cancels only a mouse path on a setting change, canvas finger taps walk, canTap guard
+- [x] Labels: tap in reach uses once, out of reach walks over; follow-up click swallowed
+- [x] Words: hint strip, Walk outside without E, welcome / register lines, Settings, How to play, room hint in town, Vietnamese
+- [x] Rings show their value on a tap; canvas touch-action none; 44 px labels and HUD buttons on touch
+- [x] Checks: tsc, npm test, Playwright touch at 1024×768 and 768×1024 (Lily's whole visit by touch in both), town street and a room, desktop regression
+- [x] Codex round 1, two blockers fixed test-first: one shared tap per page (second finger, blur, cancel, bag or card anywhere ends a held press); follow-up click swallowed only for a touch on the same label (keyboard and mouse always pass). npm test 250
+- [ ] Not live-checked: guest arriving mid-walk, a real tablet; the magnet practice gesture by finger was cut short when the page reloaded (Codex's edits in the same checkout)
+- [x] Records: landing page entry and platform lines, first-playable, README, project log
+- [x] vite build and landing gate
+- [x] Codex round 2 (OK)
+- [x] Commit and push to `dev` (91f9d90)
+
 # Every plant needs care (owner's request, December 24; design docs/superpowers/specs/2026-12-24-plant-care-design.md)
 
 - [x] Game rules: per-plant wilt times (staggered), dry list, cleanliness 100 − 15·spots − 25·dry, floor 0 (tests/plant-care.test.mjs RED → GREEN)
@@ -32,7 +154,7 @@
 - [x] Bug: staff walk out again when the owner comes back into the closed salon (reproduced live, root cause in `commute`, fixed, re-checked live)
 - [x] Night fade for every way into bed; morning card on waking
 - [x] No morning summary; a bedtime loan shows as a note on waking (tests/town-store.test.mjs RED → GREEN)
-- [x] Records: landing page entry and Bills copy, project log, story doc
+- [x] Records: landing page entry and Bills copy, project log, town guide
 - [x] Codex review (3 rounds: loan note visibility, reload during the card, clock and input frozen under the cards, inert page), then commit and push to `dev`
 
 # The gym (Stamina and Strength, step 3)
@@ -47,7 +169,7 @@
 - [x] 4. The workout panel: three games, result, refusals (Strength ring "max" at 10: tests/stats.test.mjs RED → GREEN)
 - [x] 5. Town wiring: entering, input ownership, clock pause, attempts, bedtime, reload, demo card, strings (Vietnamese: tests/gym.test.mjs RED → GREEN)
 - [x] Live checks (Playwright): all three games by keyboard; bench by touch at 390; level-up with carry-over and +20 Stamina; clock held during a game; Escape stop costs nothing; B and walking keys held; tired refusal; coach; reload lands outside; another tab's claim cancels a game with nothing saved; 23:59 game holds the clock, then one fade and wake at home with progress kept; demo card
-- [x] Records: landing page (Updates entry, needs and planned copy; gate OK at 390 and 1280), project log, story doc, plan copied in
+- [x] Records: landing page (Updates entry, needs and planned copy; gate OK at 390 and 1280), project log, town guide, plan copied in
 - [x] Fresh reviewer: no blockers; minors fixed (Space on buttons, focus on room click, focus after refresh, card only at the station, double click on Start)
 - [x] Codex round 1: three blockers fixed (Space keyup, panel owns the page, tired message and walking-only claims) plus its minors; tests RED → GREEN, suite 215/215
 - [x] Codex round 2: "OK to commit to dev"
@@ -65,7 +187,7 @@
 - [x] Live checks: all 15 doors reached by fast travel, cross-row walks, the fade on the lane, map views at 390 and 1280; midnight walk home from the Library's end by test
 - [ ] Frame rate against the previous build (the Playwright browser read 1.5 fps on both; check in a normal window)
 - [ ] Entering each room on a real trip from the salon (rooms are unchanged; doors checked in the demo only)
-- [x] Landing entry, project log, story doc
+- [x] Landing entry, project log, town guide
 - [x] Reviews: fresh reviewer (lane taps, card fade) and Codex (camera cut, walk lengths, taps through faded rows), all fixed; owner chose the alley beside élan and kept every road as it is
 - [x] Codex review (round 4: ok to commit), commit and push to `dev`
 - Then: step 3, the gym
@@ -77,7 +199,7 @@
 - [x] Design written (owner: only walking drains, sleep refills, Strength sets the tank, rings for every stat)
 - [x] Model: `src/content/body.ts`, `walk(metres)`, sleep refills to the tank, save version 14, tests (`tests/stamina.test.mjs`)
 - [x] Walking counted on the salon floor, the street and every room (real movement only)
-- [x] Story doc updated
+- [x] town guide updated
 - [x] Codex commits its hunger and thirst rings (30f89d7); Codex reviews the design (no blockers)
 - [x] Stamina and Strength rings on the stats bar, "You’re getting tired" note, Vietnamese strings
 - [x] Live check: street and salon walking drain; the ring turns low and the note fires below 25; sleep refills to 100; rings at 390 and 1280
@@ -98,7 +220,7 @@
 - [x] 5 Salon page: morning HUD, 23:30 warning, bedtime from the salon, Fashion shows Owned, wardrobe only at home
 - [x] 6 Town: townhouse, home room, shop hours, midnight walk or fade, waking at home with "Yesterday at élan"; live checks at 1280 and 390
 - [x] Fixed from the live run: midnight crash before the map is built, stale door button after closing time, stale bills wording (Bills, Team, landing)
-- [x] Landing entry, project log, story doc
+- [x] Landing entry, project log, town guide
 - [x] Landing gate and receipt (185 states, WCAG AA); 390 and 1280 check
 - [x] Codex review round 1: 5 blockers and 4 findings fixed (every-frame sleep, input during bedtime, stale save during the walk, midnight snap save, missing WebGL vs map not built yet, header clock, report read again, salon light after an early close, landing caption)
 - [x] Final fresh review: no Critical or Important open; minors deferred in the ledger
@@ -188,7 +310,7 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] Plan agreed and written to docs/salon-expansion.md
 - [ ] Open questions: manicure desks beyond four, room levels and prices, slot order
 - [ ] Step 1 implementation plan
-- Replaced 2026-12-21 by docs/stores-town-story.md (separate stores, town map, Manager mode story)
+- Replaced 2026-12-21 by docs/stores-town.md (separate stores, town map, Manager mode)
 
 ## Walk outside from the main salon (2026-12-22)
 - [x] Walk outside label and E at élan's door; save and open the town with the owner's look
@@ -222,11 +344,11 @@ Move the smooth trial owner (`spike-smooth.html`, `src/spike/`) into the game. G
 - [x] `npm test` 86 of 86, typecheck, build, live check at 1280 (English) and 960 (Vietnamese)
 - [x] Landing entry and team text, glossary, project log; landing at 390 and 1280, page gate
 - [x] Commit and push
-- [x] Codex review (`t5q`): stuck consultation after Buy supplies → Manager mode → Back; rule with a missing value broke the save; focus after confirm; checkbox names; "orders right away" and story wording; tests 86 of 86
+- [x] Codex review (`t5q`): stuck consultation after Buy supplies → Manager mode → Back; rule with a missing value broke the save; focus after confirm; checkbox names; "orders right away" and Manager mode wording; tests 86 of 86
 - [ ] Drive Buy supplies → Manager mode → Back live (probe confirmed the state only)
 
 ## Phase 3a · Paint the whole town (2026-12-22)
-Owner decisions: one long street that scrolls (option A); 3 shops for rent, spread apart; more NPCs; Manicure supply store 15% cheaper than the computer, no store-only items; Phase 2b deferred until the owner's story.
+Owner decisions: one long street that scrolls (option A); 3 shops for rent, spread apart; more NPCs; Manicure supply store 15% cheaper than the computer, no store-only items.
 Layout west → east, 6 units apart: Décor −31 · Library −24 · For rent −18 · Restaurant −12 · Café −6 · élan 0 · For rent 6 · Nail supply 12 · Fashion 18 · City Hall 24 · For rent 30. (City Hall moved east because its tower was cut off at the high west end.)
 - [x] Street: new buildings with their own look, signs and front props; background row, lawns and scenery widened
 - [x] Walking area and routes widened to the whole street; new props blocked

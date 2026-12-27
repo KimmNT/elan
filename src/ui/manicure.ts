@@ -75,7 +75,7 @@ function measure(i: number, strokes: Stroke[]) {
 }
 
 export function paint(start: Design, done: (quality:number, result:Design)=>void,
-  original = start, change?: (color:string)=>boolean) {
+  original = start, change?: (color:string)=>boolean, effect?: (name:'brush'|'cap')=>void) {
   // Only the local working copy changes. The confirmed request remains available for comparison.
   const design = { ...start }
   const get = (id:string) => document.getElementById(id)!
@@ -120,6 +120,7 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
   }
   function select(color:string) {
     if (drag || detail.active() || (change && !change(color))) return
+    if (color !== design.color) effect?.('cap')
     Object.assign(design,recolor(original,color))
     showShade()
     draw()
@@ -224,6 +225,7 @@ export function paint(start: Design, done: (quality:number, result:Design)=>void
     current = i
     canvas.setPointerCapture(e.pointerId)
     drag = {id:e.pointerId,points:[p]}
+    effect?.('brush')
     draw(p)
   }
   canvas.onpointermove = e=>{

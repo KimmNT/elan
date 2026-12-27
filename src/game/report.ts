@@ -1,5 +1,15 @@
 import type { DayReport, State } from './api.ts'
-import { bills } from './studio.ts'
+import { bills, loanSize } from './studio.ts'
+
+/** A live quote only. Purchases and repayments have already come out of the wallet. */
+export function daySummary(s: State) {
+  const due = bills(s)
+  const earned = s.receipts.reduce((total, receipt) => total + receipt.total, 0)
+  const { borrowed, repaid } = s.studio
+  const opening = s.cash - earned + s.spent + repaid - borrowed
+  const automaticLoan = s.phase === 'closed' ? Math.ceil(due.shortfall / loanSize) * loanSize : 0
+  return { due, earned, opening, automaticLoan, afterBills: s.cash + automaticLoan - due.total }
+}
 
 /** Today's closing report as it stands now. Unread, and not yet settled (no bills paid, no loan). */
 export function reportOf(s: State): DayReport {

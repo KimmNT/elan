@@ -9,6 +9,9 @@
   <link rel="preload" href="/assets/manicure.webp" as="image">
   <link rel="stylesheet" href="./src/ui/salon.css">
   <link rel="stylesheet" href="./src/ui/studio.css">
+  <link rel="stylesheet" href="./src/ui/controls/controls.css">
+  <link rel="stylesheet" href="./src/ui/settings-body.css">
+  <link rel="stylesheet" href="./src/ui/restock.css">
 </head>
 <body>
   <canvas id="world" aria-label="Salon floor. Move with WASD and click to interact." data-t-aria-label></canvas>
@@ -27,10 +30,11 @@
     </div>
     <div class="upper right row">
       <div class="glass row wallet"><span id="stars" title="Reputation" data-t-title></span><b id="cash"></b></div>
+      <button class="glass" id="settings" aria-label="Settings" title="Settings" data-t-aria-label data-t-title></button>
       <button class="glass" id="menu" aria-label="Salon menu and pause" title="Menu (Esc)" data-t-aria-label data-t-title>☰</button>
     </div>
     <div id="targets"></div>
-    <div class="lower left glass row controls"><kbd id="movementKey">WASD</kbd> <span data-t>Move</span> <kbd data-t>Left click</kbd> <span data-t>Interact</span></div>
+    <div class="lower left glass row controls"><kbd id="movementKey">WASD</kbd> <span data-t>Move</span> <kbd id="actKey" data-t>Left click</kbd> <span data-t>Interact</span></div>
     <div class="lower right glass row" id="tasks">
       <div class="prompt"><span id="task" role="status"></span></div><button id="skip" hidden data-t>Skip wait</button>
       <button id="decorate" hidden data-t>Decorate</button><button id="report" hidden data-t>Day report</button>

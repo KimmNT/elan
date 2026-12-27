@@ -2,13 +2,13 @@
 
 élan is a cozy nail salon management game. Start with one manicure desk, create sets for customers, and grow the salon through new services, equipment, and staff. Save your favorite sets in a lookbook so you and your technicians can use them again.
 
-## Play on desktop
+## Play on desktop or tablet
 
-Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop browser with WebGL 2. Progress saves locally for that browser and address.
+Use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL and choose **Play élan**, or go directly to `/game.html`. Use a desktop or tablet browser with WebGL 2. On a tablet, tap the floor to walk, tap a label to walk over, and tap it again to use it. Progress saves locally for that browser and address.
 
 Enter your name and choose your owner before the clock starts. Gender stays fixed for that salon. **Esc → Wardrobe** lets you rename your owner, change features and clothing, and remove the sage apron. Try on new pieces at **Computer → Fashion**. Buying adds the piece to your Wardrobe. Select **Wear now** to put it on immediately.
 
-Choose **Esc → Settings → Language → Tiếng Việt** to play in Vietnamese; new player-facing text needs an entry in `src/i18n/vi.ts`. Use WASD to walk, or choose **Esc → Settings → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
+Open **Settings** (the gear in the top-right corner) → **Language → Tiếng Việt** to play in Vietnamese; new player-facing text needs an entry in `src/i18n/vi.ts`. Use WASD to walk, or choose **Settings → Right-click to move**. Right-click the floor to walk there. Left-click Lily, follow her to the manicure desk, and confirm her order. Choose a swatch or **Mix a color** for the whole set. Drag down each nail until all five show check marks. Matching a direct request protects your art fee and possible tip. Finish, walk to the register and collect payment. Esc pauses the game and opens the salon menu.
 
 Walk to the monitor on the right counter and click **Computer**. Spend coins on reusable supplies in **Polish colors**, **Nail art** and **Equipment**. Check **Storage** for what you own or open **Recipes** to practice for free. Try Magnetic jade (14 coins) and a Magnet (12 coins), then **Offer a specialty** before confirming a direct request. See the [28 recipes and Snow Paws lesson](docs/nail-recipes.md).
 
@@ -24,7 +24,9 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 
 The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
 
-See the [future investigations](docs/future-features.md) for audio, cross-device saves and seasonal scenery.
+Open **Settings** from the gear in the salon or town to switch music, place sounds and effects on or off separately. Every place has its own sound. Piano starts on the first click, tap or keypress. Add authorized YouTube video URLs in [the seasonal lists](src/content/seasonal.ts). Players can select a populated list free in Settings. Music box owners can save any **Music season**, follow the calendar with **Automatic**, or keep **Everyday** piano. The [control preview](components.html) shows these options without spending coins. See [outdoor seasons](docs/town-seasons.md) for the six playable looks and their dates. Sound files and their provenance are in `public/assets/audio/`. See the [future investigations](docs/future-features.md) for more music sources, cross-device saves and seasonal scenery.
+
+The **Staff uniform** (150 coins, bought once at the Décor store) dresses every employee in the uniform and apron colours you choose under Team → Uniform on the salon computer.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 
@@ -34,6 +36,12 @@ Install Git and Node.js 24. On a new machine, clone [KimmNT/elan](https://github
 
 Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before resuming work. The repository includes the code, assets, instructions, project skills and development notes. Create the sessions below in the same checkout on each machine. Git does not transfer live chats, model selections, installed packages or browser saves. Keep the same local URL to reuse a save in the same browser profile.
 
+### Shared controls
+
+Run `npm run dev` and open `/components.html` to try Settings, Restock, Shop filters and Wardrobe in English or Vietnamese. The examples keep changes in memory and leave the game save, sound preferences and playing tab alone. Use **Show disabled** to check unavailable controls and **Reset preview** to try the confirmation dialog.
+
+Import the builders from [controls](src/ui/controls/index.ts) and load [controls.css](src/ui/controls/controls.css) in the page head. Provide translated labels and a change handler. Panels can listen for the bubbling `elan:control` event for future sound feedback. The owner approved this design on December 25.
+
 ### Codex sessions
 
 | Session | Model | Reasoning | Responsibility |
@@ -41,6 +49,7 @@ Read [AGENTS.md](AGENTS.md) and the [project log](docs/project-log.md) before re
 | élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, integration, review, landing page and project log |
 | élan-complex-implementation | `gpt-6.3-astra` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
 | élan-implementation | `gpt-6.2-sol` | Medium | Model integration, movement, interaction targets and routine implementation |
+| élan-UI/layout | `gpt-6.1-terra` | High | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
 | élan-art-direction | `gpt-6.1-terra` | High | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
 | élan-visual-verification | `gpt-6.1-terra` | High | Independent browser playtests, visual checks and reproduction steps |
 
@@ -49,6 +58,18 @@ Start with **élan-planning**. Agree on shared types and assign each file to one
 To set up the art session on another machine, use its row above and send this opening message.
 
 > You are élan-art-direction. Read AGENTS.md and docs/art-direction.md, then review the linked references. Coordinate file ownership with élan-planning before editing. Maintain the guide as visual decisions are approved.
+
+### Claude sessions
+
+Claude Code sessions build; **élan-planning** in Codex keeps planning and reviews every change before it is committed.
+
+| Session | herdr name | Model | Effort | Responsibility |
+| --- | --- | --- | --- | --- |
+| élan-build | `elan-build` | Opus 5.5 | High | Complex work: simulation, saves and migrations, multiple stores, touch input, test-first |
+| élan-routine | `elan-routine` | Sonnet 5.5 | Medium | Wording, translations, landing page entries, single-file fixes and records |
+| élan-playtest | `elan-playtest` | Sonnet 5.5 | Medium | Independent browser checks at desktop and tablet sizes, reproductions, screenshots and frame-rate probes |
+
+Start each session with its herdr name, for example `hc run --name elan-build claude`, so other sessions can message it with `hc send elan-build`. Give each building session its own git worktree and branch, and merge into `dev` after Codex has reviewed it, so no two sessions edit the same file at once. Record findings and fixes in the project log.
 
 ## Project files
 

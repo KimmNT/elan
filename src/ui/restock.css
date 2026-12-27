@@ -1,0 +1,11 @@
+.restock-master { align-items: stretch; }
+.restock-master > div { flex: 1 1 14em; min-width: 0; }
+.restock-master .ec-field, .restock-master .ec-binary { width: 100%; }
+.stock.restock-rules article { align-items: flex-start; min-width: 0 }
+.restock-rules article > div { flex: 1; }
+.restock-controls { display: grid; gap: .6em; margin-top: .65em; }
+.restock-controls .ec-stepper { width: 100%; grid-template-columns: auto 1fr auto; text-align: center }
+.restock-controls .ec-stepper > span { grid-column: 1 / -1; text-align: left }
+.restock-controls .ec-stepper button { padding: 0; color: var(--ui-sage); background: var(--ui-light) }
+.restock-controls .ec-cards { min-width: 0; }
+.restock-controls .ec-card { padding: .6em; gap: .25em }

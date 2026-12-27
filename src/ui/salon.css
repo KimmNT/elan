@@ -50,9 +50,6 @@ kbd+kbd{margin-left:.65em}
 .pin.chore{font-size:.79em;background:#374333e8}
 .pin.chore:after,.pin.chore.near:after{border-top-color:#374333e8}
 .pin.chore.near{color:#fffdf5;background:#435439;outline:2px solid #e7dbbd}
-.totals{display:grid;grid-template-columns:1.1fr .75fr 1.1fr;gap:.4em;background:#e8e5d7;border-radius:10px;padding:1em .8em;text-align:center;font-size:.87em;color:#655c4d}
-.totals b{display:block;font-size:1.35em;color:#394431}
-.totals span+span{border-left:1px solid #cdc8b6}
 .pin.travel{opacity:.72}
 .pin{position:fixed;transform:translate(-50%,-100%);font-size:.89em;padding:.46em .75em;white-space:nowrap;background:#302f2bd9}
 .pin::after{content:'';position:absolute;left:50%;bottom:-.41em;transform:translateX(-50%);border:.45em solid transparent;border-top-color:#302f2bd9;border-bottom:0}
@@ -92,6 +89,13 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .summary{background:#e7e5d8;padding:.83em 1em;border-radius:10px;margin-top:1em}
 .warning{background:#873e36;color:white}
 @media(max-width:850px){.controls{display:none}#task{max-width:90vw}#guide{bottom:4.8em;font-size:.85em}}
+/* Tablets: the floor takes taps without the browser zooming or offering its own menu, buttons fit a fingertip, and
+   the tap hint stays on screen in portrait. */
+#world{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+@media(pointer:coarse){
+  .pin,#menu,#settings,#care,#tasks button,.needs .bag-button{min-height:44px;min-width:44px}
+  .controls{display:flex}
+}
 @media(max-width:650px),(max-height:420px){#small{background:#302f29;display:flex!important;flex-direction:column;justify-content:center;align-items:center;padding:8vw;text-align:center;gap:2em;z-index:5}}
 
 .companion{display:block;width:100%;max-height:34vh;object-fit:contain;background:#f2e5d4;border-radius:14px}
@@ -110,7 +114,7 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .pin,.prompt,.actions button,.profile span,.tastes span,#care>span:first-child{display:flex;align-items:center;gap:.49em}
 .pin{font-weight:820;border-radius:11px}
 .pin>span {overflow:hidden;text-overflow:ellipsis;max-width:min(15em,27vw)}
-.pin:not(.near) .symbol,.prompt .symbol,.wallet .symbol,#menu .symbol{color:var(--honey)}
+.pin:not(.near) .symbol,.prompt .symbol,.wallet .symbol,#menu .symbol,#settings .symbol{color:var(--honey)}
 .pin.near .symbol{color:#8b522d}
 .pin.near.chore .symbol{color:#e7efb5}
 .pin.chore .symbol{width:1em}
@@ -127,8 +131,8 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .wallet{gap:.45em;font-weight:850}
 .wallet svg:first-child{fill:#ebb967;stroke:#ffde9a}
 #stars{border-right:1px solid #fff3;padding-right:.85em;margin-right:.4em}
-#menu{display:grid;place-items:center;width:2.65em;height:2.65em;padding:0}
-#menu .symbol{width:1.43em;height:1.43em}
+#menu,#settings{display:grid;place-items:center;width:2.65em;height:2.65em;padding:0}
+#menu .symbol,#settings .symbol{width:1.43em;height:1.43em}
 #tasks{min-height:2.8em}
 #tasks .prompt{font-size:.95em}
 #finish{font-weight:850;background:#ffdfa6}
@@ -151,7 +155,7 @@ dialog>.nailSample~.actions{clear:both}
 .pause>.label{justify-content:center}
 .pause>.label:before{content:'';height:1px;flex:1;background:#d6c29c}
 .profile{display:flex;justify-content:center;gap:1.55em;color:#525e44;font-weight:790}
-.profile svg,.totals svg{color:#956637}
+.profile svg{color:#956637}
 .destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:.68em;margin:1em 0}
 .destinations button{display:grid;justify-items:center;align-content:center;gap:.55em;padding:1.25em .18em .89em;border:1px solid #decdb7;background:#f3e7d5;color:#573e2c}
 .destinations button:nth-child(3n+2),.destinations button:nth-child(4){background:#e6ecdb;border-color:#cad0b6;color:#445235}
@@ -169,7 +173,6 @@ summary{cursor:pointer;font-weight:800}
 .tastes span{border-radius:.6em;background:#f2e6d3;color:#785133;font-size:.82em;padding:.34em .64em}
 .tastes span:nth-child(2){background:#e4eadb;color:#495e40}
 .tastes span:nth-child(3){background:#f5e1db;color:#844934}
-.totals svg{display:block;margin:0 auto .4em;width:1.6em;height:1.6em}
 .samples{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em;margin-top:1em}
 .samples div{display:grid;justify-items:center;align-content:start;gap:.7em;padding:.85em;background:#f0e5d5;text-align:center;border-radius:10px;font-size:.9em}
 .samples .nailSample{width:2.95em}
@@ -181,17 +184,14 @@ summary{cursor:pointer;font-weight:800}
 }
 @media(max-height:600px){.time .symbol{display:none}.time{display:flex}#care{width:auto}.shift{font-size:.86em}.destinations button{padding:.6em .3em}}
 
-/* Keep tomorrow's opening action alongside the other closing choices. */
+/* Keep the evening actions together beneath the report. */
 dialog.receipt{width:min(40em,94vw)}
 .receipt .actions{justify-content:space-between}
 @media(max-height:750px){
   dialog.receipt{padding:1.25em;font-size:15px}
-  .receipt .line{padding:.32em .2em}
-  .receipt .summary,.receipt .actions{margin-top:.65em;padding-top:.65em}
+  .receipt .actions{margin-top:.65em;padding-top:.65em}
   .receipt p{margin:.5em 0}
 }
 @media(max-height:640px){
-  .receipt .totals{padding:.65em}
-  .receipt .totals svg{display:none}
   .receipt h1{font-size:1.65em}
 }

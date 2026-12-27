@@ -1,9 +1,11 @@
 import {
   createElement, BookOpen, Brush, Coffee, Dumbbell, KeyRound, Flower2, House, Landmark, Shirt, Sofa, Trees, Moon, Sun,
-  Sparkles, Sunrise, UtensilsCrossed, X, Coins,
+  Sparkles, Sunrise, UtensilsCrossed, X, Coins, Settings, Receipt,
 } from 'lucide'
+import { bindSettings, movementKey, settingsBody, type SettingsHost } from '../ui/settings.ts'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
+import { reportBody } from '../ui/report.ts'
 import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
 import { defaultLook } from '../content/wardrobe.ts'
 import type { Pet } from '../content/home.ts'
@@ -11,20 +13,23 @@ import { World } from '../world/scene.ts'
 import { t, translatePage } from '../i18n/index.ts'
 import { places, type Place } from './street.ts'
 import { createMap } from './map.ts'
+import { townDecorations } from './events/settings.ts'
 import { browserStore, savedLook, sharedStore } from '../storage/progress.ts'
 import { Salon } from '../game/salon.ts'
 import type { Store } from '../ui/shop.ts'
 import { outing, wakingLoan, type HomeVisit, type StoreVisit } from './visit.ts'
 import { playHere } from '../ui/elsewhere.ts'
+import { createPlayer } from '../audio/player.ts'
+import { spotLevel, spots } from '../content/sound.ts'
+import { stops } from './layout.ts'
 import { createInterior, type Interior, type Room, type Spot } from './interior.ts'
 import { createTalk, hostOf } from './talk.ts'
 import { createMenu } from './menu.ts'
-import { lilyInSalon, lilyScene } from '../content/food-hosts.ts'
+import { lilyInSalon, lily } from '../content/food-hosts.ts'
 import { unhappy, walkFactor, type FoodPlace } from '../content/food.ts'
 import { createBag } from '../ui/bag.ts'
 import { createWorkout } from '../ui/workout.ts'
 import { canTrain, coach, stations, topStrength, type Station } from '../content/gym.ts'
-import './town.css'
 
 const find = <E extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<E>(selector)!
 translatePage()
@@ -61,9 +66,27 @@ function lose() {
   menu.hide()
   talk.hide()
   workout.cancel()
+  if (settingsPanel.open) settingsPanel.close()
   map?.room?.stop()
+  sound?.stop()
 }
 const claim = game && playHere(lose)
+// The street's or the room's music, sound bed and effects. The demo town, with no salon, is silent.
+// It starts on the street; a reload inside a room switches it there as the room opens (enterStore).
+const sound = game ? createPlayer('street', {
+  owns: () => !away && !!claim?.stillHere(),
+  season: () => game?.state.season ?? '',
+  musicBox: () => !!game?.state.musicBox,
+}) : null
+/** The park, City Hall and the Library grow louder as the owner walks near them on the street. */
+let heard = 0
+function listen(now: number) {
+  // The frame loop starts before setup() builds the map (it waits for the fonts).
+  if (!sound || !map || inStore || now - heard < 200) return
+  heard = now
+  const at = map.walk.position
+  sound.setSpots(Object.fromEntries(spots.map(s => [s, spotLevel(Math.hypot(at.x - stops[s].x, at.z - stops[s].z))])))
+}
 /** Rewrite the town's own URL from `params`, so a reload keeps what it says (a report due, the store the owner is in). */
 function writeParams() {
   const query = params.toString()
@@ -84,6 +107,7 @@ function refresh() {
   // A workout belongs to the old copy: end it before the game is swapped, so its result can never reach the new one.
   const training = workout.open
   workout.cancel()
+  if (settingsPanel.open && settingsPanel.querySelector('.day-money')) settingsPanel.close()
   // A store open on the old copy reopens on the new one, so a purchase the newer save refused is not shown as made.
   const store = shopping
   closeStore()
@@ -94,6 +118,7 @@ function refresh() {
   menu.hide()
   game = new Salon(tracked)
   trip = outing(game)
+  sound?.refresh() // the music box comes from the new copy
   // A store reopens on the new copy; the home frame (wardrobe, last night's report) just closes.
   if (store && store !== 'home') openStore(store)
   else if (browsing && inStore) talk.resume()
@@ -223,6 +248,7 @@ function goToBed() {
   talk.hide()
   workout.cancel()
   if (dialog.open) dialog.close()
+  if (settingsPanel.open) settingsPanel.close()
   use.hidden = true
   // Without WebGL 2 there is no street to walk: fade to bed at once (bedClock waits for the street otherwise).
   if (!map) return fade()
@@ -368,7 +394,7 @@ if (trip) {
     bar: needsBar,
     game: () => (away ? null : game),
     // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
-    allowed: () => !away && !dawn && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && mode === 'walk',
+    allowed: () => !away && !dawn && !bedLocked() && !talk.open && !menu.open && !workout.open && !shopping && !current && !dialog.open && !settingsPanel.open && mode === 'walk',
     release: () => {
       map?.walk.stop()
       map?.room?.stop()
@@ -384,7 +410,19 @@ if (trip) {
   purseGain.className = 'purse-gain'
   purseGain.setAttribute('aria-hidden', 'true')
   purse.append(createElement(Coins), purseN, purseGain)
-  needsBar.querySelector('.needs')!.append(purse)
+  const reportButton = document.createElement('button')
+  reportButton.type = 'button'
+  reportButton.className = 'town-bills'
+  reportButton.setAttribute('aria-haspopup', 'dialog')
+  reportButton.append(createElement(Receipt), t('Bills & report'))
+  reportButton.onclick = () => {
+    if (!game || !canOpenPanel() || stale() || !claim?.stillHere()) return
+    const s = game.state
+    if (s.phase === 'closed') game.readReport()
+    openPanel(reportButton, t('Day {n}', { n: s.day }),
+      t(s.phase === 'closed' ? 'Closing report' : 'Today so far'), reportBody(s))
+  }
+  needsBar.querySelector('.needs')!.append(purse, reportButton)
   let purseShown: number | null = null
   let purseGame = game
   let gainTimer = 0
@@ -422,12 +460,13 @@ if (trip) {
     syncLight()
     needs()
     seatLily()
+    listen(now)
     bag?.update()
     // Talking to a host, browsing their catalog or menu, or a gym workout (its card, game and result) pauses the
     // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
     // Nor are the night card (the owner sleeps at the minute they lay down) and the morning card (07:00 holds).
     const carded = dawn || bedtime === 'bed' || bedtime === 'fading'
-    if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || !!document.querySelector('iframe.store'))
+    if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || settingsPanel.open || !!document.querySelector('iframe.store'))
     last = now
     drawPurse()
     showStatus()
@@ -505,7 +544,7 @@ function openStore(store: Store) {
     else use.focus({ preventScroll: true })
   }
   closeStore = teardown
-  ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave }
+  ;(window as Window & { elanStore?: StoreVisit }).elanStore = { game: game!, store, leave, check: { stillHere: check.stillHere, stale, bought: () => sound?.refresh() } }
   frame.src = './store.html'
   frame.onload = () => frame.contentWindow?.focus()
   document.body.append(frame)
@@ -580,15 +619,16 @@ function enterStore(store: Room, at: 'door' | 'bed' = 'door') {
   if (away || inStore || bedtime) return
   refresh()
   inStore = store
+  sound?.setPlace(store)
   map.walk.stop()
-  const room = (rooms[store] ??= createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
+  const room = (rooms[store] ??=createInterior(store, game?.state.look ?? owner ?? undefined, roomPrompt))
   room.setPets(ownedPets())
   seatLily()
-  map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || !!shopping || !!bedtime, at)
+  map.enterRoom(room, roomAct, () => talk.open || menu.open || workout.open || settingsPanel.open || !!shopping || !!bedtime, at)
   // The map views, place pins and fast travel are for the street; a store visit is on foot.
   find('nav').hidden = true
   find('#pins').hidden = true
-  hint.textContent = t(walkHint)
+  hint.textContent = t(roomHint)
   params.set('at', store)
   writeParams()
   roomPrompt(room.near)
@@ -601,6 +641,7 @@ function leaveStore() {
   workout.cancel()
   closeStore()
   inStore = null
+  sound?.setPlace('street')
   map.leaveRoom()
   map.walk.arrive(store)
   find('nav').hidden = false
@@ -610,7 +651,7 @@ function leaveStore() {
   use.focus({ preventScroll: true })
 }
 function roomAct(spot: Spot) {
-  if (!inStore || away || talk.open || menu.open || workout.open || shopping || bedtime) return
+  if (!inStore || away || talk.open || menu.open || workout.open || settingsPanel.open || shopping || bedtime) return
   if (spot === 'door') return leaveStore()
   // The gym: a station opens its game's card (the owner stands at it); the coach only greets. No host, no catalog.
   if (inStore === 'gym') {
@@ -653,10 +694,10 @@ const spotLabels: Partial<Record<Spot, string>> = {
 const isStation = (spot: Spot): spot is Station => (stations as Spot[]).includes(spot)
 function roomPrompt(spot: Spot | null) {
   if (!inStore) return
-  use.hidden = !spot || talk.open || menu.open || workout.open || !!shopping || !!bedtime
+  use.hidden = !spot || away || talk.open || menu.open || workout.open || settingsPanel.open || !!shopping || !!bedtime
   if (!spot) return
   const label = spotLabels[spot]
-  const host = () => (spot === 'lily' ? lilyScene.name : inStore === 'gym' ? coach.name : hostOf(inStore as Exclude<Room, 'home' | 'gym'>).name)
+  const host = () => (spot === 'lily' ? lily.name : inStore === 'gym' ? coach.name : hostOf(inStore as Exclude<Room, 'home' | 'gym'>).name)
   find('#use span').textContent = label ? t(label) : t('Talk to {name}', { name: t(host()) })
 }
 const pins = {} as Record<Place, HTMLButtonElement>
@@ -668,6 +709,54 @@ const icons = {
 const card = find('section'),
   dialog = find<HTMLDialogElement>('dialog')
 const time = find('button#time')
+// The game's settings, from the gear in the same top-right corner as the salon's.
+const settingsButton = find<HTMLButtonElement>('button#settings'),
+  settingsPanel = find<HTMLDialogElement>('#settings-panel')
+settingsButton.append(createElement(Settings))
+const decorations = townDecorations(look => map?.setLook(look))
+const settingsHost: SettingsHost = {
+  townDecorations: decorations.control,
+  season: () => game?.state.season ?? '',
+  musicBox: () => !!game?.state.musicBox,
+  movement(mouse) {
+    try {
+      if (mouse !== undefined) localStorage.setItem(movementKey, mouse ? 'mouse' : 'keys')
+      return localStorage.getItem(movementKey) === 'mouse'
+    } catch {
+      return !!mouse
+    }
+  },
+  touch: matchMedia('(pointer: coarse)').matches,
+  town: true,
+  // Never in the middle of going to bed (the cutoff saved already, the panel is closed then anyway).
+  save: () => {
+    if (!away && !bedtime) game?.save()
+  },
+}
+// Both panels pause the clock and release movement inputs until dismissed.
+let panelTrigger = settingsButton
+function openPanel(trigger: HTMLButtonElement, label: string, title: string, body: string) {
+  panelTrigger = trigger
+  map?.walk.stop()
+  map?.room?.stop()
+  settingsPanel.innerHTML = '<div class="label">' + label + '</div><h1 id="settings-title">' + title + '</h1>' +
+    body + '<div class="settings-actions"><button class="primary" type="button">' + t('Resume') + '</button></div>'
+  if (trigger === settingsButton) bindSettings(settingsPanel, settingsHost)
+  settingsPanel.querySelector<HTMLButtonElement>('.settings-actions button')!.onclick = () => settingsPanel.close()
+  settingsPanel.showModal()
+  settingsPanel.scrollTop = 0
+}
+// Not while going to bed or on the morning card (they hold the screen), nor over a talk, a store menu, a workout or a
+// catalog: those keep their own focus, so finish or close them first.
+const canOpenPanel = () => !bedLocked() && !away && !talk.open && !menu.open && !workout.open && !shopping
+settingsButton.onclick = () => {
+  if (canOpenPanel()) openPanel(settingsButton, 'élan', t('Settings'), settingsBody(settingsHost))
+}
+settingsPanel.onclose = () => {
+  panelTrigger.focus()
+  // The E prompt was hidden while the panel showed; show it again for whatever the owner stands at.
+  if (inStore) roomPrompt(map?.room?.near ?? null)
+}
 let current: Place | null = null,
   night = false,
   open = false
@@ -698,7 +787,10 @@ let mode: Mode = 'walk'
 const use = find<HTMLButtonElement>('#use')
 const hint = find('#hint')
 const controls = find('footer')
-const walkHint = matchMedia('(pointer: coarse)').matches ? 'Tap the street to walk' : 'WASD or right-click to walk'
+const coarse = matchMedia('(pointer: coarse)').matches
+const walkHint = coarse ? 'Tap the street to walk' : 'WASD or right-click to walk'
+// Inside a room there is no street: a finger taps the floor.
+const roomHint = coarse ? 'Tap the floor to walk' : walkHint
 const actionLabels: Record<Place, string> = {
   cityhall: 'Visit City Hall',
   library: 'Visit the library',
@@ -718,8 +810,8 @@ const actionLabels: Record<Place, string> = {
 }
 // Buildings whose inside arrives later: what each is for, shown on its card for now.
 const comingSoon: Partial<Record<Place, [string, string]>> = {
-  cityhall: ['City Hall', 'Permits, leases and town news. Its doors open with élan’s story.'],
-  library: ['Library', 'Quiet shelves and old town records. It opens with élan’s story.'],
+  cityhall: ['City Hall', 'The town posts local notices here. City Hall is closed to visitors for now.'],
+  library: ['Library', 'The library keeps old photos of the shops along the river. It’s closed for now.'],
   // Seen only in the demo town: with a salon walked out of, these open their room instead.
   home: ['Home (townhouse)', 'The owner’s townhouse: a bed, a sofa and a wardrobe. Walk out of your salon in élan to go home.'],
   supply: ['Nail supply', 'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.'],
@@ -727,9 +819,9 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
   // Seen only in the demo town too: there is no Strength to train without a salon day.
   gym: ['Gym', 'A weight bench, a jump rope and a punching bag, with Coach Marcus at the desk. Each short game costs Stamina and builds Strength. Walk out of your salon in élan to train here.'],
-  rentBack: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
-  rentNorth: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
-  rentEast: ['Shop for rent', 'The shutters are down. One day its owner may move out, and élan could take the lease.'],
+  rentBack: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
+  rentNorth: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
+  rentEast: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
 }
 
 /** On a trip, a store, the restaurant or the café past its hours: "Closed · opens at {time}". */
@@ -831,7 +923,7 @@ function visit(key: Place | null) {
       visit('shop')
     })
   } else {
-    describe('Riverside park', 'Lily left a note on the bench. “Look across the water when the lanterns come on.”')
+    describe('Riverside park', 'Take a seat by the river. At dusk, the lanterns light up the water.')
     // On a trip the salon's clock sets the time of day, so only the demo can skip to dusk.
     if (!trip) action(night ? 'See the morning' : 'Wait for dusk', toggleTime)
   }
@@ -884,12 +976,13 @@ if (!canvas.getContext('webgl2', { antialias: true })) {
   holdPage(false)
   loanNote()
 } else {
-  await document.fonts.load('600 28px Fraunces').catch(() => {})
+  await document.fonts.load('600 28px Fraunces', 'élan Tết 2027').catch(() => {})
   setup()
 }
 
 function setup() {
   map = createMap(canvas, pins, visit, travel, promptFor, owner ?? undefined)
+  decorations.refresh()
   // A reload while in a store starts on the pavement outside it.
   const at = params.get('at') as Room | null
   // The gym too: a reload during a workout starts outside its door, with no game in progress and nothing counted.
@@ -933,6 +1026,8 @@ function setup() {
   })
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
+    // The settings panel holds the keys (Escape closes it); nothing walks behind it.
+    if (settingsPanel.open) return
     // Going to bed (or walking home at midnight), or the morning card: the keys do nothing until the bedroom shows.
     if (bedtime || dawn) return
     // In a store the keys walk the room; while talking or shopping they belong to the talk box or the catalog.

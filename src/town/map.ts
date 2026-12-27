@@ -2,6 +2,7 @@ import * as T from 'three'
 import { frameTown } from './camera.ts'
 import { createWalk } from './walk.ts'
 import { floorHeight } from './paths.ts'
+import { townLook, type TownLook } from './events/calendar.ts'
 import { makeStreet, places, type Place } from './street.ts'
 import { rows, rowsCovering, type RowId } from './layout.ts'
 import { placeAt } from './hits.ts'
@@ -47,7 +48,7 @@ export function createMap(
   visit: (key: Place | null) => void,
   fastTravel: (key: Place) => void,
   nearChanged: (key: Place | null) => void,
-  look?: Look,
+  ownerLook?: Look,
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true })
   renderer.shadowMap.enabled = true
@@ -57,7 +58,9 @@ export function createMap(
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 110)
   const print = printPass()
   const street = makeStreet(scene)
-  const walk = createWalk(scene, nearChanged, look)
+  let look = townLook(Date.now())
+  street.decorate(look)
+  const walk = createWalk(scene, nearChanged, ownerLook)
   const sky = new T.HemisphereLight()
   const sun = new T.DirectionalLight()
   sun.castShadow = true
@@ -164,15 +167,16 @@ export function createMap(
     dusk = Math.min(1, Math.max(0, Number(value)))
     night = dusk >= 0.5
     street.lighting(dusk)
-    mix('#fffaef', '#9896ff', sky.color)
+    const cloudy = look === 'Rainy season'
+    mix(cloudy ? '#e3f6ff' : '#fffaef', look === 'Halloween' ? '#bc91f9' : '#9896ff', sky.color)
     mix('#ffd5b9', '#a95d78', sky.groundColor)
     sky.intensity = 1.69 + (0.84 - 1.69) * dusk
-    mix('#fff0da', '#a0a5ff', sun.color)
+    mix(cloudy ? '#edfaff' : '#fff0da', look === 'Tết 2027' ? '#ffbf92' : '#a0a5ff', sun.color)
     sun.intensity = 2.02 + (1.34 - 2.02) * dusk
     placeSun()
     lanterns.forEach((light) => (light.intensity = 9 * dusk))
     room?.lighting(dusk)
-    mix('#ffe4c2', '#554672', scene.fog!.color)
+    mix(cloudy ? '#c8e1e8' : '#ffe4c2', '#554672', scene.fog!.color)
     horizon.copy(scene.fog!.color)
     renderer.shadowMap.needsUpdate = dirty = true
   }
@@ -330,6 +334,12 @@ export function createMap(
   }
   return {
     lighting,
+    setLook(next: TownLook) {
+      if (look === next) return
+      look = next
+      street.decorate(look)
+      lighting(dusk)
+    },
     walk,
     /** The x the view is centred on. */
     get focus() {

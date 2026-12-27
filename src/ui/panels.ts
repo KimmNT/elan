@@ -2,15 +2,18 @@ import { canPaint, formula, hasRecipe, missingSupplies, recipes, stepsFor } from
 import { handle } from '../content/handles.ts'
 import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
-import { bills } from '../game/studio.ts'
 import { reportBody } from './report.ts'
-import { reportOf } from '../game/report.ts'
 import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
 import { paint, setBrushHandle } from './manicure.ts'
 import { dressOwner } from './wardrobe.ts'
-import { languages, language, review, setLanguage, t, tn } from '../i18n/index.ts'
+import { review, t, tn } from '../i18n/index.ts'
+import { bindSettings, settingsBody } from './settings.ts'
+import type { Player } from '../audio/player.ts'
+
+// Touch wording only; any finger tap walks whatever the movement setting (world/tap.ts).
+const touch = matchMedia('(pointer: coarse)')
 
 export const get = (id:string) => document.getElementById(id)!
 export const dialog = document.querySelector('dialog')!
@@ -39,7 +42,7 @@ function panel(label:string, title:string, body:string, actions:Action[], style=
   dialog.scrollTop=0
 }
 
-export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean) {
+export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean, effect: Player['effect']) {
   const back = () => dialog.close()
   const dismiss:Action = ['Back to salon',back]
   const saved = (design:Design) => game.state.lookbook.some(d=>d.id===design.id)
@@ -74,9 +77,10 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
       panel(t('Set complete · {n}% technique',{n:bill.quality}),tn(bill.design.name),
         swatch(bill.design)+'<p>'+t(game.state.team.cashier
           ?'{name} is heading to the register. Your cashier will collect {total} coins.'
+          :touch.matches?'{name} is heading to the register. Tap the register to collect {total} coins.'
           :'{name} is heading to the register. Walk over and click to collect {total} coins.',{name:g.name,total:bill.total})+'</p>'+
         (saved(bill.design)?'<small>'+t('Already in your lookbook.')+'</small>':''),actions)
-    },request,color=>game.setShade(g.id,color))
+    },request,color=>game.setShade(g.id,color),effect)
   }
   function consult(g:Guest,index=0) {
     if (g.order) return manicure(g)
@@ -156,12 +160,11 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   function report() {
     const s=game.state
     if (!canReport()) return
-    const due=bills(s)
     const finances=()=>shopPanel(game,'Bills',report,practice)
     const actions:Action[]=[['Stay in salon',back],['Decorate',upgrades],['Bills',finances],['Walk outside',()=>{back();walkOut()},'primary']]
     game.readReport()
     panel(t('Day {n} · Salon closed',{n:s.day}),t('Closing report'),
-      reportBody(reportOf(s),{due:due.total,shortfall:due.shortfall,cash:s.cash,nextDay:s.day+1}),actions,'receipt')
+      reportBody(s),actions,'receipt')
   }
 
   function practice(d:Design,returnToBook:()=>void){
@@ -177,7 +180,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
       quit.hidden=true
       panel(t('Practice · {n}% technique',{n:quality}),tn(result.name),swatch(result)+'<p>'+tn(formula(result))+'</p><small>'+t('Practice leaves your supplies, coins and guest orders unchanged.')+'</small>',
         [['Practice again',()=>practice(d,returnToBook)],['Recipe book',returnToBook,'primary']])
-    })
+    },d,undefined,effect)
   }
   function computer(){shopPanel(game,'Polish colors',back,practice)}
   function upgrades(){shopPanel(game,'Décor',game.state.phase==='closed'?report:menu,practice)}
@@ -208,32 +211,11 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   function creator() {
     dressOwner(dialog,game,back)
   }
-  // One place for player preferences. Sound is planned, so it shows as unavailable.
+  // The game's settings (shared with the town), opened from the gear in the top-right corner, not the salon menu.
   function settings() {
-    const mouse=movement()
-    panel(t('Salon settings'),t('Settings'),
-      '<h3 class="setting">'+t('Movement')+'</h3>'+
-      '<p>'+t('Choose how to walk around the salon. Left-click a nearby guest or object to interact.')+'</p>'+
-      '<div class="choices">'+
-      ['WASD','Right-click to move'].map((title,i)=>
-        '<button class="choice" aria-pressed="'+(mouse===!!i)+'"><span>'+t(title)+'<small>'+
-        t(i?'Right-click the floor to walk there. Right-click another spot to change course.':'Hold a key to walk. Combine two directions to move diagonally.')+
-        '</small></span></button>').join('')+'</div>'+
-      '<h3 class="setting">'+t('Sound')+'</h3>'+
-      '<label class="setting-row"><input type="checkbox" disabled> '+t('Music and sound effects')+' <small>'+t('Coming soon')+'</small></label>'+
-      '<h3 class="setting">'+t('Language')+'</h3>'+
-      '<label class="setting-row language"><select id="language" aria-label="'+t('Language')+'">'+
-      languages.map(l=>'<option value="'+l.id+'"'+(l.id===language?' selected':'')+' lang="'+l.id+'">'+l.name+'</option>').join('')+
-      '</select> <small>'+t('The salon reloads in the new language. Your progress is saved first.')+'</small></label>',
-      [['Back',menu],['Resume',back,'primary']])
-    dialog.querySelectorAll<HTMLButtonElement>('.choice').forEach((button,i)=>{
-      button.onclick=()=>{
-        movement(!!i)
-        dialog.querySelectorAll('.choice').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-      }
-    })
-    const picker=dialog.querySelector<HTMLSelectElement>('#language')!
-    picker.onchange=()=>setLanguage(picker.value as typeof language,()=>game.save())
+    const host={movement,touch:touch.matches,musicBox:()=>game.state.musicBox,season:()=>game.state.season,save:()=>{game.save()}}
+    panel(t('élan'),t('Settings'),settingsBody(host),[['Resume',back,'primary']])
+    bindSettings(dialog,host)
   }
   function menu() {
     if(!game.state.look)return creator()
@@ -250,13 +232,14 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
       ['Storage',()=>shopPanel(game,'Storage',menu,practice)],
       ['Décor',()=>shopPanel(game,'Décor',menu,practice)],
       ['Recipes',()=>shopPanel(game,'Recipes',menu,practice)],
-      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)],['Settings',settings]]
+      ['Lookbook',lookbook],['Bills',()=>shopPanel(game,'Bills',menu,practice)]]
     if (s.phase==='open') buttons.push(['Close early',close])
     if (canReport()) buttons.push(['Day report',report])
     buttons.push(['Start over',reset],['Resume',back,'primary'])
     panel(t('Day {n} · Paused',{n:s.day}),'élan',
       '<div class="profile"><span>'+t('Level {n}',{n:s.level})+'</span><span>'+symbol('cash').outerHTML+coins(s.cash)+'</span><span>'+symbol('stars').outerHTML+t('{n} reputation',{n:s.reputation})+'</span></div>'+
-      '<details class="help"><summary>'+t('How to play')+'</summary><p>'+t('Choose WASD or right-click in Settings. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.')+'</p>'+
+      '<details class="help"><summary>'+t('How to play')+'</summary><p>'+t(touch.matches?'Tap the floor to walk. Tap a guest, desk or register label to walk over, then tap it again. Drag down each nail until the circle fills.'
+        :'Choose WASD or right-click in Settings. Walk close to a guest, desk or register and click its label. Drag down each nail until the circle fills.')+'</p>'+
       '<p>'+t('Open 09:00–17:00. Shop at the computer and practice for free in Recipes. Check Bills before buying. Going to bed at home pays all expenses and starts the next day. Change clothes at the wardrobe at home.')+'</p></details>'+
       '<small>'+t(savedLocally?'Saved in this browser.':'Storage unavailable. Progress lasts for this tab only.')+'</small>',buttons,'pause')
     const actions=dialog.querySelector('.actions')!
@@ -267,5 +250,5 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     dialog.querySelector('.help')!.before(tiles)
     actions.insertAdjacentHTML('afterbegin','<a href="./index.html">'+t('Home')+'</a>')
   }
-  return {menu,creator,consult,checkout,report,upgrades,computer,pet,plant}
+  return {menu,creator,settings,consult,checkout,report,upgrades,computer,pet,plant}
 }

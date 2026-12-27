@@ -1,5 +1,5 @@
 import { shopkeepers, trendingStyles, type Shopkeeper } from '../content/shopkeepers.ts'
-import { foodHosts, lilyScene } from '../content/food-hosts.ts'
+import { foodHosts, lily as cafeGuest } from '../content/food-hosts.ts'
 import { coach } from '../content/gym.ts'
 import { t, tn } from '../i18n/index.ts'
 import type { Room } from './interior.ts'
@@ -72,20 +72,6 @@ export function createTalk(onShop: () => void, onClose: () => void) {
     } else show(keeper.town[turn.town++ % keeper.town.length])
     focusReply(id)
   }
-  /** Lily's scene: her line and the owner's two replies; each reply has her answer, then another try or goodbye. */
-  function scene() {
-    line.textContent = t(lilyScene.line)
-    replies.replaceChildren(
-      ...lilyScene.replies.map(([label, answer], i) =>
-        reply('lily' + i, label, () => {
-          line.textContent = t(answer)
-          replies.replaceChildren(reply('again', 'Try another reply', () => (scene(), focusReply('lily0'))), reply('bye', 'Goodbye', close))
-          focusReply('again')
-        }),
-      ),
-      reply('bye', 'Goodbye', close),
-    )
-  }
   function focusReply(id: string) {
     buttons().find(b => b.dataset.reply === id)?.focus({ preventScroll: true })
   }
@@ -131,10 +117,11 @@ export function createTalk(onShop: () => void, onClose: () => void) {
     /** Sit down with Lily at her café table. */
     lily() {
       lily = true
-      name.textContent = lilyScene.name
-      scene()
+      name.textContent = cafeGuest.name
+      line.textContent = t(cafeGuest.greeting)
+      replies.replaceChildren(reply('bye', 'Goodbye', close))
       panel.hidden = false
-      focusReply('lily0')
+      focusReply('bye')
     },
     /** The gym's coach: a greeting, how training works, goodbye. No host, no catalog. */
     coach() {

@@ -8,6 +8,7 @@
 import type { DirtSpot, Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Studio } from './studio.ts'
 import type { Look } from '../content/wardrobe.ts'
+import type { UniformPair } from '../content/uniform.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
 export type Rank = 'junior' | 'senior'
@@ -161,6 +162,11 @@ export interface State {
   stamina: number // 0 to staminaMax(strength); walking and gym games drain it, sleep refills it; below 25 the owner walks slower
   strength: number // whole level, 1 to 10; sets the stamina tank (the gym raises it)
   strengthProgress: number // 0–1 toward the next Strength level
+  musicBox: boolean // bought once at the Décor store: manual or automatic music season (version 16)
+  // Version 17. The owner-wide staff uniform unlock (bought once at the Décor store, good in every store) and each store's
+  // chosen pair, as palette ids from src/content/uniform.ts (never colours). A store with no pair wears the default pair.
+  uniformUnlock: boolean
+  uniforms: Record<string, UniformPair>
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -210,6 +216,17 @@ export interface SalonGame {
   // A finished gym game (src/content/gym.ts): costs Stamina, fills the Strength ring, levels up with carry-over. One
   // write; refused when tired or at level 10; on a failed write nothing changes. Show a reward only for 'trained'.
   train(result: 'ok' | 'good' | 'great'): 'trained' | 'tired' | 'top' | 'unsaved'
+  // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
+  buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
+  // The staff uniform unlock (owner-wide): charges once and saves coins, spent and the unlock in one write; a failed write
+  // puts all three back. No pair is stored: every store starts on the default pair until setUniform.
+  buyUniform(): 'bought' | 'owned' | 'coins' | 'unsaved'
+  // A store's uniform and apron colours. 'locked' before the unlock, 'invalid' for an unknown store or a pair that is not
+  // a known, readable uniform and apron, 'same' when nothing changes. One write; a failed write restores the previous
+  // pair exactly (including "no pair stored").
+  setUniform(store: string, pair: UniformPair): 'set' | 'same' | 'locked' | 'invalid' | 'unsaved'
+  // The pair a store's staff wear (a fresh copy), or null without the unlock or for an unknown store.
+  uniformFor(store: string): UniformPair | null
   closeEarly(): boolean // stop arrivals and finish welcomed guests
   stepOut(): boolean // the owner walks out: day one's first guest gets ordinary patience (once); saves if changed
   nextDay(): boolean // only when closed

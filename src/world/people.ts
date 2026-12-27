@@ -1,12 +1,15 @@
 import * as T from 'three'
 import type { Look } from '../content/wardrobe.ts'
+import { clothes, trousers } from '../content/guest-clothes.ts'
+import type { StaffOutfit } from '../content/uniform.ts'
 import { buildOwner } from './owner-model.ts'
-import { box, group, oval, cylinder } from './props.ts'
+import { box, finish, group, oval, cylinder } from './props.ts'
+
+export { guestClothes } from '../content/guest-clothes.ts'
+export type { StaffOutfit } from '../content/uniform.ts'
 
 const complexion = [0xd8a282, 0xb98062, 0xe5b69a, 0xc08d70, 0xdc9b77, 0xd0a189, 0xc08d6c, 0xeec2a0, 0xab7456]
 const hairColors = [0x523630, 0x743e2e, 0x382c30, 0x78665d, 0x67452b, 0x3e3435, 0x413335, 0x9e5c3f, 0x32282c]
-const clothes = [0xb5787d, 0xba944f, 0x829779, 0x927890, 0x69869c, 0xc78b85, 0x759d95, 0xb46941, 0x984454]
-const trousers = [0x687988, 0x72615f, 0x595e5f, 0x504963, 0x535e6a, 0x524e47, 0x705744, 0x535846, 0x473644]
 const shoe = 0xeadbc5
 const glasses=new T.TorusGeometry(.052,.005,6,24)
 const frameFinish=new T.MeshStandardMaterial({color:0x724930})
@@ -17,6 +20,11 @@ export class Person {
   private legs: T.Object3D[] = []
   private knees: T.Object3D[] = []
   private cloth: T.Skeleton[] = []
+  // Staff only: the meshes dress() recolours, and what each wore before it (to put the old look back).
+  private clothing: T.Mesh[] = []
+  private aprons: T.Mesh[] = []
+  private pockets: T.Mesh[] = []
+  private original = new Map<T.Mesh, T.Material | T.Material[]>()
   private arms: T.Object3D[] = []
   private head: T.Group
   private hem?: T.Group
@@ -62,8 +70,11 @@ export class Person {
     const body = this.body
     // Men: shoulders 1.13 and hips 0.96 as wide, as on the owner's male body (owner-model.ts).
     const shoulders = man ? 1.13 : 1
-    oval(body, 0, .66, 0, .177 * (man ? .96 : 1), .155, .117, pants)
-    oval(body, 0, .87, 0, .193 * shoulders, .25, .124, shirt)
+    const staff = role === 'staff'
+    // Staff clothes and apron parts, for dress(): meshes only, their shared materials are swapped, never edited.
+    const worn = (part: T.Mesh, into: T.Mesh[]) => { if (staff) into.push(part); return part }
+    worn(oval(body, 0, .66, 0, .177 * (man ? .96 : 1), .155, .117, pants), this.clothing)
+    worn(oval(body, 0, .87, 0, .193 * shoulders, .25, .124, shirt), this.clothing)
     oval(body, 0, 1.073, .007, .067, .10, .067, skin)
     const head = this.head = group(body, 0, 1.263, .016)
     head.scale.setScalar(1.19)
@@ -162,18 +173,19 @@ export class Person {
     }
     if (role !== 'guest') {
       const apron = role === 'player' ? 0x92997a : uniform ?? 0xba8b86
-      box(body, 0, .87, .117, .22, .237, .034, apron, .017)
-      box(body, 0, .665, .104, .351, .285, .056, apron, .022)
-      box(body, 0, .65, .139, .15, .105, .024, role === 'player' ? 0xa1a787 : uniform ?? 0xbb9991)
+      const strap = (part: T.Mesh) => worn(part, this.aprons)
+      strap(box(body, 0, .87, .117, .22, .237, .034, apron, .017))
+      strap(box(body, 0, .665, .104, .351, .285, .056, apron, .022))
+      worn(box(body, 0, .65, .139, .15, .105, .024, role === 'player' ? 0xa1a787 : uniform ?? 0xbb9991), this.pockets)
       box(body,0,.692,.15,.145,.014,.01,0xf6d6ab)
       for(const side of [-1,1]) oval(body,side*.085,.955,.136,.014,.014,.012,0xedbd74)
-      box(body,0,.742,-.113,.342,.048,.039,apron)
+      strap(box(body,0,.742,-.113,.342,.048,.039,apron))
       for (const side of [-1, 1]) {
-        box(body,.087*side,1.005,.084,.034,.14,.033,apron)
-        box(body,.087*side,1.047,0,.034,.028,.195,apron)
-        box(body,.015*side,.899,-.113,.036,.357,.033,apron).rotation.z=-.67*side
-        oval(body,.053*side,.734,-.157,.06,.033,.029,apron).rotation.z=side*.35
-        box(body,.044*side,.68,-.14,.031,.135,.026,apron).rotation.z=side*.45
+        strap(box(body,.087*side,1.005,.084,.034,.14,.033,apron))
+        strap(box(body,.087*side,1.047,0,.034,.028,.195,apron))
+        strap(box(body,.015*side,.899,-.113,.036,.357,.033,apron)).rotation.z=-.67*side
+        strap(oval(body,.053*side,.734,-.157,.06,.033,.029,apron)).rotation.z=side*.35
+        strap(box(body,.044*side,.68,-.14,.031,.135,.026,apron)).rotation.z=side*.45
       }
       oval(body,0,.738,-.16,.023,.025,.021,0xe4c490)
     }
@@ -186,16 +198,16 @@ export class Person {
       knee.position.y = -.29
       leg.add(knee)
       this.knees.push(knee)
-      cylinder(leg, 0, -.171, 0, .084, .077, .242, legColor)
-      oval(knee, 0, 0, 0, .077, .077, .077, legColor)
-      cylinder(knee, 0, -.122, 0, .077, .068, .245, legColor)
-      oval(leg, 0, -.087, 0, .087, .154, .088, legColor)
+      worn(cylinder(leg, 0, -.171, 0, .084, .077, .242, legColor), this.clothing)
+      worn(oval(knee, 0, 0, 0, .077, .077, .077, legColor), this.clothing)
+      worn(cylinder(knee, 0, -.122, 0, .077, .068, .245, legColor), this.clothing)
+      worn(oval(leg, 0, -.087, 0, .087, .154, .088, legColor), this.clothing)
       oval(knee, 0, -.238, .009, .07, .065, .069, 0xffe4b9)
       oval(knee, 0, -.298, .042, .089, .063, .138, shoe)
       this.legs.push(leg)
       const arm = group(body, side * .191 * shoulders, .981, .006)
       arm.rotation.z = .14 * side
-      oval(arm, 0, -.08, 0, .066, .117, .063, shirt)
+      worn(oval(arm, 0, -.08, 0, .066, .117, .063, shirt), this.clothing)
       const elbow = group(arm, 0, -.171, 0)
       oval(elbow, 0, -.079, .015, .043, .118, .046, skin)
       oval(elbow, 0, -.194, .02, .049, .069, .046, skin)
@@ -232,6 +244,25 @@ export class Person {
       else oval(head,0,-.1,.065,.15,.06,.105,hair)
       if (full) oval(head,0,-.05,.18,.045,.012,.012,hair)
     }
+  }
+
+  /**
+   * Staff only: wear a store's uniform (clothes) and apron colours, or with no outfit the role apron and guest clothes the
+   * model was built with. Each mesh swaps to the shared material of its new colour; the material itself is never edited,
+   * so guests, who share it, keep their clothes. Position, pose and visibility are untouched.
+   */
+  dress(outfit?: StaffOutfit) {
+    const parts = [...this.clothing, ...this.aprons, ...this.pockets]
+    if (!parts.length) return
+    if (!this.original.size) for (const part of parts) this.original.set(part, part.material)
+    for (const part of parts) part.material = this.original.get(part)!
+    if (!outfit) return
+    for (const part of this.clothing) part.material = finish(outfit.clothes)
+    for (const part of this.aprons) part.material = finish(outfit.apron)
+    // The pocket is a shade of the apron so it still shows.
+    const pocket = new T.Color(outfit.apron)
+    pocket.lerp(new T.Color(pocket.getHSL({ h: 0, s: 0, l: 0 }).l > .5 ? 0x000000 : 0xffffff), .14)
+    for (const part of this.pockets) part.material = finish(pocket.getHex())
   }
 
   dispose() {

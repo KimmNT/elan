@@ -4,7 +4,6 @@ import { recipes } from './recipes.ts'
 
 /**
  * Who runs each town store and what they say. Text stays English here and is translated where it is shown.
- * "Ask about the town" is the slot the story fills later; for now each shopkeeper has a few lines of town talk.
  */
 export type Shopkeeper = {
   name: string
@@ -23,8 +22,8 @@ export const shopkeepers: Record<Store, Shopkeeper> = {
       'A new charm supplier sent pearls. Guests love a little shine.',
     ],
     town: [
-      'Lily at the café never misses a manicure. Ask her about her sister.',
-      'The shop beside yours has been dark for weeks. Nobody knows where the owner went.',
+      'Lily loves rose pink. I could pick out her shade with my eyes closed.',
+      'The flowers by the canal gave me an idea for a new polish colour.',
       'City Hall is talking about new lanterns along the river.',
     ],
   },
@@ -52,8 +51,8 @@ export const shopkeepers: Record<Store, Shopkeeper> = {
     ],
     town: [
       'I have kept this store for thirty years. The street has changed, the river has not.',
-      'The empty shop at the east end? Do not ask me about that one.',
-      'Good furniture outlives its owners. Remember that.',
+      'I put a fern by the window. Now everyone wants the fern instead of the table.',
+      'A little lamp by the nail desk makes the whole room feel cosy.',
     ],
   },
 }

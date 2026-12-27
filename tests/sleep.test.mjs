@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { bills } from '../src/game/studio.ts'
+import { daySummary } from '../src/game/report.ts'
 import { clockMinutes } from '../src/game/clock.ts'
 
 const december = () => Date.UTC(2026, 11, 16)
@@ -76,6 +77,45 @@ test('sleep starts the next day in the morning with the bills paid once', () => 
   assert.equal(exact.sleep(), 'slept')
   assert.equal(exact.state.cash, 0)
   assert.equal(exact.state.studio.debt, 0)
+})
+
+test('today’s report separates earnings from the wallet and updates after late purchases', () => {
+  const game = open()
+  const id = game.state.guests[0].id
+  assert.ok(game.greet(id))
+  assert.ok(game.start(id))
+  game.finish(id, 95)
+  assert.equal(daySummary(game.state).earned, 0, 'an unpaid bill is not income')
+  const paid = game.checkout(id)
+  game.closeEarly()
+  const first = daySummary(game.state)
+  assert.equal(first.opening, 30)
+  assert.equal(first.earned, paid.total)
+  assert.equal(first.afterBills, 30 + paid.total - first.due.total)
+  assert.ok(game.buySupply('ink'))
+  const final = daySummary(game.state)
+  assert.equal(final.opening, 30)
+  assert.equal(final.automaticLoan, 0)
+  assert.equal(final.afterBills, first.afterBills - game.state.spent)
+  assert.equal(game.sleep(), 'slept')
+  assert.equal(game.state.cash, final.afterBills)
+})
+
+test('the closing preview includes automatic loans without charging or borrowing twice', () => {
+  const { game, store } = closed(20)
+  const writes = store.writes
+  const quote = daySummary(game.state)
+  assert.equal(quote.automaticLoan, 500)
+  assert.equal(quote.afterBills, 488)
+  assert.equal(store.writes, writes)
+  assert.ok(game.borrow())
+  assert.equal(daySummary(game.state).automaticLoan, 0)
+  assert.equal(daySummary(game.state).opening, 20)
+  assert.ok(game.repay(100))
+  assert.equal(daySummary(game.state).opening, 20)
+  assert.equal(daySummary(game.state).afterBills, 388)
+  assert.equal(game.sleep(), 'slept')
+  assert.equal(game.state.cash, 388)
 })
 
 test('one storage write per sleep, and a failed write changes nothing', () => {

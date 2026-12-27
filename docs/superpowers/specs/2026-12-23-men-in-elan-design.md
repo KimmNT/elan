@@ -13,7 +13,7 @@ The owner noticed every guest, staff member and neighbour is a woman. They want 
 ## Non-goals
 
 - No men's-only menu, no new services, no prices that differ by guest.
-- Lily, the tutorial day and the story stay as they are.
+- Lily and the tutorial day stay as they are.
 - No new body rig: men reuse the townsfolk rig (`src/world/people.ts`) with their own hair, clothes and shoulders.
 
 ## Anti-goals

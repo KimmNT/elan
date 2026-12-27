@@ -4,6 +4,8 @@ import { floorSpots, isPet, isPot, potIds, petIds, pots, type Pet } from './cont
 import { Salon } from './game/salon.ts'
 import { browserStore, sharedStore } from './storage/progress.ts'
 import { playHere } from './ui/elsewhere.ts'
+import { createPlayer } from './audio/player.ts'
+import { salonEffects } from './audio/salon-effects.ts'
 import { clockMinutes, clockText, warning } from './game/clock.ts'
 import { commitSleep, cutoff, showRetry, type BedtimeCheck } from './ui/bedtime.ts'
 import { nextArrival, stationCount } from './game/team.ts'
@@ -13,6 +15,9 @@ import { unhappy, walkFactor } from './content/food.ts'
 import { createBag } from './ui/bag.ts'
 import type { CareTarget, Guest, SalonGame } from './game/api.ts'
 import { createWorld, type WorldState } from './world/index.ts'
+import { firstStore, staffOutfit } from './content/uniform.ts'
+import { setPageCheck } from './ui/page-check.ts'
+import { createClickGate, createTap, watchTap } from './world/tap.ts'
 import { dialog, get, painting, panels } from './ui/panels.ts'
 import { t, tn, translatePage } from './i18n/index.ts'
 
@@ -21,8 +26,10 @@ translatePage()
 // The town and other tabs write this save too. A write over a newer save is refused, and the page reloads (frame()).
 const shared = sharedStore(browserStore())
 const game: SalonGame = new Salon(shared)
-// A browser control preference is independent of the salon and survives Start over.
-const movementKey = 'elan.movement'
+// A browser control preference is independent of the salon and survives Start over (key shared with the town).
+import { movementKey } from './ui/settings.ts'
+// Only the wording follows the screen: any finger or pen tap walks (world/tap.ts).
+const touch = matchMedia('(pointer: coarse)')
 let rightClick = false
 try { rightClick = localStorage.getItem(movementKey)==='mouse' } catch { /* Tab-only controls. */ }
 function movement(mouse = rightClick) {
@@ -31,10 +38,15 @@ function movement(mouse = rightClick) {
     try { localStorage.setItem(movementKey,mouse?'mouse':'keys') } catch { /* Use this tab only. */ }
   }
   const key = t(mouse?'Right click':'WASD')
-  text(get('movementKey'),key)
-  get('world').setAttribute('aria-label',t('Salon floor. Move with {key} and left-click to interact.',{key}))
+  // A touch screen always walks by tapping, whatever the setting (a hybrid laptop keeps it for its mouse).
+  text(get('movementKey'),touch.matches?t('Tap floor'):key)
+  text(get('actKey'),t(touch.matches?'Tap label':'Left click'))
+  get('world').setAttribute('aria-label',touch.matches?t('Salon floor. Tap the floor to walk and tap a label to interact.')
+    :t('Salon floor. Move with {key} and left-click to interact.',{key}))
   return rightClick
 }
+/** How to walk, in the words of a notice ("… to walk to the door."). */
+const walkWords = () => t(touch.matches?'Tap the floor':rightClick?'Right-click the floor':'Use WASD')
 const small = matchMedia('(max-width:650px),(max-height:420px)')
 let messageTimer = 0
 function notify(text:string) {
@@ -47,6 +59,10 @@ function notify(text:string) {
 const here = { entrance:'door',wait:'bench',station:'desk',till:'till' } as const
 const careIds = [...potIds,...petIds,...floorSpots(4).map(i=>`dirt${i}` as const)]
 function isCare(id:string):id is CareTarget { return isPet(id) || isPot(id) || /^dirt\d$/.test(id) }
+// Staff wear the pair the save holds for this store (after the Décor store's uniform). In dev, `elanUniform({uniform,apron})`
+// tries a pair on the live staff, `elanUniform(null)` takes the uniform off, and `elanUniform()` goes back to the save.
+let devUniform: unknown
+if (import.meta.env.DEV) (window as unknown as { elanUniform: (pair: unknown) => void }).elanUniform = pair => { devUniform = pair }
 function snapshot(): WorldState {
   const s=game.state
   let door = 0, bench = 0
@@ -55,7 +71,7 @@ function snapshot(): WorldState {
       id:g.id, person:people.findIndex(p=>p.name===g.name), man:people.some(p=>p.name===g.name && p.man), place:here[g.location],
       index:g.station??(g.location==='wait'?bench++:g.location==='entrance'?door++:s.till.indexOf(g.id))
     })),
-    look:s.look,
+    look:s.look, staffOutfit:staffOutfit(devUniform===undefined?game.uniformFor(firstStore):devUniform),
     stationCount:stationCount(s), rightClick,
     technicians:s.team.technicians.map((rank,i)=>({
       senior:rank==='senior',
@@ -90,15 +106,27 @@ let restored=false
 const claim = playHere(()=>{
   restored=true
   shared?.close()
+  sound.stop()
 })
+// The salon's music, its room sound and effects; silent while another page holds the salon.
+const sound = createPlayer('salon', { owns: () => !restored && claim.stillHere(), musicBox: () => game.state.musicBox, season: () => game.state.season })
+// Panels opened from the computer (the Team panel's uniform colours) write only while this page still plays the salon, over the latest save.
+setPageCheck({ stillHere: () => !restored && claim.stillHere(), stale: () => !!shared?.stale })
 function reload() {
   if (restored) return
   restored=true
+  sound.stop()
   location.reload()
 }
 
 function open() {
-  const world=createWorld(get('world') as HTMLCanvasElement,act)
+  // A finger tap may walk or use a label only when a click could: no painting, card, bag or transition.
+  const canTap = () => !!game.state.look && !dialog.open && !painting() && !bag.open && !busy() && !restored && !small.matches
+  // One finger tap for the whole page: the floor and every label share it, so a second finger, blur or cancel anywhere
+  // ends a press held on either.
+  const tap = createTap()
+  watchTap(window, tap)
+  const world=createWorld(get('world') as HTMLCanvasElement,act,canTap,tap)
   // Coming back in after hours: tonight's report has been read already, unless the staff closed the salon while the
   // owner was out (Manager mode). The saved report says which, so the evening fade and report run only when unread.
   if (new URLSearchParams(location.search).has('from')) history.replaceState(null,'',location.pathname)
@@ -114,7 +142,8 @@ function open() {
     game.save()
     location.assign('./town.html?from=salon')
   }
-  const ui = panels(game,ready,walkOut,movement)
+  const ui = panels(game,ready,walkOut,movement,sound.effect)
+  const listen = salonEffects(game.state, sound.effect)
   // Phase 4: hunger, thirst and the bag sit beside the wallet. The bag leaves the clock running.
   const needsBar = document.createElement('div')
   document.querySelector('#floor .upper.right')!.prepend(needsBar)
@@ -189,8 +218,17 @@ function open() {
   get('day').before(sun,moon)
   for (const name of ['stars','cash','task']) get(name).before(symbol(name))
   get('menu').replaceChildren(symbol('menu'))
+  get('settings').replaceChildren(symbol('Settings'))
   get('care').firstElementChild!.prepend(symbol('care'))
   const pins:Record<string,HTMLButtonElement>={}
+  // On a touch screen a label out of reach walks to its thing; one in reach is used, once. The browser's click that
+  // follows a touch gesture on that label (used or not) is swallowed, so nothing happens twice. Keyboard and mouse
+  // clicks always go through.
+  const gate = createClickGate(700)
+  function touchPin(id:string) {
+    if (!canTap()) return
+    if (world.target(id)?.near || !world.approach(id)) act(id)
+  }
   for (const id of [...Object.keys(guests()),'computer',...careIds,'outside']) {
     const pin = document.createElement('button')
     pin.className='glass pin'
@@ -198,13 +236,27 @@ function open() {
     pin.id=id
     const kind=isPet(id)?'pet':isPot(id)?'pot':isCare(id)?'sweep':id.startsWith('desk')?'desk':id
     pin.append(symbol(kind),document.createElement('span'))
-    pin.onclick=()=>act(id)
+    pin.onclick=e=>{
+      if (gate.swallows(id,(e as PointerEvent).pointerType ?? '',performance.now())) return
+      act(id)
+    }
+    pin.addEventListener('pointerdown',e=>{
+      if (e.pointerType==='mouse') return
+      if (canTap()) tap.down(e)
+      else tap.cancel()
+    })
+    pin.addEventListener('pointermove',e=>tap.move(e))
+    pin.addEventListener('pointerup',e=>{
+      if (e.pointerType==='mouse') return
+      gate.arm(id,performance.now())
+      if (tap.up(e)) touchPin(id)
+    })
     get('targets').append(pin)
     pins[id]=pin
   }
   function act(id:string) {
     if (dialog.open || painting() || busy()) return
-    const move=t(rightClick?'Right-click the floor':'Use WASD')
+    const move=walkWords()
     if(id==='outside'){
       if(!world.target(id)?.near)return notify(t('{move} to walk to the door.',{move}))
       return walkOut()
@@ -239,6 +291,8 @@ function open() {
     else ui.consult(g)
   }
   get('menu').onclick=()=>{if (!busy()) ui.menu()}
+  // The game's settings, apart from the salon menu: they hold for every page and store.
+  get('settings').onclick=()=>{if (!busy()) ui.settings()}
   get('report').onclick=ui.report
   get('decorate').onclick=()=>{if (ready()) ui.upgrades()}
   get('care').onclick=()=>{
@@ -260,6 +314,8 @@ function open() {
       && world.target('outside')?.near) act('outside')
   })
   let watered = game.state.watered.length
+  // Start over removes the Music box, so automatic selection must return to piano.
+  let boxHeard = game.state.musicBox
   // The 23:30 warning shows once a day. A save already past it at load (or at midnight) does not warn again.
   let warned = clockMinutes(game.state)>=warning ? game.state.day : 0
   let lastFrame=performance.now(), lastWorld=''
@@ -272,9 +328,16 @@ function open() {
     if (floor.inert !== quiet) floor.inert = quiet
     if (!game.state.look && !dialog.open && !small.matches) ui.creator()
     if (shared?.stale) reload()
+    if (game.state.musicBox !== boxHeard) {
+      boxHeard = game.state.musicBox
+      sound.refresh()
+    }
     const paused = !game.state.look || changing || dialog.open || painting() || small.matches || document.hidden || restored
+    // A press held while a card, the bag or a transition comes and goes must not land when it lifts.
+    if (tap.active && !canTap()) tap.cancel()
     const paid=game.state.receipts.length
     if (!paused && !sweeping) game.tick(dt)
+    listen(game.state, !restored && !document.hidden && !bedtime && !game.bedtimeDue)
     if (game.state.receipts.length>paid) {
       const receipt=game.state.receipts.at(-1)!
       notify(t('{name} paid · +{total} coins · {stars}★',{name:receipt.name,total:receipt.total,stars:receipt.stars}))
@@ -344,7 +407,7 @@ function open() {
       if (pin.hidden || !target) continue
       const caption=pin.lastElementChild as HTMLElement
       if (id==='computer') text(caption,t('Computer'))
-      else if (id==='outside') text(caption,target.near?t('E · Walk outside'):t('Walk outside'))
+      else if (id==='outside') text(caption,target.near && !touch.matches?t('E · Walk outside'):t('Walk outside'))
       else if (isPet(id)) text(caption,s.petNames[id]!)
       else if (isPot(id)) text(caption,t(s.dry.includes(id)?'Water plant':pots[id]))
       else if (isCare(id)) text(caption,t('Sweep'))
@@ -391,7 +454,7 @@ function open() {
       else if (s.phase==='closed') hint=t(ready()?'After hours':'Saying goodbye…')
       else if (actions.till && !s.team.cashier) hint=t('Collect payment at the register')
       else if (guest) hint=t('Walk to {name}’s desk',{name:guest.name})
-      else if (actions.door && !s.team.greeter) hint=t('Click to welcome {name}',{name:actions.door.name})
+      else if (actions.door && !s.team.greeter) hint=t(touch.matches?'Tap to welcome {name}':'Click to welcome {name}',{name:actions.door.name})
       else if (actions.till) hint=t('Cashier at work')
       else if (actions.door) hint=t('Welcoming {name}',{name:actions.door.name})
       else if (s.guests.length) hint=t('Serving guests')

@@ -1,66 +1,55 @@
-# élan stores, town and story · December 21, 2026
+# élan stores and town
 
-Agreed with the owner in the December 21 design discussion and extended on December 22 (town buildings, shopping, time while out, hunger and thirst, the bag). The [town demo](../town.html) is a standalone study of walking and fast travel. The owner asked to try controlling a character outside after seeing the map. This experiment leaves the main game and its indoor camera unchanged. The stores and story below are still planned. This replaces the room grid in the [salon expansion plan](salon-expansion.md). Record progress and changes in the [project log](project-log.md).
+## Direction · December 25, 2026
 
-## Why
+élan is a relaxed game about nail art and managing a salon. Players can spend time perfecting a set, learning what regulars like, arranging the salon or building a team. A good shift gives them something of their own to show for it, like a new design in their lookbook.
 
-After a few hours a player has unlocked every pet, plant and piece of furniture, and coins come back faster than anything costs. Once Manager mode is on, a shift is two minutes of standing around while staff work. The late game needs something to grow into and something to do. The owner also wants élan to have a real story, with characters in and around the salon, replies the player chooses and a personality that differs between players.
+Keep small talk optional and easy to leave. A neighbour might suggest a polish colour or mention a favourite café. A chat ends there. Store expansion gives players a longer-term goal when they’re ready to grow.
 
 ## Decisions
 
-### Stores, not rooms
+### Store expansion
 
-- Expansion happens in separate properties around town. Each opportunity has its own story.
-- When the player buys a house or shop, they choose which kind of store to open there. Possible services include a pedicure spa, lash and brow bar, VIP suite and hand spa.
+**Required for expansion.** Before opening another store, the player must turn on [Manager mode](#manager-mode) in every existing store. This keeps each team serving guests while the owner works at the new location.
+
+**Planned, December 25.** Each new shop follows the same progression as the nail salon.
+
+1. **Learn the service.** Before opening, the player studies the service through short mini-games like the gym activities. Hiring a specialist cannot bypass this step.
+2. **Serve guests personally.** Once the doors open, the player does the actual service for guests. Study is an opening requirement only. For example, a player who studied hairdressing now cuts and styles hair at the new hair salon.
+3. **Build a team.** The new shop starts with Manager mode off. As the shop grows, the player unlocks technician hiring and builds a team of its own.
+4. **Prepare for the next opening.** For example, the nail salon must be in Manager mode before a hair salon can open. To open a third shop, the player must also turn on Manager mode at the hair salon.
+
+**Decided, December 25** (the owner left these to Claude; prices are playtest values):
+
+- **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
+- **Store options: a hair salon or a massage and spa room.** The player chooses one at any For rent lot; the town has several, so both can open in time. The shop just west of élan is the first lot offered. More kinds can be added later.
+- **Each store sells its own supplies** from its own computer. The Nail supply store stays nail-only.
+- **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
+- **Permit from City Hall.** Issued at once for 100 coins once the service is studied.
+- **Rent the shop.** Opening costs 250 coins; daily rent is 30 on that store's own bill.
+- **Hiring opens at that store's own level 4**, with the same reputation thresholds and hire prices as the salon. Its Manager mode needs a technician, a greeter and a cashier.
+- **Shared and per store.** One wallet for the owner. Each store has its own level, reputation, Storage and restock rules, team, desks, décor, guests and bills. Look, stats, bag, pets, home, settings, studied services and permits belong to the owner.
+- **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
+
+- Separate properties around town are an option for future growth. Renting a shop would be a business decision based on its cost and the service the player wants to offer. The [earlier expansion plan](salon-expansion.md) lists possible services.
+- When the player buys a house or shop, they choose which kind of store to open there. The options are a hair salon and a massage and spa room.
 - Today's salon becomes store 1. Older saves must carry over as store 1 without losing orders, bills, payments or history.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.
 
-### Manager mode starts the story
+### Manager mode
 
-- The name stays **Manager mode**.
-- Turning it on asks for confirmation first, for example: "Become the manager: your staff run the floor, and your story begins. You can't go back to running the desk alone."
-- Once on, it stays on for good. The switch locks. The game has no way to fire staff, so a locked Manager mode cannot end up without its required team.
-- Saves that already have Manager mode on start the story the next time they load.
-- The story therefore starts late: level 4 plus a technician, a greeter and a cashier. That is intended.
-
-### The story
-
-Collect scenes, dialogue and possible endings in the [story notebook](story.md).
-
-- Told through many small conversations and situations that put the owner in a hard spot. The player picks the owner's reply.
-- Example of the feel:
-
-  > **Mai (technician):** "I need tomorrow off. My mum's in hospital. I know it's the Saturday rush."
-  > 1. "Go. Family first. We'll manage." *(Stress up: a technician short on a busy day; Mai remembers your kindness)*
-  > 2. "Can you come in the morning and leave at noon?" *(Mai is grateful, Saturday stays covered)*
-  > 3. "I can't spare you Saturday. Take Monday." *(Mai remembers this)*
-
-- The story needs an **ending**. Small conversations alone are not enough; they should build towards it.
-- Proposal, not yet confirmed: the salon keeps running after the ending, so no save is lost.
-- Existing guests (Lily, Mia, Annie and the others) and the planned regulars should grow into the story rather than be replaced.
-
-### Owner stats
-
-- **Decided December 23 (owner):** Composure, Authority and Empathy are dropped, as too confusing for this game. **Stress** is the only story stat.
-- Replies change Stress and what each character **remembers** about the owner. People react to what the owner actually said, not to hidden traits.
-- What they remember shows plainly in **how staff talk** to the owner, so the player notices and can change course or not.
-- It also shows in **guest reviews**, for example "Lovely place, but so quiet" or "The staff act strange when the manager's around." This gives players a reason to read every review.
-- **Stress** rises with hard conversations and busy days and falls on good days. It affects daily salon operations and joins the stats bar once the story starts.
-- **Renting a store:** the price an old owner asks depends on the owner's conversations with them and on the salon's reputation.
-- **Stamina** and **Strength** are body stats (see [Home and the daily clock](#home-and-the-daily-clock)). They change how the owner feels and moves, never the business.
+At level 4, hire a technician, a greeter and a cashier to enable Manager mode. Ask for confirmation because the switch stays on permanently. Staff handle guest visits and the owner can set [automatic restocking rules](#running-out-with-staff-and-the-restock-tab). The player can keep managing the same salon for as long as they like.
 
 ### The town
 
-- An illustrated street map. Click a place to go there: your stores and the town's buildings.
-- Each story place opens as an illustrated scene with its people and conversations. The original design used the map alone. The walking demo also lets the owner explore the street before choosing the final direction.
-- Since December 22, **Walk outside** at élan's door takes the player's own owner into the town and back to the same salon.
+**Walk outside** at élan's door to shop or spend time in town. Return to the same salon through its front door. The [town demo](../town.html) lets visitors explore separately.
 
-### Town buildings (agreed December 22)
+### Town buildings
 
-- **Library**, **city hall** and **park**: story places.
-- **Restaurant** and **café**: food and drinks for hunger and thirst, and story places.
+- **Library** and **City Hall** are landmarks. The **park** is a place to watch the river and lanterns.
+- **Restaurant** and **café** sell meals and drinks. Lily sometimes stops by the café when she’s away from the salon.
 - **Fashion store**: clothes and accessories from the Fashion catalog.
 - **Manicure supply store**: polish, tools, charms and nail accessories. This is a supplier, not a rival salon.
 - **Décor store**: furniture, plants, pets and room finishes.
@@ -78,16 +67,12 @@ The single long street (built December 22) became three rows, because a straight
 - **Front row:** Restaurant · Café · the park · City Hall · Library
 
 - The owner picked the order, and moved the Library from the back row to the front, beside City Hall, so the back row holds a fourth shop for rent.
-- The shop next door keeps its scene and its pedicure spa preview; it now stands west of élan.
+- The shop immediately west of élan previews a pedicure spa storefront for free.
 - The gym stands beside the owner’s townhouse. It is open whenever the owner is awake, with three stations and Coach Marcus (see Stamina and Strength below).
 - An alley between élan and the shop next door runs straight through to the lane (owner’s pick, December 24), and footpaths round both ends of the main street join the lane to it too. With the alley, every building on this side of the canal is under 30 steps from élan’s door; the restaurant and the café, across the canal, are about 39.
 - On foot, the camera follows the owner along their row. A row standing between the camera and the owner fades, so the owner stays in sight.
 - The map views show all three rows. On tall screens they keep the walking width and pan with a sideways drag.
 - Seven neighbours stroll the three pavements, and one stands outside each building that opens soon.
-
-### The shopkeeper’s house
-
-In [A house for rent or sale](story.md#1-a-house-for-rent-or-sale), the player’s personal stats influence prices and the number of negotiation attempts. The shopkeeper returns after two days for the City Hall paperwork. Only players who chose to rent hear about a competing buyer. Declining closes this opportunity permanently.
 
 ### Storage holds quantities (agreed December 22)
 
@@ -123,7 +108,6 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 - Automatic reorders cost **20% more** for delivery, rounded to whole coins (Magnetic jade 34, Midnight ink 19, Star charms 17), and arrive before the next set starts.
 - A **daily limit** in coins (default 150) caps automatic spending. Past it, staff make do again.
 - Free starter items and tools do not appear, because they never run out.
-- With the story, running out could add a little Stress.
 
 ### Time while the owner is out
 
@@ -165,41 +149,13 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 - The owner has **hunger** and **thirst**. They are restored by food and drinks bought with coins at the restaurant and café, which also gives coins a regular use.
 - Low hunger or thirst makes the owner **walk slower** and show an **unhappy face**.
-- A **stats bar** shows the owner's stats. Proposal: Stress joins it once the story starts.
 - **Rates (built December 23, playtest values).** Both fall only with shift seconds (Skip wait counts, nothing after 17:00): thirst from full to low (25) in 2.5 shifts, hunger in 3.5. Each low stat multiplies walking speed by 0.8 (0.64 with both). Prices and what each item restores are in the [Phase 4 design](superpowers/specs/2026-12-23-hunger-thirst-bag-design.md#the-menus).
 
 ### The bag
 
-- A **4 × 3 bag** with 12 slots. Each item takes one slot, whatever it is: a meal, a note, a pot, a small tree. No stacking.
-- The bag is meant to be an important part of the story: things characters give the owner or ask for.
-- **Built December 23:** food and drinks are used up and can be dropped to free a slot; a full bag refuses a purchase with "Your bag is full". Still a proposal: story items cannot be dropped or sold.
-
-### Dropped for now
-
-- Daily missions and a mission system. They were meant to fill Manager mode shifts; the story takes that role.
-- VIP guests in standout outfits and mission-only wardrobe rewards went with them. The VIP suite may still return as a store, and story-only wardrobe rewards could return with the story. Wardrobe pieces can be drawn from reference pictures the owner supplies, made as original versions without brand logos.
-
-## Next step for the demo
-
-The stores are open (Phase 3b, built December 22): the Nail supply, Fashion and Décor stores sell the computer's catalog with deliveries straight to the salon, the Nail supply at 15% off. In Manager mode the salon keeps running while the owner is out, and if 17:00 passes, the closing report waits for the owner's return. Phase 4 (built December 23) adds hunger, thirst and the 12-slot bag, and opens the restaurant (Henry) and the café (June, with Lily at her table) as walk-in rooms. Renting another store and running several teams remain separate work.
-
-## Build order
-
-Each project stands on the one before.
-
-1. **Several stores.** Store 1 from today's salon and its save migration, acquiring another property, choosing its service and running teams in parallel.
-2. **The town map.** The street screen that switches stores and holds story places.
-3. **The story.** Characters, chapters, conversations, the three traits, Stress and the ending.
+The bag has 12 slots arranged in three rows of four. Each food or drink takes one slot. The owner can use it or drop it to free up space. A full bag refuses the purchase and leaves the owner’s coins untouched.
 
 ## Open questions
 
-- Stores: which services are available at each level, how prices and negotiation attempts depend on stats, and how other properties become available.
-- Stores: whether the waiting lounge and retail corner from the old plan become upgrades inside a store.
-- Stress: exactly what it does to the business, and how the owner brings it down.
-- Story: who the owner is, the people in and around the salon, what happens to them, and the ending. Whether different stats and choices lead to different endings.
-- Story: how often scenes come, so Manager mode shifts are not left empty between them.
-- Translation: every line of dialogue needs English and Vietnamese.
-- Town: what each building's people are like and what happens there in the story.
-- Hunger and thirst: whether the December 23 playtest rates, prices and the 0.8 walking factor feel right in real play.
-- Bag: how story items arrive and are used, and whether replies can depend on what the owner carries.
-- Build order: where the town buildings, hunger, thirst and the bag fit among stores, town map and story.
+- Would a waiting lounge or retail corner work better as an upgrade to the existing salon?
+- Do the current hunger and thirst rates, food prices and slower walking speed leave enough time to enjoy a break?

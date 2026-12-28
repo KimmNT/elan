@@ -19,11 +19,11 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 3. **Build a team.** The new shop starts with Manager mode off. As the shop grows, the player unlocks technician hiring and builds a team of its own.
 4. **Prepare for the next opening.** For example, the nail salon must be in Manager mode before a hair salon can open. To open a third shop, the player must also turn on Manager mode at the hair salon.
 
-**Decided, December 25** (the owner left these to Claude; prices are playtest values):
+**Expansion rules, updated December 28.** Prices are playtest values. See the [implementation tickets](../TASKS.md#implementation-in-order-tests-first-codex-review-before-each-commit).
 
 - **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
 - **Planned stores.** Massage & Spa, Hair Salon, VIP Suite, Perfume Shop and Plant Nursery are confirmed expansion choices. Only the original nail salon is playable today.
-- **Rental lots.** The first lot is just west of élan. The [town layout](../src/town/layout.ts) has four rental lots for five planned businesses. Whether players can eventually run all five alongside élan remains open.
+- **Rental lots.** The [town layout](../src/town/layout.ts) has five rental lots, enough for all five businesses alongside élan. The first lease will be offered just west of élan. Each lot identifies a door and stays the same when a business opens there. Players can visit the five storefronts today. Leasing is still planned.
 - **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
 - **Perfume Shop** (added December 28). The proposed service is to blend fragrance notes to suit a guest's preferences, then bottle and package the perfume.
 - **Plant Nursery** (added December 28). The proposed service is to grow plants, select one that suits a guest's request and arrange it in a pot.
@@ -60,16 +60,16 @@ At level 4, hire a technician, a greeter and a cashier to enable Manager mode. A
 - The Nail supply store charges 15% less than the computer for the same polish, art and cases. Fashion and Décor charge computer prices.
 - Anything bought in the fashion, manicure supply or décor store is delivered straight to the salon and wardrobe, as a computer purchase is. It does not go in the bag.
 
-### The town in three rows (built December 24)
+### The town in three rows (updated December 28)
 
 The single long street (built December 22) became three rows, because a straight line of a dozen buildings no longer made sense (owner, December 24; [design](superpowers/specs/2026-12-24-three-row-town-design.md)). Every row faces south, with its pavement in front. Lots stand 6 units apart, west to east:
 
-- **Back row, on the lane:** Home · Gym · *For rent* · Décor · *For rent*
+- **Back row, on the lane:** *For rent* · Home · Gym · *For rent* · Décor · *For rent*
 - **Middle row, the main street:** Nail supply · *the shop next door* · **élan** · Fashion · *For rent*
 - the canal, with an arched bridge into the park and a flat bridge into the gap west of the café
 - **Front row:** Restaurant · Café · the park · City Hall · Library
 
-- The owner picked the order, and moved the Library from the back row to the front, beside City Hall, so the back row holds a fourth shop for rent.
+- The fifth shop has rose shutters immediately west of Home. Walk up the alley beside élan and turn left, or select the leftmost back-row **For rent** label on either map.
 - The shop immediately west of élan previews a pedicure spa storefront for free.
 - The gym stands beside the owner’s townhouse. It is open whenever the owner is awake, with three stations and Coach Marcus (see Stamina and Strength below).
 - An alley between élan and the shop next door runs straight through to the lane (owner’s pick, December 24), and footpaths round both ends of the main street join the lane to it too. With the alley, every building on this side of the canal is under 30 steps from élan’s door; the restaurant and the café, across the canal, are about 39.

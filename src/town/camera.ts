@@ -35,14 +35,6 @@ function rowBehind(depth: number) {
   return Object.values(rows).reduce((best, r) => (r.z <= depth - 1.2 && r.z > best.z ? r : best), rows.back)
 }
 
-/** How far either side of élan the walking view may reach at a depth. */
-function sideReach(depth: number) {
-  const from = rows.middle.z + 4.18,
-    to = rows.front.z + 1.2
-  const t = Math.min(1, Math.max(0, (depth - from) / (to - from)))
-  return rows.middle.east + 3 + (rows.front.east - rows.middle.east) * t
-}
-
 /** The walking view's centre depth with `row`'s roofs behind the owner. */
 function walkingDepth(row: (typeof rows)[keyof typeof rows], x: number, depth: number, half: number, halfHeight: number) {
   const whole = row.z + wholeDepth
@@ -85,12 +77,16 @@ export function frameTown(
   const span = overview
     ? Math.max(22.4, aspect * (mapHeight + 1), aspect >= 1 ? townWest + townEast : 0)
     : viewSpan(width, height)
-  // Follow the owner, but stop where the view's edge meets either end of the town; centre it if it shows both. On
-  // foot the ends are the row's own (3 past its pavement), blending from the middle row's to the front row's across
-  // the canal and the park, so crossing a bridge never makes the view jump.
-  const side = overview ? townWest : sideReach(depth)
-  const west = -Math.min(townWest, side) + span / 2,
-    east = Math.min(townEast, side) - span / 2
+  // Blend each edge separately between pavements. The lane extends farther west than the main street.
+  const row = rowBehind(depth),
+    next = Object.values(rows).find(r => r.z > row.z)
+  const leave = row.z + 4.18,
+    arrive = next ? next.z + 1.2 : Infinity
+  const t = next ? Math.min(1, Math.max(0, (depth - leave) / (arrive - leave))) : 0
+  const eased = t * t * (3 - 2 * t)
+  const edge = (side: 'west' | 'east') => next ? row[side] + (next[side] - row[side]) * eased : row[side]
+  const west = (overview ? -townWest : Math.max(-townWest, edge('west') - 3)) + span / 2,
+    east = (overview ? townEast : Math.min(townEast, edge('east') + 3)) - span / 2
   const x = west > east ? (west + east) / 2 : Math.max(west, Math.min(east, focus))
   const half = span / 2,
     halfHeight = half / aspect
@@ -106,12 +102,6 @@ export function frameTown(
   } else {
     // Between two rows (the connectors, the canal and the park) blend the view framed on the row behind into the one
     // framed on the next row, so stepping onto the next pavement never cuts.
-    const row = rowBehind(depth),
-      next = Object.values(rows).find(r => r.z > row.z)
-    const leave = row.z + 4.18,
-      arrive = next ? next.z + 1.2 : Infinity
-    const t = next ? Math.min(1, Math.max(0, (depth - leave) / (arrive - leave))) : 0
-    const eased = t * t * (3 - 2 * t)
     z = walkingDepth(row, x, depth, half, halfHeight)
     if (next && eased > 0) z += (walkingDepth(next, x, depth, half, halfHeight) - z) * eased
   }

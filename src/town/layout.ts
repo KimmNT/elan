@@ -5,14 +5,18 @@ import type { Point } from './paths.ts'
  * toward the camera, with its pavement in front. The back row's pavement is the lane; the canal runs between the
  * middle and front rows, crossed by the arched bridge into the park and a flat one into the gap west of the café.
  *
- *   back    Home · Gym · For rent · Décor · For rent
+ *   back    For rent · Home · Gym · For rent · Décor · For rent
  *   middle  Nail supply · For rent (the shop next door) · alley · élan · Fashion · For rent
  *   front   Restaurant · Café · park · City Hall · Library
  */
 export type RowId = 'back' | 'middle' | 'front'
+// A lot identifies a door in town, independent of the business a player may choose there.
+export const rentalLots = ['shop', 'rentBack', 'rentNorth', 'rentEast', 'rentLaneWest'] as const
+export type RentalLot = typeof rentalLots[number]
 export type Place =
-  | 'home' | 'gym' | 'rentBack' | 'decor' | 'rentNorth'
-  | 'supply' | 'shop' | 'salon' | 'fashion' | 'rentEast'
+  | RentalLot
+  | 'home' | 'gym' | 'decor'
+  | 'supply' | 'salon' | 'fashion'
   | 'restaurant' | 'cafe' | 'park' | 'cityhall' | 'library'
 
 /**
@@ -20,13 +24,14 @@ export type Place =
  * that its roofs stay below the middle pavement on screen, so walking past élan never needs a fade.
  */
 export const rows: Record<RowId, { z: number; west: number; east: number; lots: Place[] }> = {
-  back: { z: -14, west: -18.2, east: 18.2, lots: ['home', 'gym', 'rentBack', 'decor', 'rentNorth'] },
+  back: { z: -14, west: -21, east: 18.2, lots: ['rentLaneWest', 'home', 'gym', 'rentBack', 'decor', 'rentNorth'] },
   middle: { z: 0, west: -18.2, east: 18.2, lots: ['supply', 'shop', 'salon', 'fashion', 'rentEast'] },
   front: { z: 20, west: -24.4, east: 24.4, lots: ['restaurant', 'cafe', 'park', 'cityhall', 'library'] },
 }
 
 // x, the pin's height above the roof, the facade's depth in its row, and where the walker stops in front of it.
 const lots: Record<Place, { x: number; y: number; face: number; stop: Point; name: string }> = {
+  rentLaneWest: { x: -18, y: 5.75, face: -2, stop: { x: 0, z: 2.3 }, name: 'For rent' },
   home: { x: -12, y: 6.4, face: -1.8, stop: { x: 0, z: 2.2 }, name: 'Home (townhouse)' },
   gym: { x: -6, y: 6.2, face: -1.8, stop: { x: 0, z: 2.2 }, name: 'Gym' },
   rentBack: { x: 0, y: 5.75, face: -2, stop: { x: 0, z: 2.3 }, name: 'For rent' },

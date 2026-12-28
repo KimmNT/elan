@@ -704,7 +704,7 @@ const pins = {} as Record<Place, HTMLButtonElement>
 const icons = {
   cityhall: Landmark, library: BookOpen, rentBack: KeyRound, rentNorth: KeyRound, restaurant: UtensilsCrossed,
   cafe: Coffee, salon: Flower2, shop: KeyRound, supply: Brush, fashion: Shirt, decor: Sofa, rentEast: KeyRound,
-  park: Trees, home: House, gym: Dumbbell,
+  park: Trees, home: House, gym: Dumbbell, rentLaneWest: KeyRound,
 } satisfies Record<Place, unknown>
 const card = find('section'),
   dialog = find<HTMLDialogElement>('dialog')
@@ -796,6 +796,7 @@ const actionLabels: Record<Place, string> = {
   library: 'Visit the library',
   rentBack: 'View shop',
   rentNorth: 'View shop',
+  rentLaneWest: 'View shop',
   gym: 'Visit the gym',
   restaurant: 'Enter the restaurant',
   salon: 'Enter élan',
@@ -809,6 +810,7 @@ const actionLabels: Record<Place, string> = {
   home: 'Go home (townhouse)',
 }
 // Buildings whose inside arrives later: what each is for, shown on its card for now.
+const vacantShop: [string, string] = ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.']
 const comingSoon: Partial<Record<Place, [string, string]>> = {
   cityhall: ['City Hall', 'The town posts local notices here. City Hall is closed to visitors for now.'],
   library: ['Library', 'The library keeps old photos of the shops along the river. It’s closed for now.'],
@@ -819,9 +821,10 @@ const comingSoon: Partial<Record<Place, [string, string]>> = {
   decor: ['Décor', 'Furniture, plants, pets and finishes for the salon. Walk out of your salon in élan to shop here.'],
   // Seen only in the demo town too: there is no Strength to train without a salon day.
   gym: ['Gym', 'A weight bench, a jump rope and a punching bag, with Coach Marcus at the desk. Each short game costs Stamina and builds Strength. Walk out of your salon in élan to train here.'],
-  rentBack: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
-  rentNorth: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
-  rentEast: ['Shop for rent', 'This space is for rent. Leasing shops isn’t available yet.'],
+  rentBack: vacantShop,
+  rentNorth: vacantShop,
+  rentEast: vacantShop,
+  rentLaneWest: vacantShop,
 }
 
 /** On a trip, a store, the restaurant or the café past its hours: "Closed · opens at {time}". */

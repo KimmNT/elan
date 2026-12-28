@@ -15,15 +15,33 @@
 ## Decisions (owner: "go with your suggestions for the open questions", December 25; prices are playtest values)
 
 - [x] D1. The five planned rental businesses are **Massage & Spa**, **Hair Salon**, **VIP Suite**, **Perfume Shop** and **Plant Nursery**. Players choose the business at any available For rent lot. Each store has its own tools, items and supply catalog on its computer (R7). The Nail supply store stays nail-only. Build Massage & Spa first, then the Hair Salon. Offer each choice only when its service is playable.
-  - [ ] Decide whether players can own all five rental businesses at once. The [town layout](src/town/layout.ts) has four rental lots.
+  - [x] December 28. The fifth [rental lot](src/town/layout.ts) is west of Home. There is room for all five businesses alongside élan. All five doors can be visited. Leasing is planned.
 - [x] D2. Study: **at the Library**, three short mini-games for the service (built like the three gym stations). Each passes at a score of 70% or more; a service is studied once all three have passed. Retries are free and unlimited (each try costs Stamina like a gym game, no coins). Passing is kept in the save.
 - [x] D3. Permit: **yes, from City Hall**, issued at once for 100 coins when the service is studied. No level or reputation gate beyond R1 and R2. It gives City Hall a purpose without adding a wait.
-- [x] D4. Property: **rent, not buy**. Opening costs 250 coins (deposit and fit-out, paid with the permit check passed); daily rent 30, on that store's own bill. First lot: **the shop just west of élan**; back, north and east come later. Any lot can hold any service.
+- [x] D4. Rent a shop for 250 coins upfront and 30 coins daily on its own bill. The first lease will be offered at **the shop just west of élan**. Extend the same flow to the four other lots. A location does not dictate which service can open there.
 - [x] D5. Hiring in a new store: **at that store's own level 4**, using today's reputation thresholds (0, 3, 5, 8, 12, 20, 35) and hire prices. Its Manager mode needs the same three roles as today: a technician, a greeter and a cashier.
 - [x] D6. Shared or per store: **one shared wallet** (the owner's coins). **Per store**: level and reputation, Storage stock and restock rules, team, desks, décor, guests, bills. **Owner-wide**: look, stats, bag, pets, home, settings, studied services and permits, the music box and the uniform unlock. **Per store** also: the chosen uniform and apron colours.
 - [x] D7. Days and bills: **one clock for the whole town** (the salon clock already drives it). At bedtime each store's bills are paid exactly once for that day and listed per store on the closing report; a shortfall uses the existing automatic loan once for the total. A simulation tick never charges bills.
 
 ## Implementation, in order (tests first; Codex review before each commit)
+
+Follow [the approved expansion plan](https://github.com/KimmNT/elan/issues/2). Check each ticket for assignments and blockers. The dependencies below describe development order. Players can choose any fully implemented service.
+
+| Work | Depends on | Player check |
+| --- | --- | --- |
+| [#3 Manager requirement and save migration](https://github.com/KimmNT/elan/issues/3) | Ready | Reload a v17 salon with an outstanding bill. Collect it once and keep the original team and uniforms. |
+| [#4 Parallel stores](https://github.com/KimmNT/elan/issues/4) | #3 | Leave a staffed shop earning while away. Settle all shops once at bedtime. |
+| [#5 Library and City Hall](https://github.com/KimmNT/elan/issues/5) | #3 | Pass three spa lessons, reload and obtain one permit. |
+| [#6 Massage & Spa](https://github.com/KimmNT/elan/issues/6) | #4 and #5 | Rent the first shop, serve a guest and build a team while élan keeps running. |
+| [#7 Hair Salon and all five doors](https://github.com/KimmNT/elan/issues/7) | #6 | Choose a vacant property, serve a hair appointment and return through the same door after reload. |
+| [#8 VIP Suite](https://github.com/KimmNT/elan/issues/8), [#9 Perfume Shop](https://github.com/KimmNT/elan/issues/9), [#10 Plant Nursery](https://github.com/KimmNT/elan/issues/10) | #7 | Try each service as the last opening. Verify six businesses, one wallet and a report for each. |
+
+**First implementation handoff**
+
+- Planning coordinates the shared [game state](src/game/api.ts). Keep a business identity separate from its [rental lot](src/town/layout.ts). The existing salon keeps its `nails` identity.
+- Engine starts with the Manager check on owned businesses only. Capture fixed synthetic v16 and v17 saves in their original flat format before changing the [save writer](src/storage/progress.ts). Validate legacy records before moving them into the first store. Update [knownStores](src/content/uniform.ts) with each new saved business so reloads preserve its uniform.
+- Gameplay connects doors and room transitions. Before modelling the spa, agree with Art direction on the bed footprint, guest and technician positions, a clear path around the bed and a camera angle that keeps both people visible.
+- UI/layout owns the bilingual opening screens. Playtest verifies migrations and stale tabs in disposable profiles.
 
 - [ ] 1. Manager requirement, pure and with no UI: `managersReady(stores)` is true only when every store has Manager mode on (R1). It is one requirement of opening, not the whole eligibility (task 5). Tests: one store with Manager off fails it; on passes; two stores with the second off fail it.
 - [ ] 2. Next save version (16 is the music box, 17 the staff uniforms), a list of stores (shape fixed by D6 and D7: shared wallet and one clock; level, reputation and stock per store). Move each salon's own parts (guests, desks, team, bills, reputation, dirt and dry plants, décor, plus whatever D6 makes per store) into `stores[0]`; keep owner-wide parts (look, stats, bag, pets, home, settings, plus whatever D6 makes shared) where they are. Accept: migration tests from v15 and the older fixtures keep every order, bill, payment and history entry; all existing tests pass, moved where needed; an old live save loads in a disposable browser profile as store 1 with nothing lost (R6).

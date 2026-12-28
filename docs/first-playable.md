@@ -28,6 +28,8 @@ Every place has its own sound under the music. Listen for room air in the salon,
 
 ![Custom wall color, checkerboard tiles, blush leaves and a kitten](../landing/images/custom-salon.webp)
 
+The town has five **For rent** storefronts. The one with rose shutters is west of Home on the lane. Choose its pin in **3D map** or **Illustrated**, then **View shop**. You can visit the doors now. [Opening and running additional businesses](stores-town.md#store-expansion) is planned.
+
 ## On the salon floor
 
 ![Greeting Lily beside the entrance, with the nail station and register visible](../landing/images/salon-morning.webp)

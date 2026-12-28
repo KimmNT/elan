@@ -152,12 +152,14 @@ export function createMap(
       renderer.shadowMap.needsUpdate = true
     }
     for (const key of keys) {
-      const { x, y, z } = places[key]
+      const { x, y, z, row } = places[key]
       point.set(x, y, z).project(camera)
       const pin = pins[key]
       pin.style.visibility = Math.abs(point.x) <= 0.97 && Math.abs(point.y) <= 1 ? '' : 'hidden'
       pin.style.left = ((point.x + 1) * width) / 2 + 'px'
-      pin.style.top = Math.max(width > 760 && height > 520 ? 140 : 99, ((1 - point.y) * height) / 2) + 'px'
+      // On short screens keep the middle pins below the back row even when both reach the header.
+      const top = width > 760 && height > 520 ? 140 : 99
+      pin.style.top = Math.max(row === 'middle' ? top + 52 : top, ((1 - point.y) * height) / 2) + 'px'
     }
     dirty = true
   }

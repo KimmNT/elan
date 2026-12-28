@@ -281,9 +281,10 @@ export function makeStreet(scene: T.Scene) {
   const gymRed = '#b9503c',
     slate = ['#4c5560', '#5b6571', '#444c56']
 
-  // The back row: home, the gym, a shop for rent, Décor and a second shop for rent.
+  // The lane has three rentals, including the rose shutters west of Home.
   inRow('back', () => {
     pavement(rows.back.west, rows.back.east)
+    forRent(x('rentLaneWest'), '#f1cfc3', '#77444c', ['#ad7274', '#c68d89'])
     // The owner's townhouse: a tall cream house with a blue door, window boxes and a "Home" sign.
     house(x('home'), -0.6, 5.0, '#f4e3cc', '#46637a', ['#7b8fa3', '#8a9db0', '#6d8196'])
     add(sign('Home', x('home'), 3.31, -0.06, 1.9, 0.6, '#46637a', cream))
@@ -460,9 +461,10 @@ export function makeStreet(scene: T.Scene) {
   }
   // Beyond the back and middle rows' ends, more houses frame the lane and the main street.
   for (const side of [-1, 1])
-    for (const z of [rows.back.z - 3, rows.middle.z - 3])
+    for (const row of [rows.back, rows.middle])
       for (const k of [0, 1]) {
-        const bx = side * (21 + k * 6), h = 2.4 + random() * 2.6
+        const z = row.z - 3, edge = side < 0 ? row.west : row.east
+        const bx = edge + side * (2.8 + k * 6), h = 2.4 + random() * 2.6
         box(pick(['#eeb882', '#ffd49f', '#eb9278']), bx, h / 2, z, 5, h, 4)
         roof(bx, h, z, 5.58, 4.8, 1.15, k ? tile : ['#537977', '#79998c'])
         for (let a = -1; a <= 1; a++) windowPane(bx + a * 1.52, h - 1.14, z + 2, 1, 1.26, tea)
@@ -473,7 +475,10 @@ export function makeStreet(scene: T.Scene) {
     // No flower bed across the alley.
     if (Math.abs(fx - alley.x) > alley.half + 1) flowers(fx, 0.2, rows.back.z + 5.4, 2)
   }
-  for (const side of [-1, 1]) for (const z of [-7, -9.5, -12]) tree(side * (19.4 + random()), z, 3.6 + random() * 1.4)
+  for (const side of [-1, 1]) for (const z of [-7, -9.5, -12]) {
+    const edge = side < 0 ? rows.back.west : rows.back.east
+    tree(edge + side * (1.2 + random()), z, 3.6 + random() * 1.4)
+  }
   // The connectors round both row ends, and the alley beside élan, from the lane to the main street.
   const footpaths = [-1, 1].map(side => [side * (connector.inner + connector.outer) / 2, connector.outer - connector.inner])
   footpaths.push([alley.x, alley.half * 2])

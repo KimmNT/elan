@@ -237,7 +237,7 @@ form a {
   background: var(--ink);
   color: var(--milk);
 }
-/* Eleven buildings sit 6 units apart on the map, so labels stay compact to fit side by side. */
+/* Adjacent shops sit six units apart on the map. */
 #pins button {
   transform: translate(-50%, -100%);
   white-space: nowrap;
@@ -275,6 +275,46 @@ form a {
 }
 #salon svg {
   color: #ffdc91;
+}
+/* In landscape the map fits sixty units across. Leave a gap between neighbouring targets. */
+@media (min-aspect-ratio: 1/1) and (max-width: 1440px) {
+  #pins button {
+    max-width: 9.4vw;
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  #pins button:not(#salon) {
+    font-size: 14px;
+    padding: 5px 7px;
+  }
+  #pins button#salon {
+    font-size: 21px;
+    padding: 5px 8px;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 1100px) {
+  #pins button svg {
+    display: none;
+  }
+}
+/* Keep the back lane clear on a trip. The walking view keeps its usual controls. */
+#pins:not([hidden]) ~ #needs {
+  inset: auto auto 12px 12px;
+}
+#pins:not([hidden]) ~ #needs ~ footer {
+  left: auto;
+  right: 12px;
+  transform: none;
+}
+@media (max-width: 900px) {
+  #pins:not([hidden]) ~ header.shift span {
+    position: fixed;
+    inset: auto auto 62px 12px;
+  }
+  #pins:not([hidden]) ~ #needs ~ footer {
+    bottom: 62px;
+  }
 }
 footer {
   bottom: 12px;

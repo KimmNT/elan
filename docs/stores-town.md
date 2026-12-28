@@ -22,7 +22,8 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 **Decided, December 25** (the owner left these to Claude; prices are playtest values):
 
 - **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
-- **Store options: a hair salon or a massage and spa room.** The player chooses one at any For rent lot; the town has several, so both can open in time. The shop just west of élan is the first lot offered. More kinds can be added later.
+- **Planned stores.** The player can rent a lot for a massage and spa room, a hair salon or a VIP Suite. The first lot is just west of élan. Only the original nail salon is playable today.
+- **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
 - **Each store sells its own supplies** from its own computer. The Nail supply store stays nail-only.
 - **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
 - **Permit from City Hall.** Issued at once for 100 coins once the service is studied.
@@ -31,8 +32,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - **Shared and per store.** One wallet for the owner. Each store has its own level, reputation, Storage and restock rules, team, desks, décor, guests and bills. Look, stats, bag, pets, home, settings, studied services and permits belong to the owner.
 - **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
 
-- Separate properties around town are an option for future growth. Renting a shop would be a business decision based on its cost and the service the player wants to offer. The [earlier expansion plan](salon-expansion.md) lists possible services.
-- When the player buys a house or shop, they choose which kind of store to open there. The options are a hair salon and a massage and spa room.
+- The [earlier expansion plan](salon-expansion.md) lists additional service ideas.
 - Today's salon becomes store 1. Older saves must carry over as store 1 without losing orders, bills, payments or history.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.

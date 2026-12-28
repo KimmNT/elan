@@ -12,10 +12,11 @@ export const tracks: { id: string; src: string }[] = [
 export const trackSrc = (id: string) => tracks.find(t => t.id === id)?.src
 
 /** Where the owner can be. Each has its own song queue and a sound bed under the song. */
-export type Place = 'salon' | 'street' | 'home' | 'cafe' | 'restaurant' | 'gym' | 'supply' | 'fashion' | 'decor'
+export type Place = 'salon' | 'street' | 'home' | 'cafe' | 'restaurant' | 'gym' | 'supply' | 'fashion' | 'decor' | 'library' | 'cityhall'
 export const placeBed: Record<Place, string> = {
   salon: audio('salon'), street: audio('street'), home: audio('home'), cafe: audio('cafe'),
   restaurant: audio('restaurant'), gym: audio('gym'), supply: audio('supply'), fashion: audio('fashion'), decor: audio('decor'),
+  library: audio('library'), cityhall: audio('cityhall'),
 }
 /** Street spots whose sound rises as the owner walks near them, on top of the street's own bed. */
 export type Spot = 'park' | 'cityhall' | 'library'

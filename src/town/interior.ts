@@ -12,7 +12,7 @@ import type { Station } from '../content/gym.ts'
 import { t } from '../i18n/index.ts'
 
 /** A room the owner can walk into: the three stores, (Phase 4) the restaurant and the café, the owner's home and the gym. */
-export type Room = Store | FoodPlace | 'home' | 'gym'
+export type Room = Store | FoodPlace | 'home' | 'gym' | 'library' | 'cityhall'
 /**
  * Where the owner can stand inside a room: by the counter, at the door back to the street, at Lily's café table, at
  * home by the bed, the sofa or the wardrobe, or in the gym at one of its three stations (the coach is at the counter).
@@ -45,6 +45,8 @@ const theme: Record<Room, { wall: number; floor: number; trim: number; person: n
   home: { wall: 0xf3e6d8, floor: 0xb68a62, trim: 0xc07a62, person: 0 },
   // Coach Marcus at the gym's front desk.
   gym: { wall: 0xe3e7e6, floor: 0x8f857c, trim: 0x4f6d8a, person: 4, man: true },
+  library: { wall: 0xf1e5d0, floor: 0xb58b64, trim: 0x8b6748, person: 5 },
+  cityhall: { wall: 0xe8e9e3, floor: 0xa78260, trim: 0x4f6d8a, person: 6, man: true },
 }
 // The gym: the weight bench along the back wall on the left, the punching bag hanging to its right, and the jump-rope
 // mat in the open floor at the front. Each station has a spot in front of it where the owner stands to train.
@@ -415,9 +417,66 @@ function decorate(scene: T.Scene, store: Room, blocks: Block[]) {
     furnish(scene, blocks)
   } else if (store === 'gym') {
     equip(scene, blocks)
+  } else if (store === 'library' || store === 'cityhall') {
+    civicRoom(scene, store, blocks)
   } else {
     dining(scene, store, blocks)
   }
+}
+
+/** Furniture stays against the back and front edges, leaving the door-to-counter route open. */
+function civicRoom(scene: T.Scene, kind: 'library' | 'cityhall', blocks: Block[]) {
+  const books = [0x85544a, 0x607d75, 0xc39760, 0x536c85, 0xa86e6c, 0xd4bd91]
+  const stack = (x: number, y: number, z: number) => {
+    for (let i = 0; i < 3; i++)
+      box(scene, x + i * 0.025, y + i * 0.075, z, 0.5 - i * 0.035, 0.065, 0.34, books[i * 2], 0.01)
+  }
+  if (kind === 'library') {
+    // Two rows of books on a low-backed bookcase keep the librarian visible.
+    box(scene, -2.25, 1.05, -2.72, 2.55, 2.1, 0.42, 0x79583e, 0.025)
+    for (let row = 0; row < 3; row++) {
+      const y = 0.3 + row * 0.62
+      box(scene, -2.25, y, -2.48, 2.45, 0.06, 0.42, 0xc3a077)
+      for (let i = 0; i < 13; i++)
+        box(scene, -3.32 + i * 0.18, y + 0.22, -2.45, 0.15, 0.39 - (i % 3) * 0.04, 0.25, books[(i + row * 2) % books.length], 0.008)
+    }
+    blocks.push({ x0: -3.55, x1: -0.95, z0: -3, z1: -2.3 })
+    // Reading desk along the open front edge.
+    box(scene, 0.15, 0.72, 2.53, 1.9, 0.1, 0.72, 0xa97f59, 0.03)
+    for (const x of [-0.62, 0.92]) for (const z of [2.3, 2.75])
+      box(scene, x, 0.35, z, 0.09, 0.7, 0.09, 0x79583e)
+    stack(-0.35, 0.81, 2.5)
+    box(scene, 0.5, 0.79, 2.48, 0.54, 0.04, 0.36, 0xf4e8ce, 0.01)
+    blocks.push({ x0: -0.85, x1: 1.15, z0: 2.1, z1: 3 })
+    rug(scene, -1.45, 0.55, 1.05, 0.66, 0xd9c4a1, 0x98775a)
+    stack(1.2, 1.08, -1.6)
+    for (const x of [1.2, 2.8]) pendant(scene, x, -1.62, 0xc9a36d)
+    pendant(scene, -1.3, 0.3, 0xe4c590)
+  } else {
+    // Blue wainscot and a pair of framed certificates suggest a civic office.
+    box(scene, -1.75, 0.65, -2.91, 4.3, 1.3, 0.06, 0x718aa0)
+    for (const x of [-2.8, -1.45, -0.1]) {
+      box(scene, x, 0.65, -2.86, 1.12, 0.94, 0.035, 0x607b91, 0.01)
+      picture(scene, x, 2.0, 0.75, 0.62, c => {
+        c.fillStyle = '#f7f0df'; c.fillRect(0, 0, 256, 212)
+        c.fillStyle = '#54738d'; c.fillRect(40, 37, 176, 12)
+        for (let line = 0; line < 3; line++) c.fillRect(55, 80 + line * 25, 145, 5)
+        c.beginPath(); c.arc(128, 174, 16, 0, Math.PI * 2); c.fill()
+      })
+    }
+    for (let i = 0; i < 4; i++)
+      box(scene, 1.18 + i * 0.05, 1.09 + i * 0.055, -1.6, 0.52, 0.05, 0.34, i % 2 ? 0xd8d0bc : 0x68849a, 0.01)
+    box(scene, -2.2, 0.46, -2.58, 2.2, 0.92, 0.65, 0x79583e, 0.03)
+    for (let i = 0; i < 4; i++) {
+      box(scene, -3.0 + i * 0.53, 0.47, -2.23, 0.46, 0.7, 0.03, 0x916d4b, 0.01)
+      oval(scene, -3.0 + i * 0.53, 0.55, -2.2, 0.025, 0.025, 0.025, 0xd4b576)
+    }
+    blocks.push({ x0: -3.35, x1: -1.05, z0: -3, z1: -2.2 })
+    rug(scene, -0.5, 0.5, 1.2, 0.7, 0x738ba0, 0xd3c19d)
+    for (const x of [1.2, 2.8]) pendant(scene, x, -1.62, 0x506e85)
+  }
+  plant(scene, 3.5, 0, 2.45, 0.85)
+  blocks.push({ x0: 3.18, x1: 4, z0: 2.1, z1: 3 })
 }
 
 /** A dining chair facing `yaw` (the way someone sitting on it looks): seat, back and four legs. */

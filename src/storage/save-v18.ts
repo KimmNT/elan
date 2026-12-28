@@ -68,5 +68,7 @@ export function readV18(value: unknown): State | null {
     ...pick(store, storeKeys),
     studio: { ...pick(store.studio, roomKeys), ...pick(s, debtKeys) },
     uniforms: store.uniform == null ? {} : { [firstStore]: store.uniform },
+    spaLessons: [],
+    spaPermit: false,
   }
 }

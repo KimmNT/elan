@@ -14,6 +14,7 @@ import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nex
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
+import { isLesson, lessons, lessonCost, passScore, permitCost, type Lesson } from '../content/study.ts'
 import { musicBoxPrice } from '../content/sound.ts'
 import { apronReadable, defaultUniform, isKnownStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
 import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
@@ -76,7 +77,8 @@ export class Salon implements SalonGame {
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
       hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0, musicBox: false, uniformUnlock: false, uniforms: {},
-      morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null
+      morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null,
+      spaLessons: [], spaPermit: false
     }
   }
 
@@ -749,6 +751,36 @@ export class Salon implements SalonGame {
     const before = { stamina: s.stamina, strength: s.strength, strengthProgress: s.strengthProgress }
     Object.assign(s, trained(s, result))
     if (this.save()) return 'trained'
+    Object.assign(s, before)
+    return 'unsaved'
+  }
+
+  /** Pay Stamina when a valid lesson finishes; a passed lesson is permanent. */
+  studySpa(lesson: Lesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved' {
+    if (!isLesson(lesson) || !Number.isFinite(score) || score < 0 || score > 100) return 'failed'
+    const s = this.state
+    if (s.spaLessons.includes(lesson)) return 'done'
+    if (s.stamina < lessonCost) return 'tired'
+    const before = { stamina: s.stamina, spaLessons: s.spaLessons }
+    const passed = score >= passScore
+    s.stamina -= lessonCost
+    if (passed) s.spaLessons = [...s.spaLessons, lesson]
+    if (this.save()) return passed ? 'passed' : 'failed'
+    Object.assign(s, before)
+    return 'unsaved'
+  }
+
+  /** The City Hall permit uses the wallet and today's purchases, in the same write as the unlock. */
+  buySpaPermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved' {
+    const s = this.state
+    if (s.spaPermit) return 'done'
+    if (!lessons.every(lesson => s.spaLessons.includes(lesson))) return 'untrained'
+    if (s.cash < permitCost) return 'poor'
+    const before = { cash: s.cash, spent: s.spent, spaPermit: s.spaPermit }
+    s.cash -= permitCost
+    s.spent += permitCost
+    s.spaPermit = true
+    if (this.save()) return 'issued'
     Object.assign(s, before)
     return 'unsaved'
   }

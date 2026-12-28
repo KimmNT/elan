@@ -3,7 +3,10 @@
  * Terms follow everyday Vietnamese nail-salon use: tiệm, khách, thợ, bộ móng, sơn gel, tiền boa, xu.
  * Customer names stay English, as the project brief asks.
  */
+import { studyVi } from './study.ts'
+
 export const vi: Record<string, string> = {
+  ...studyVi,
   'Workday length': 'Độ dài ngày làm việc',
   '{n} minutes': '{n} phút',
   'Choose how long 09:00–17:00 lasts. The new speed starts when you resume, without resetting the clock.':
@@ -124,8 +127,12 @@ export const vi: Record<string, string> = {
   'Visit the nail supply store': 'Ghé cửa hàng đồ nail',
   'Visit the fashion store': 'Ghé cửa hàng thời trang',
   'Visit the décor store': 'Ghé cửa hàng trang trí',
-  'The town posts local notices here. City Hall is closed to visitors for now.': 'Thông báo của khu phố được dán ở đây. Tòa thị chính hiện chưa đón khách.',
-  'The library keeps old photos of the shops along the river. It’s closed for now.': 'Thư viện lưu giữ ảnh cũ của các cửa hàng ven sông. Hiện thư viện chưa mở cửa.',
+  'Study Massage & Spa': 'Học mát-xa và spa',
+  'Spa permit': 'Giấy phép spa',
+  'Learn Massage & Spa in three short lessons. Walk outside from your salon to study and save your progress.':
+    'Học mát-xa và spa qua ba bài học ngắn. Hãy từ tiệm bước ra phố để học và lưu tiến độ.',
+  'Pass all three Library lessons to qualify for a spa permit. Walk outside from your salon to apply.':
+    'Hoàn thành cả ba bài học tại thư viện để đủ điều kiện xin giấy phép spa. Hãy từ tiệm bước ra phố để nộp đơn.',
   'Lunch and dinner for busy owners. Meals arrive when your owner gets hungry.': 'Bữa trưa và bữa tối cho chủ tiệm bận rộn. Món ăn sẽ có khi nhân vật của bạn biết đói.',
   'Polish, nail art and tools, 15% less than the salon computer. Walk out of your salon in élan to shop here.': 'Sơn, đồ vẽ móng và dụng cụ, rẻ hơn 15% so với đặt qua máy tính của tiệm. Hãy ra phố từ tiệm của bạn trong élan để mua sắm ở đây.',
   'Clothes, shoes and accessories from the wardrobe catalog. Walk out of your salon in élan to shop here.': 'Quần áo, giày và phụ kiện trong danh mục tủ đồ. Hãy ra phố từ tiệm của bạn trong élan để mua sắm ở đây.',

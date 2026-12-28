@@ -39,7 +39,7 @@ for (const version of [15, 16, 17]) {
     assert.deepEqual(game.uniformFor('nails'), version === 17 ? { uniform: 'emerald', apron: 'butter' } : null)
     assert.ok(game.save())
     const upgraded = JSON.parse(store.getItem())
-    assert.equal(upgraded.version, 18)
+    assert.equal(upgraded.version, 19)
     const state = upgraded.state
     assert.equal(state.cash, expected.cash)
     assert.equal(state.clock.elapsed, expected.elapsed)
@@ -100,10 +100,10 @@ test('a rejected upgrade leaves the flat v17 save usable for a later retry', () 
   const retry = new Salon(store, now)
   assert.equal(retry.state.till[0], 2)
   assert.ok(retry.save())
-  assert.equal(JSON.parse(store.getItem()).version, 18)
+  assert.equal(JSON.parse(store.getItem()).version, 19)
 })
 
-test('a stale legacy tab cannot replace a newer v18 payment with its old unpaid bill', () => {
+test('a stale legacy tab cannot replace a newer nested payment with its old unpaid bill', () => {
   const disk = storage(fixture(17))
   const old = new Salon(sharedStore(disk), now)
   const other = new Salon(sharedStore(disk), now)
@@ -130,20 +130,22 @@ test('legacy loan principal and daily loan activity live with the shared wallet'
   assert.deepEqual(bills(reloaded.state), due)
 })
 
-test('v18 repairs an invalid uniform pair without discarding the salon or unlock', () => {
+test('v18 and v19 repair an invalid uniform pair without discarding the salon or unlock', () => {
   const disk = storage(fixture(17))
   assert.ok(new Salon(disk, now).save())
-  const saved = JSON.parse(disk.getItem())
-  saved.state.stores[0].uniform = { uniform: 'emerald', apron: 'unknown' }
-  const game = new Salon(storage(saved), now)
-  assert.deepEqual(game.uniformFor('nails'), { uniform: 'emerald', apron: 'butter' })
-  assert.equal(game.state.uniformUnlock, true)
-  assert.equal(game.state.cash, saved.state.cash)
-  assert.deepEqual(game.state.till, [2])
+  const old = JSON.parse(readFileSync(new URL('./fixtures/stores-v18.json', import.meta.url), 'utf8'))
+  for (const saved of [old, JSON.parse(disk.getItem())]) {
+    saved.state.stores[0].uniform = { uniform: 'emerald', apron: 'unknown' }
+    const game = new Salon(storage(saved), now)
+    assert.deepEqual(game.uniformFor('nails'), { uniform: 'emerald', apron: 'butter' })
+    assert.equal(game.state.uniformUnlock, true)
+    assert.equal(game.state.cash, saved.state.cash)
+    assert.deepEqual(game.state.till, [2])
+  }
 })
 
 test('opening a newer save in an older build cannot replace its stores with a fresh salon', () => {
-  const disk = storage({ version: 19, state: { stores: [{ id: 'nails' }, { id: 'spa' }] } })
+  const disk = storage({ version: 20, state: { stores: [{ id: 'nails' }, { id: 'spa' }] } })
   const before = disk.getItem()
   const game = new Salon(sharedStore(disk), now)
   assert.equal(game.save(), false)

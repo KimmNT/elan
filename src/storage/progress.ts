@@ -12,11 +12,12 @@ import { floorSpots, pets, potIds, validName, isPot, styles, wiltShare } from '.
 import { withNeeds } from '../content/food.ts'
 import { knownStores, repairUniform } from '../content/uniform.ts'
 import { withBody } from '../content/body.ts'
-import { readV18, saveV18 } from './save-v18.ts'
+import { readV18 } from './save-v18.ts'
+import { readV19, saveV19 } from './save-v19.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'elan.salon'
-// This version can only play the original store. Never overwrite a newer or damaged v18 save
+// This version can only play the original store. Never overwrite a newer or damaged nested save
 // with the fresh salon returned by load, even if the caller later asks it to save.
 const unreadable = new WeakSet<Store>()
 
@@ -90,8 +91,13 @@ function stockUp<T extends State>(s: T): T {
   return s
 }
 // Version 11 adds Manager mode's Restock rules. Older saves start with Auto-restock off and the default rules.
-function withRestock<T extends State>(s: T): T {
+function withRestock<T extends State>(s: T, preserveStudy = false): T {
   if (s && typeof s === 'object') {
+    // Only version 19 can hold spa qualifications; older saves start without them.
+    if (!preserveStudy) {
+      s.spaLessons = []
+      s.spaPermit = false
+    }
     s.restock ??= freshRestock()
     // Version 13 adds the day of the owner's own: saves from before it are mid-shift or after hours, from 17:00.
     s.morning ??= 0
@@ -264,9 +270,9 @@ function loadSave(store: Store | null, initial: State): State {
     const save = JSON.parse(raw)
     if (save?.version >= 18) {
       if (store) unreadable.add(store)
-      if (save.version !== 18) return initial
-      const state = readV18(save.state)
-      if (!state || !valid(withRestock(state))) return initial
+      if (save.version !== 18 && save.version !== 19) return initial
+      const state = save.version === 19 ? readV19(save.state) : readV18(save.state)
+      if (!state || !valid(withRestock(state, save.version === 19))) return initial
       restoreWardrobe(state)
       if (store) unreadable.delete(store)
       return state
@@ -356,7 +362,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store || unreadable.has(store)) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 18, state: saveV18(state) }))
+    store.setItem(key, JSON.stringify({ version: 19, state: saveV19(state) }))
     return true
   } catch { return false }
 }

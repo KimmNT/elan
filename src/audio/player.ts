@@ -254,7 +254,8 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   function startBeds() {
     if (!ctx) return
     for (const p of Object.keys(placeBed) as Place[]) if (p === place || beds.has(p)) setBed(p, placeBed[p], p === place ? 1 : 0)
-    for (const s of spots) if (place === 'street' || beds.has(s)) setBed(s, spotBed[s], place === 'street' ? spotLevels[s] ?? 0 : 0)
+    // The same ambience plays at full level inside the Library and City Hall.
+    for (const s of spots) if (s !== place && (place === 'street' || beds.has(s))) setBed(s, spotBed[s], place === 'street' ? spotLevels[s] ?? 0 : 0)
   }
 
   function refresh() {

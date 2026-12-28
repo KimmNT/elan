@@ -10,6 +10,7 @@ import type { Studio } from './studio.ts'
 import type { ShiftLength } from './shift-preference.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
+import type { Lesson } from '../content/study.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
 export type Rank = 'junior' | 'senior'
@@ -168,6 +169,8 @@ export interface State {
   // chosen pair, as palette ids from src/content/uniform.ts (never colours). A store with no pair wears the default pair.
   uniformUnlock: boolean
   uniforms: Record<string, UniformPair>
+  spaLessons: Lesson[] // permanent passes from Library lessons
+  spaPermit: boolean // issued once by City Hall after all three lessons
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -218,6 +221,9 @@ export interface SalonGame {
   // A finished gym game (src/content/gym.ts): costs Stamina, fills the Strength ring, levels up with carry-over. One
   // write; refused when tired or at level 10; on a failed write nothing changes. Show a reward only for 'trained'.
   train(result: 'ok' | 'good' | 'great'): 'trained' | 'tired' | 'top' | 'unsaved'
+  // Call on lesson completion. Invalid lesson/score input is 'failed' without a Stamina charge.
+  studySpa(lesson: Lesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
+  buySpaPermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
   // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
   buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
   // The staff uniform unlock (owner-wide): charges once and saves coins, spent and the unlock in one write; a failed write

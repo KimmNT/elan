@@ -1,6 +1,13 @@
 @import './music-season.css';
 /* Shared by the salon and town Settings dialogs. */
 dialog:has(> .settings-body) { width: min(38em, 94vw) }
+/* Keep Resume in view even when the options outgrow a short screen. */
+dialog[open]:has(> .settings-body) { display: flex; flex-direction: column }
+dialog[open] > .settings-body {
+  overflow-y: auto; overscroll-behavior: contain;
+  margin: -5px; padding: 5px;
+}
+.settings-body + :is(.actions, .settings-actions) { flex-shrink: 0 }
 .settings-body + .actions { margin-top: .8em; padding-top: .8em }
 .settings-body + :is(.actions, .settings-actions) button { min-height: var(--ui-hit) }
 .settings-body { color: var(--ui-ink); min-width: 0 }
@@ -22,6 +29,9 @@ dialog:has(> .settings-body) { width: min(38em, 94vw) }
 .settings-body .settings-language, .settings-body .settings-music, .settings-body .settings-shift { margin-top: .8em }
 .settings-body .ec-card, .settings-body .ec-field { min-width: 0 }
 .settings-body .ec-card { overflow-wrap: anywhere }
+@media (min-width: 520px) {
+  .settings-body :is(.settings-language, .settings-shift) .ec-field { grid-template-columns: 1fr 1fr }
+}
 @media (max-width: 480px) {
   .settings-body .ec-cards { grid-template-columns: 1fr 1fr; gap: 8px }
   .settings-body .ec-card { padding: .7em; gap: .4em }

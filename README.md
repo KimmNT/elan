@@ -44,16 +44,18 @@ Import the builders from [controls](src/ui/controls/index.ts) and load [controls
 
 ### Codex sessions
 
-| Session | Model | Reasoning | Responsibility |
-| --- | --- | --- | --- |
-| élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, integration, review, landing page and project log |
-| élan-complex-implementation | `gpt-6.3-astra` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
-| élan-implementation | `gpt-6.2-sol` | Medium | Model integration, movement, interaction targets and routine implementation |
-| élan-UI/layout | `gpt-6.1-terra` | High | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
-| élan-art-direction | `gpt-6.1-terra` | High | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
-| élan-visual-verification | `gpt-6.1-terra` | High | Independent browser playtests, visual checks and reproduction steps |
+Start with **élan-planning**. Reserve Astra for Planning to keep usage down. When creating or resuming sessions, apply the settings below to each session individually. Check the model and effort in each status line and leave global defaults unchanged.
 
-Start with **élan-planning**. Agree on shared types and assign each file to one session before editing. For visual changes, **élan-art-direction** designs the asset and hands off any integration work to **élan-implementation**. Send the Vite URL and reference images to **élan-visual-verification** for an independent check. Record findings and fixes in the project log.
+| Role | Session | Model | Effort | Responsibility |
+| --- | --- | --- | --- | --- |
+| Planning | élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, review and integration |
+| Engine | élan-complex-implementation | `gpt-6.2-sol` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
+| Gameplay | élan-implementation | `gpt-6.2-sol` | Medium | Gameplay mechanics, model integration, movement, interaction targets and routine implementation |
+| UI/Layout | élan-UI/layout | `gpt-6.1-terra` | Medium | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
+| Art | élan-art-direction | `gpt-6.1-terra` | Medium | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
+| Playtest | élan-visual-verification | `gpt-6.1-terra` | Low | Independent browser playtests, screenshots, visual checks and reproduction steps |
+
+Planning coordinates shared types and assigns each file to one session before editing. It delegates coding, test runs, landing page updates and project log entries to the specialists, then reviews and integrates their work. For visual changes, Art designs the asset and Gameplay integrates it. Send Playtest the Vite URL and reference images for an independent check. Record findings and fixes in the [project log](docs/project-log.md).
 
 To set up the art session on another machine, use its row above and send this opening message.
 

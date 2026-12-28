@@ -17,6 +17,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-28 · Codex session settings
+
+- Recreating the six sessions from the old README put Engine back on Astra High and all three Terra sessions on High. The [session guide](../README.md#codex-sessions) now reserves Astra for Planning and delegates implementation and verification to the specialists.
+- **Verified.** All six live sessions matched the updated table after applying session-only settings. Global defaults stayed unchanged. On the next setup, compare each new or resumed session’s model and effort with the table before assigning work.
+
 ## 2026-12-28 · Manager requirement and first-store migration
 
 - [#3](https://github.com/KimmNT/elan/issues/3) of the [expansion plan](https://github.com/KimmNT/elan/issues/2) is complete on dev. The [Manager check](../src/game/team.ts) uses each owned team’s confirmed switch. It leaves qualified teams alone and excludes vacant lots. Only the nail salon is playable.

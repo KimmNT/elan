@@ -144,7 +144,7 @@ function open() {
     game.save()
     location.assign('./town.html?from=salon')
   }
-  const ui = panels(game,ready,walkOut,movement,sound.effect)
+  const ui = panels(game,ready,walkOut,movement,sound.effect,sound.radio)
   const shift = document.querySelector('.shift')!
   const care = get('care'), trend = get('trend')
   const chores = get('chores'), details = get('trendDetails')

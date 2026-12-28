@@ -83,13 +83,13 @@ export function enter(queues: unknown, place: string, ids: readonly string[]): S
   return settle(q, place, order, index, 0)
 }
 
-/** The place's song ended: the next one in its order, round again after the last. */
-export function next(queues: unknown, place: string, ids: readonly string[]): Step {
+/** Advance to the next or previous song, wrapping at either end of the order. */
+export function next(queues: unknown, place: string, ids: readonly string[], direction: 1 | -1 = 1): Step {
   const q = clean(queues)
   const saved = q.places[place]
   if (!saved || !ids.includes(saved.track)) return enter(q, place, ids)
   const order = reconcile(place, saved.order, ids)
-  return settle(q, place, order, (order.indexOf(saved.track) + 1) % order.length, 0)
+  return settle(q, place, order, (order.indexOf(saved.track) + direction + order.length) % order.length, 0)
 }
 
 /** How far into its song a place is, kept as the owner leaves or the page hides. */

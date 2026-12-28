@@ -27,6 +27,27 @@ test('a full cycle in one place plays every track once', () => {
   assert.equal(next(q, 'cafe', five).track, heard[0]) // then the cycle starts again
 })
 
+test('Previous wraps to the last track and Next returns to the first at zero offset', () => {
+  const first = enter(emptyQueues(), 'salon', five)
+  const last = next(remember(first.queues, 'salon', first.track, 42), 'salon', five, -1)
+  assert.equal(last.track, first.queues.places.salon.order.at(-1))
+  assert.equal(last.offset, 0)
+  const back = next(last.queues, 'salon', five, 1)
+  assert.equal(back.track, first.track)
+  assert.equal(back.offset, 0)
+})
+
+test('switching down to the free piano removes locked songs and keeps that choice on unlock', () => {
+  let step = enter(emptyQueues(), 'salon', five)
+  if (step.track === 'a') step = next(step.queues, 'salon', five)
+  const reset = enter(step.queues, 'salon', ['a'])
+  assert.equal(reset.track, 'a')
+  assert.equal(reset.offset, 0)
+  const unlocked = enter(reset.queues, 'salon', five)
+  assert.equal(unlocked.track, 'a')
+  assert.deepEqual([...unlocked.queues.places.salon.order].sort(), five)
+})
+
 test('coming back to a place resumes its song where it was', () => {
   let q = enter(emptyQueues(), 'salon', five).queues
   const track = q.places.salon.track

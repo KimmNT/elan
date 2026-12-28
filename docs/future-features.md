@@ -6,13 +6,13 @@ The game saves in this browser. Piano and place sounds are playable. Seasonal pl
 
 ### One playlist for every store
 
-**Updated December 26.** Piano is free after the first input. Developers add authorized, embeddable HTTPS video URLs to [the seasonal lists](../src/content/seasonal.ts), one per entry. Every populated list is freely available. The Music box adds five choices in the salon and town. Automatic follows the calendar. Everyday keeps the piano. Christmas, Halloween and Rainy season stay selected year-round. A missing or unavailable list leaves piano playing without erasing the choice. No player URL field.
+**Updated December 28.** Piano is free after the first input. The Music box unlocks élan Radio in salon and town Settings. The build collects licensed local songs from the [music folder](../music/README.md). The owner can pause, resume and step through the current place’s order. Developers add authorized, embeddable HTTPS video URLs to [the seasonal lists](../src/content/seasonal.ts), one per entry. Every populated list is freely available. The Music box adds five choices in the salon and town. Automatic follows the calendar. Everyday selects élan Radio. Christmas, Halloween and Rainy season stay selected year-round. A missing or unavailable list falls back to the local music without erasing the choice. No player URL field.
 
 For the selected source, every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
 
 **Controls.** Offer the source choice in Sound settings alongside separate on/off switches for music, place sounds and effects. Stop the previous source before starting another. Muting music leaves the salon sounds available.
 
-**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). Players can switch back to piano below the video. If all entries fail, the game resumes piano.
+**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). Players can switch back to local music below the video. If all entries fail, the game resumes local music.
 
 **Playback.** Each location shuffles the list and remembers its position in the tab. Only the place the player visits should be audible, even while staff run other stores. Avoid replaying the song the player just heard on entering a different store when another track is available.
 

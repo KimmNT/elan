@@ -761,6 +761,7 @@ settingsButton.append(createElement(Settings))
 const decorations = townDecorations(look => map?.setLook(look))
 const settingsHost: SettingsHost = {
   townDecorations: decorations.control,
+  radio: sound?.radio,
   season: () => game?.state.season ?? '',
   musicBox: () => !!game?.state.musicBox,
   movement(mouse) {

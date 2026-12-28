@@ -3,6 +3,7 @@ import { effectSrc, placeBed, spotBed, spots, trackSrc, tracks, type Effect, typ
 import { t } from '../i18n/index.ts'
 import { enter, next, remember, type Queues } from './playlist.ts'
 import { soundOptions, type SoundSettings } from './prefs.ts'
+import type { RadioControls, RadioState } from './radio.ts'
 import { seasonalVideos } from './seasonal.ts'
 import { openVideos } from './youtube.ts'
 import './player.css'
@@ -19,6 +20,7 @@ export interface PlayerHooks {
   musicBox(): boolean // read from the current game each time, so a refreshed game is picked up
 }
 export interface Player {
+  radio: RadioControls
   setPlace(place: Place): void
   setSpots(levels: Partial<Record<Spot, number>>): void
   effect(name: Effect, gain?: number): void
@@ -36,7 +38,12 @@ function readQueues(): unknown {
   try { return JSON.parse(storage()?.getItem(queueKey) ?? 'null') } catch { return null }
 }
 function writeQueues(q: Queues) {
-  try { storage()?.setItem(queueKey, JSON.stringify(q)) } catch { /* the place's song restarts next time */ }
+  try {
+    const store = storage()
+    if (!store) return false
+    store.setItem(queueKey, JSON.stringify(q))
+    return true
+  } catch { return false }
 }
 
 export function createPlayer(start: Place, hooks: PlayerHooks): Player {
@@ -49,7 +56,15 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   let effectEpoch = 0
   const effects = new Set<AudioBufferSourceNode>()
   let failures = 0
-  const ids = tracks.map(x => x.id)
+  const station = tracks.map(track => track.id)
+  const starter = ['by-the-window']
+  const ids = () => hooks.musicBox() ? station : starter
+  let hadBox = hooks.musicBox()
+  let pageQueues: Queues | undefined
+  const queues = () => pageQueues ?? readQueues()
+  function keep(q: Queues) { pageQueues = writeQueues(q) ? undefined : q }
+  let radioPaused = false
+  const radioListeners = new Set<(state: RadioState) => void>()
   const song = new Audio()
   song.preload = 'auto'
   let songFade: GainNode | null = null
@@ -83,7 +98,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     closeVideos = undefined
     videoKey = ''
   }
-  const wantSong = () => musicOn() && !videoKey
+  const wantSong = () => musicOn() && !videoKey && !radioPaused
   const wantBeds = () => active() && settings.places.on && settings.places.volume > 0
 
   function volumes() {
@@ -124,7 +139,25 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   // this page's to remember or to advance.
   let loaded = -1
   function savePosition() {
-    if (owner() && current && loaded === token && !song.paused) writeQueues(remember(readQueues(), place, current, song.currentTime))
+    if (owner() && current && loaded === token && !song.paused) keep(remember(queues(), place, current, song.currentTime))
+  }
+  const playing = () => !!current && loaded === token && !song.paused && !song.ended && wantSong() && ids().includes(current)
+  function radioState(): RadioState {
+    const available = ids()
+    const selected = enter(queues(), place, available)
+    return {
+      title: tracks.find(track => track.id === selected.track)?.title ?? '',
+      index: selected.queues.places[place]?.index ?? 0,
+      count: available.length,
+      playing: playing(),
+      enabled: settings.music.on,
+      video: !!videoKey,
+    }
+  }
+  function notifyRadio() {
+    if (!radioListeners.size) return
+    const state = radioState()
+    for (const listener of radioListeners) listener(state)
   }
   let ticker = 0
   function unblock() {
@@ -148,11 +181,14 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     const mine = ++token
     requested = mine
     current = track
+    song.pause()
     const src = track ? trackSrc(track) : undefined
-    if (!src) { song.pause(); return }
+    notifyRadio()
+    if (!src) return
     // Compare whole URLs: the build's paths are relative (./assets/…) while song.src is always absolute.
     const url = new URL(src, document.baseURI).href
     if (song.src !== url) song.src = url
+    else if (song.error) song.load()
     const begin = () => {
       if (mine !== token) return
       loaded = mine
@@ -164,34 +200,53 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     else song.addEventListener('loadedmetadata', begin, { once: true })
   }
   function play() {
-    if (!wantSong()) return
+    if (!wantSong() || !current || !ids().includes(current)) { notifyRadio(); return }
+    const mine = token
     song.play().then(() => {
-      failures = 0
-      unblock()
+      if (mine === token) {
+        failures = 0
+        unblock()
+      }
       // Only pause when no song is wanted now: a newer request may be using the element already.
-      if (!wantSong()) song.pause()
+      if (!wantSong() || (current && !ids().includes(current))) song.pause()
+      notifyRadio()
     }, (error: unknown) => {
-      if ((error as { name?: string })?.name === 'NotAllowedError') blocked()
+      if (mine === token && (error as { name?: string })?.name === 'NotAllowedError') blocked()
+      notifyRadio()
     })
   }
   // Ended or failed: only the song loaded for the current choice moves this place's queue on (not one that ends
   // while a place change fades it out, nor after this page stopped or hid).
-  const ours = () => loaded === token && wantSong()
+  const ours = () => loaded === token && wantSong() && !!current && ids().includes(current)
   song.addEventListener('ended', () => {
-    if (!ours()) return
-    const step = next(readQueues(), place, ids)
-    writeQueues(step.queues)
+    if (!ours()) { notifyRadio(); return }
+    const step = next(queues(), place, ids())
+    keep(step.queues)
     load(step.track, 0)
   })
   song.addEventListener('error', () => {
     // A missing file fails before its metadata loads, so the request (not the load) must be the current one.
-    if (requested !== token || !wantSong()) return
+    if (requested !== token || !current || !ids().includes(current)) { notifyRadio(); return }
+    if (!wantSong()) {
+      requested = -1
+      loaded = -1
+      notifyRadio()
+      return
+    }
     // A missing or broken file: try the next song once round the list, then stay quiet.
-    if (++failures >= ids.length) { song.pause(); return }
-    const step = next(readQueues(), place, ids)
-    writeQueues(step.queues)
+    const available = ids()
+    if (++failures >= available.length) {
+      requested = -1
+      loaded = -1
+      song.pause()
+      notifyRadio()
+      return
+    }
+    const step = next(queues(), place, available)
+    keep(step.queues)
     load(step.track, 0)
   })
+  for (const event of ['playing', 'pause'] as const) song.addEventListener(event, notifyRadio)
 
   function startSong() {
     if (!wantSong()) {
@@ -199,16 +254,20 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       song.pause()
       return
     }
-    if (current && !song.paused) return
+    if (current && !ids().includes(current)) {
+      token++
+      current = null
+      song.pause()
+    }
+    if (current && !song.paused && loaded === token) return
     if (current && requested === token && loaded !== token) return
     // Same place, same song, paused (hidden tab, settings): carry on from where it stopped.
-    if (current && song.src && song.paused && song.readyState >= 1) {
-      loaded = token
+    if (current && loaded === token && song.src && song.paused && song.readyState >= 1) {
       play()
       return
     }
-    const step = enter(readQueues(), place, ids)
-    writeQueues(step.queues)
+    const step = enter(queues(), place, ids())
+    keep(step.queues)
     load(step.track, step.offset)
   }
 
@@ -258,8 +317,37 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     for (const s of spots) if (s !== place && (place === 'street' || beds.has(s))) setBed(s, spotBed[s], place === 'street' ? spotLevels[s] ?? 0 : 0)
   }
 
+  let transition: { from: Place; heard: string | null; timer: number } | undefined
+  function finishTransition() {
+    if (!transition) return
+    const { from, heard, timer } = transition
+    clearTimeout(timer)
+    transition = undefined
+    if (owner() && heard && !song.paused) keep(remember(queues(), from, heard, song.currentTime))
+    song.pause()
+    if (ctx && songFade) {
+      const now = ctx.currentTime
+      songFade.gain.cancelScheduledValues(now)
+      songFade.gain.setValueAtTime(0, now)
+      songFade.gain.linearRampToValueAtTime(1, now + fade)
+    }
+  }
+
   function refresh() {
+    finishTransition()
     settings = soundOptions.get()
+    const hasBox = hooks.musicBox()
+    if (hasBox !== hadBox) {
+      savePosition()
+      hadBox = hasBox
+      if (!hasBox) radioPaused = false
+      if (current && !ids().includes(current)) {
+        token++
+        current = null
+        song.pause()
+      }
+      if (owner()) keep(enter(queues(), place, ids()).queues)
+    }
     if (!active() || !settings.effects.on || settings.effects.volume === 0) silenceEffects()
     volumes()
     const videos = musicOn() ? seasonalVideos(hooks.musicBox(), hooks.season()) : []
@@ -283,9 +371,10 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     // The calendar can change while the owner is in town.
     const season = hooks.season()
     if (musicOn()) ticker = window.setInterval(() => {
-      if (!musicOn() || season !== hooks.season()) refresh()
+      if (!musicOn() || season !== hooks.season() || hadBox !== hooks.musicBox()) refresh()
       else if (wantSong()) savePosition()
     }, 3000)
+    notifyRadio()
   }
 
   function silenceEffects() {
@@ -296,6 +385,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
 
   /** Hidden or leaving: remember the position, then silence everything at once and drop any pending start. */
   function hush() {
+    finishTransition()
     stopVideos()
     savePosition()
     token++
@@ -303,6 +393,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     clearInterval(ticker)
     song.pause()
     silenceBeds()
+    notifyRadio()
   }
   addEventListener('visibilitychange', () => {
     if (document.hidden) hush()
@@ -320,30 +411,60 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   const unsubscribeSound = soundOptions.subscribe(refresh)
   addEventListener('elan:music-source', refresh)
 
+  const radioAllowed = () => owner() && hooks.musicBox() && settings.music.on && !videoKey
+  const radio: RadioControls = {
+    subscribe(listener) {
+      radioListeners.add(listener)
+      listener(radioState())
+      return () => { radioListeners.delete(listener) }
+    },
+    skip(direction) {
+      if (!radioAllowed() || (direction !== 1 && direction !== -1) || ids().length < 2) return
+      finishTransition()
+      const available = ids()
+      const selected = enter(queues(), place, available)
+      const step = next(selected.queues, place, available, direction)
+      keep(step.queues)
+      failures = 0
+      load(step.track, 0)
+      if (!radioPaused && !active()) unlock()
+    },
+    toggle() {
+      if (!radioAllowed()) return
+      finishTransition()
+      if (playing()) {
+        savePosition()
+        radioPaused = true
+        song.pause()
+        notifyRadio()
+      } else {
+        radioPaused = false
+        failures = 0
+        unlock()
+      }
+    },
+  }
+
   return {
+    radio,
     setPlace(to) {
       if (to === place) return
+      finishTransition()
       savePosition()
       const from = place, heard = loaded === token ? current : null
       place = to
       current = null
       token++
       if (closeVideos) return refresh()
-      if (ctx && songFade) {
+      if (ctx && songFade && !song.paused) {
         const now = ctx.currentTime
         songFade.gain.cancelScheduledValues(now)
         songFade.gain.setValueAtTime(songFade.gain.value, now)
         songFade.gain.linearRampToValueAtTime(0, now + fade)
-        setTimeout(() => {
-          if (place !== to || !ctx || !songFade) return
-          // The song kept playing through the fade: remember where it is now, so one song carries on, not 0.6 s back.
-          if (owner() && heard && !song.paused) writeQueues(remember(readQueues(), from, heard, song.currentTime))
-          const at = ctx.currentTime
-          songFade.gain.setValueAtTime(0, at)
-          songFade.gain.linearRampToValueAtTime(1, at + fade)
-          refresh()
-        }, fade * 1000)
+        // The song kept playing through the fade: remember where it is now.
+        transition = { from, heard, timer: window.setTimeout(refresh, fade * 1000) }
         startBeds()
+        notifyRadio()
       } else refresh()
     },
     setSpots(levels) {
@@ -368,6 +489,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     },
     refresh,
     stop() {
+      finishTransition()
       savePosition()
       stopped = true
       token++
@@ -378,6 +500,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       clearInterval(ticker)
       song.pause()
       silenceBeds()
+      notifyRadio()
       resume?.remove()
       for (const type of ['pointerdown', 'keydown', 'touchend'] as const) removeEventListener(type, gesture, { capture: true })
       ctx?.close().catch(() => {})

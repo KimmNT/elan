@@ -1,4 +1,4 @@
-import { CalendarDays, CloudRain, Ghost, Piano, TreePine } from 'lucide'
+import { CalendarDays, CloudRain, Ghost, Radio, TreePine } from 'lucide'
 import { cards } from './controls/index.ts'
 
 type Translate = (label: string) => string
@@ -6,7 +6,7 @@ type Translate = (label: string) => string
 export function musicSeasons(t: Translate) {
   return [
     { value: 'auto', label: t('Automatic'), icon: CalendarDays },
-    { value: 'piano', label: t('Everyday'), icon: Piano },
+    { value: 'piano', label: t('Everyday'), icon: Radio },
     { value: 'Christmas', label: t('Christmas'), icon: TreePine },
     { value: 'Halloween', label: t('Halloween'), icon: Ghost },
     { value: 'Rainy season', label: t('Rainy season'), icon: CloudRain },
@@ -24,10 +24,10 @@ export function musicSeasonPicker(t: Translate, gameSeason: string, source: stri
   detail.role = 'status'
   function describe(value: string) {
     const season = value === 'auto' ? gameSeason : value
-    detail.textContent = value === 'piano' ? t('Everyday plays élan piano all year.')
+    detail.textContent = value === 'piano' ? t('Everyday plays élan Radio all year.')
       : (value === 'auto' ? t('Automatic follows the town calendar.') : t('Only the music changes.')) + ' ' +
         (available.includes(season) ? t('Keep the YouTube player visible while its music plays.')
-          : t('Piano plays until this playlist is ready.'))
+          : t('élan Radio plays until this playlist is ready.'))
   }
   const picker = cards({
     label: t('Music season'), value: source, options: musicSeasons(t),

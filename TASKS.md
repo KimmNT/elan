@@ -61,9 +61,10 @@ Follow [the approved expansion plan](https://github.com/KimmNT/elan/issues/2). C
 
 # Music and sound (owner: "alright, go!", December 25; plan reviewed by Codex; source docs/future-features.md "Sound first")
 
-December 26 update. Piano starts free with the first input. Each place has its own ambience. Settings offers each configured YouTube list for free. The 120-coin Music box from Décor lets owners pin a music season or follow the calendar. New purchases wait until the first list is available. Confirm Sound plugin terms before a release.
+December 26 update. Piano starts free with the first input. Each place has its own ambience. Settings offers each configured YouTube list for free. The 120-coin Music box from Décor lets owners pin a music season or follow the calendar. The December 28 radio update makes the Music box purchasable even with empty video lists. Confirm Sound plugin terms before a release.
 
 - [x] Six [outdoor looks](docs/town-seasons.md) follow the UTC calendar. Preview them in town Settings independently of music preferences.
+- [x] Unlock élan Radio at Décor with the Music box. Discover [shared audio files](music/README.md) on build and offer Previous, Play/Pause and Next in salon and town Settings.
 - [ ] Add authorized video URLs to [seasonal lists](src/content/seasonal.ts) and check the visible YouTube player on desktop and tablet, including autoplay, blocked embeds, room changes and return to piano.
 
 - [x] 1. (code + tests done; live check with task 4) Music box: Décor store only (not the computer), one owner-wide unlock in the save (next save version), coins + spent + musicBox in one write with rollback; tests (store yes, computer no, double press, stale tab, throwing storage, reload, Start over)

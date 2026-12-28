@@ -22,8 +22,11 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 **Decided, December 25** (the owner left these to Claude; prices are playtest values):
 
 - **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
-- **Planned stores.** The player can rent a lot for a massage and spa room, a hair salon or a VIP Suite. The first lot is just west of élan. Only the original nail salon is playable today.
+- **Planned stores.** Massage & Spa, Hair Salon, VIP Suite, Perfume Shop and Plant Nursery are confirmed expansion choices. Only the original nail salon is playable today.
+- **Rental lots.** The first lot is just west of élan. The [town layout](../src/town/layout.ts) has four rental lots for five planned businesses. Whether players can eventually run all five alongside élan remains open.
 - **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
+- **Perfume Shop** (added December 28). The proposed service is to blend fragrance notes to suit a guest's preferences, then bottle and package the perfume.
+- **Plant Nursery** (added December 28). The proposed service is to grow plants, select one that suits a guest's request and arrange it in a pot.
 - **Each store sells its own supplies** from its own computer. The Nail supply store stays nail-only.
 - **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
 - **Permit from City Hall.** Issued at once for 100 coins once the service is studied.

@@ -4,6 +4,32 @@ import { orderFor, enter, next, remember, emptyQueues } from '../src/audio/playl
 
 const five = ['a', 'b', 'c', 'd', 'e']
 
+test('the radio station migrates the last track, offset and its queue from an older place playlist', () => {
+  const old = {
+    last: { track: 'c', offset: 42.5 },
+    places: {
+      salon: { order: ['a', 'b', 'c', 'd', 'e'], index: 2, track: 'c', offset: 10 },
+      decor: { order: ['e', 'c', 'a', 'd', 'b'], index: 1, track: 'c', offset: 42.5 },
+    },
+  }
+  const station = enter(old, 'radio', five)
+  assert.equal(station.track, 'c')
+  assert.equal(station.offset, 42.5)
+  assert.deepEqual(station.queues.places.radio.order, ['e', 'c', 'a', 'd', 'b'])
+  assert.deepEqual(Object.keys(station.queues.places), ['radio'])
+  assert.equal(next(station.queues, 'radio', five).track, 'a')
+})
+
+test('the station restores the last offset even if only the legacy last-song record survived', () => {
+  const station = enter({ last: { track: 'd', offset: 17 }, places: {} }, 'radio', five)
+  assert.equal(station.track, 'd')
+  assert.equal(station.offset, 17)
+  const reload = enter(remember(station.queues, 'radio', 'd', 35), 'radio', five)
+  assert.equal(reload.track, 'd')
+  assert.equal(reload.offset, 35)
+  assert.deepEqual(reload.queues.places.radio.order, station.queues.places.radio.order)
+})
+
 test('each place has its own fixed order of the shared list', () => {
   const salon = orderFor('salon', five), cafe = orderFor('cafe', five), decor = orderFor('decor', five)
   for (const order of [salon, cafe, decor]) assert.deepEqual([...order].sort(), five)

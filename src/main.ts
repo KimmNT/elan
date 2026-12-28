@@ -142,6 +142,7 @@ function open() {
     // at the door (day one's first) stops waiting without limit.
     game.stepOut()
     game.save()
+    sound.prepareTravel()
     location.assign('./town.html?from=salon')
   }
   const ui = panels(game,ready,walkOut,movement,sound.effect,sound.radio)
@@ -223,7 +224,10 @@ function open() {
   function sleepNow() {
     if (restored) return
     const result = commitSleep(game,check)
-    if (result==='slept' && claim.stillHere()) return location.assign('./town.html?from=salon&at=home&wake')
+    if (result==='slept' && claim.stillHere()) {
+      sound.prepareTravel()
+      return location.assign('./town.html?from=salon&at=home&wake')
+    }
     if (result==='unsaved') return showRetry(sleepNow)
     if (result==='stale' || result==='refused') return reload()
     // lost: another page took the salon and shows its notice; this one stays behind it.

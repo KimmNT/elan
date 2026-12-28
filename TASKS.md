@@ -61,7 +61,7 @@ Follow [the approved expansion plan](https://github.com/KimmNT/elan/issues/2). C
 
 # Music and sound (owner: "alright, go!", December 25; plan reviewed by Codex; source docs/future-features.md "Sound first")
 
-December 26 update. Piano starts free with the first input. Each place has its own ambience. Settings offers each configured YouTube list for free. The 120-coin Music box from Décor lets owners pin a music season or follow the calendar. The December 28 radio update makes the Music box purchasable even with empty video lists. Confirm Sound plugin terms before a release.
+December 26 update. Piano starts free with the first input. Each place has its own ambience. Settings offers each configured YouTube list for free. The 120-coin Music box from Décor lets owners pin a music season or follow the calendar. The December 28 radio update makes the Music box purchasable even with empty video lists. Music follows the owner through town in one shared queue and resumes across the salon and town pages. Only the location’s ambience changes. Confirm Sound plugin terms before a release.
 
 - [x] Six [outdoor looks](docs/town-seasons.md) follow the UTC calendar. Preview them in town Settings independently of music preferences.
 - [x] Unlock élan Radio at Décor with the Music box. Discover [shared audio files](music/README.md) on build and offer Previous, Play/Pause and Next in salon and town Settings.
@@ -69,7 +69,7 @@ December 26 update. Piano starts free with the first input. Each place has its o
 
 - [x] 1. (code + tests done; live check with task 4) Music box: Décor store only (not the computer), one owner-wide unlock in the save (next save version), coins + spent + musicBox in one write with rollback; tests (store yes, computer no, double press, stale tab, throwing storage, reload, Start over)
 - [x] 2. Sound settings in localStorage `elan.sound` (music, place sounds, effects: on/off + volume); tests (place sounds default 100%: Codex mixed them at -32 to -39 LUFS under the piano's -19)
-- [x] 3. Playlist rule: per-place queue incl. street and home, track id + offset apart from the save, removed track, one-track continuity, skip just-heard only with an alternative; tests
+- [x] 3. Shared radio queue across all locations (replaces the original per-place queues): track ID + offset and playback state apart from the salon save, migration of the last played track, removed track, previous/next/automatic advance and one-track continuity. Check seamless room transitions and resuming the same track across page loads, including a blocked first gesture.
 - [x] 4. One player per playing top-level page (none in catalog or wardrobe frames): gesture start, stop on claim loss and pagehide, pause when hidden, ignore late loads, resume only with claim + visible, rebind after refresh, tap-to-resume; checks for two windows, Back, a purchase from a catalog frame, blocked audio, missing file
   - Code in src/audio/player.ts (+ main.ts, town/main.ts). Live-checked by t61: gesture start, salon song + sound, takeover by a second window, street → gym switch. Rest handed to the playtest session (t63), brief in the job's tmp/m-playtest-brief.md
 - [x] 5. Place sounds: a loop per room, park / City Hall / Library fade by distance on the street; files from Codex (Sound plugin)

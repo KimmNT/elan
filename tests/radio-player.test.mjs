@@ -5,18 +5,24 @@ import { registerHooks } from 'node:module'
 // Simulate the browser media boundary. No recordings are fetched or played.
 const page = new EventTarget()
 const data = new Map()
+const fetched = []
 const store = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
 let media
 class AudioElement extends EventTarget {
   paused = true
   duration = 90
-  currentTime = 0
   readyState = 1
   ended = false
-  src = ''
+  time = 0
+  source = ''
+  operations = []
+  get currentTime() { return this.time }
+  set currentTime(value) { this.operations.push('seek'); this.time = value }
+  get src() { return this.source }
+  set src(value) { this.operations.push('source'); this.source = value }
   constructor() { super(); media = this }
-  play() { this.paused = false; this.dispatchEvent(new Event('playing')); return Promise.resolve() }
-  pause() { this.paused = true; this.dispatchEvent(new Event('pause')) }
+  play() { this.operations.push('play'); this.paused = false; this.dispatchEvent(new Event('playing')); return Promise.resolve() }
+  pause() { this.operations.push('pause'); this.paused = true; this.dispatchEvent(new Event('pause')) }
 }
 class Gain {
   gain = { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} }
@@ -39,7 +45,7 @@ Object.assign(globalThis, {
   AudioContext: Context,
   addEventListener: page.addEventListener.bind(page),
   removeEventListener: page.removeEventListener.bind(page),
-  fetch: async () => ({ ok: false }),
+  fetch: async src => { fetched.push(src); return { ok: false } },
 })
 Object.assign(page, { localStorage: store, setInterval, setTimeout })
 // The production player imports its Vite stylesheet, which Node does not load.
@@ -110,11 +116,13 @@ test('radio unlocks the local queue, remembers a paused position and restores fr
     assert.equal(state.playing, false)
     player.radio.skip(1)
     assert.equal(state.playing, false)
+    const retuned = state.title
+    assert.notEqual(retuned, title)
     player.setPlace('salon')
     player.radio.toggle()
-    assert.equal(state.title, title)
+    assert.equal(state.title, retuned)
     assert.equal(state.playing, true)
-    assert.equal(media.currentTime, 31)
+    assert.equal(media.currentTime, 0)
 
     box = false
     player.refresh()
@@ -125,5 +133,79 @@ test('radio unlocks the local queue, remembers a paused position and restores fr
   } finally {
     unsubscribe()
     player.stop()
+  }
+})
+
+test('the playing radio keeps the same media source, queue, and position when walking in or out', async () => {
+  data.clear()
+  fetched.length = 0
+  const player = createPlayer('street', { owns: () => true, musicBox: () => true, season: () => 'Rainy season' })
+  let state
+  const unsubscribe = player.radio.subscribe(next => { state = next })
+  try {
+    page.dispatchEvent(new Event('pointerdown'))
+    await Promise.resolve()
+    media.currentTime = 29
+    const before = { ...state }, src = media.src, queue = data.get('elan.music')
+    media.operations.length = 0
+    player.setPlace('decor')
+    await new Promise(resolve => setTimeout(resolve, 650))
+    player.setPlace('street')
+    player.setPlace('salon')
+    assert.deepEqual(media.operations, [])
+    assert.equal(media.src, src)
+    assert.equal(media.currentTime, 29)
+    assert.equal(data.get('elan.music'), queue)
+    assert.deepEqual(state, before)
+    assert.equal(state.playing, true)
+    assert.ok(fetched.some(src => src.endsWith('/decor.mp3')))
+    assert.ok(fetched.some(src => src.endsWith('/salon.mp3')))
+  } finally {
+    unsubscribe()
+    player.stop()
+  }
+})
+
+test('travel carries playback or a manual pause to the next page only', async () => {
+  data.clear()
+  const session = new Map()
+  page.sessionStorage = {
+    getItem: key => session.get(key) ?? null,
+    setItem: (key, value) => session.set(key, value),
+    removeItem: key => session.delete(key),
+  }
+  const hooks = { owns: () => true, musicBox: () => true, season: () => 'Christmas' }
+  let player = createPlayer('street', hooks)
+  try {
+    page.dispatchEvent(new Event('pointerdown'))
+    await Promise.resolve()
+    media.currentTime = 13
+    const track = media.src
+    player.prepareTravel()
+    player.stop()
+    player = createPlayer('salon', hooks)
+    await Promise.resolve()
+    assert.equal(media.paused, false)
+    assert.equal(media.src, track)
+    assert.equal(media.currentTime, 13)
+
+    media.currentTime = 21
+    player.radio.toggle()
+    player.prepareTravel()
+    player.stop()
+    player = createPlayer('street', hooks)
+    page.dispatchEvent(new Event('pointerdown'))
+    assert.equal(media.paused, true)
+    player.radio.toggle()
+    assert.equal(media.src, track)
+    assert.equal(media.currentTime, 21)
+    assert.equal(media.paused, false)
+    player.stop()
+
+    player = createPlayer('salon', hooks)
+    assert.equal(media.paused, true)
+  } finally {
+    player.stop()
+    delete page.sessionStorage
   }
 })

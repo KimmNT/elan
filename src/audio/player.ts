@@ -1,7 +1,7 @@
 import { createElement, Volume2 } from 'lucide'
 import { effectSrc, placeBed, spotBed, spots, trackSrc, tracks, type Effect, type Place, type Spot } from '../content/sound.ts'
 import { t } from '../i18n/index.ts'
-import { enter, next, remember, type Queues } from './playlist.ts'
+import { enter, next, remember, stationQueue, type Queues } from './playlist.ts'
 import { soundOptions, type SoundSettings } from './prefs.ts'
 import type { RadioControls, RadioState } from './radio.ts'
 import { seasonalVideos } from './seasonal.ts'
@@ -11,8 +11,8 @@ import './player.css'
 /**
  * The page's sound: one player per top-level page that plays the salon (the salon floor or the town), never in the
  * store or wardrobe frames. Three layers on their own volumes: music (piano by default),
- * the place's sound bed, and short effects. Nothing plays until the player taps, clicks or presses a key
- * (the browser's autoplay rule), and nothing plays while the page is hidden or another page holds the salon.
+ * the place's sound bed, and short effects. A fresh visit waits for the first gesture. Travel can resume sound
+ * on arrival. Nothing plays while the page is hidden or another page holds the salon.
  */
 export interface PlayerHooks {
   owns(): boolean // this page still holds the salon (src/ui/elsewhere.ts)
@@ -21,6 +21,7 @@ export interface PlayerHooks {
 }
 export interface Player {
   radio: RadioControls
+  prepareTravel(): void // carry playback intent across a salon or town page load
   setPlace(place: Place): void
   setSpots(levels: Partial<Record<Spot, number>>): void
   effect(name: Effect, gain?: number): void
@@ -29,7 +30,8 @@ export interface Player {
 }
 
 const queueKey = 'elan.music'
-const fade = 0.6 // seconds for a place change
+const travelKey = 'elan.musicTravel'
+const fade = 0.6 // seconds for ambient sound changes
 
 function storage() {
   try { return localStorage } catch { return null }
@@ -67,7 +69,6 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   const radioListeners = new Set<(state: RadioState) => void>()
   const song = new Audio()
   song.preload = 'auto'
-  let songFade: GainNode | null = null
   let current: string | null = null
   // A place's sound loops its whole decoded file (an <audio loop> leaves a gap at each join of an mp3).
   const beds = new Map<string, { gain: GainNode; source: AudioBufferSourceNode | null; level: number }>()
@@ -118,8 +119,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       const master = ctx.destination
       buses = { music: ctx.createGain(), places: ctx.createGain(), effects: ctx.createGain() }
       for (const bus of Object.values(buses)) bus.connect(master)
-      songFade = ctx.createGain()
-      ctx.createMediaElementSource(song).connect(songFade).connect(buses.music)
+      ctx.createMediaElementSource(song).connect(buses.music)
       volumes()
     }
     const audio = ctx
@@ -135,19 +135,19 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
   }
   for (const type of ['pointerdown', 'keydown', 'touchend'] as const) addEventListener(type, gesture, { capture: true, passive: true })
 
-  // The song on the element was loaded for this token; anything older (another place, a hidden or stopped page) is not
+  // The song on the element was loaded for this token; anything older (another track, a hidden or stopped page) is not
   // this page's to remember or to advance.
   let loaded = -1
   function savePosition() {
-    if (owner() && current && loaded === token && !song.paused) keep(remember(queues(), place, current, song.currentTime))
+    if (owner() && current && loaded === token && !song.paused) keep(remember(queues(), stationQueue, current, song.currentTime))
   }
   const playing = () => !!current && loaded === token && !song.paused && !song.ended && wantSong() && ids().includes(current)
   function radioState(): RadioState {
     const available = ids()
-    const selected = enter(queues(), place, available)
+    const selected = enter(queues(), stationQueue, available)
     return {
       title: tracks.find(track => track.id === selected.track)?.title ?? '',
-      index: selected.queues.places[place]?.index ?? 0,
+      index: selected.queues.places[stationQueue]?.index ?? 0,
       count: available.length,
       playing: playing(),
       enabled: settings.music.on,
@@ -193,7 +193,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       if (mine !== token) return
       loaded = mine
       // Always seek: a saved position past the end (or a stale one) starts the song from the top.
-      song.currentTime = Number.isFinite(song.duration) && offset < song.duration - 1 ? offset : 0
+      song.currentTime = Number.isFinite(song.duration) && offset < song.duration ? offset : 0
       play()
     }
     if (song.readyState >= 1) begin()
@@ -215,12 +215,11 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       notifyRadio()
     })
   }
-  // Ended or failed: only the song loaded for the current choice moves this place's queue on (not one that ends
-  // while a place change fades it out, nor after this page stopped or hid).
+  // Ended or failed: only the song loaded for the current choice advances the station queue.
   const ours = () => loaded === token && wantSong() && !!current && ids().includes(current)
   song.addEventListener('ended', () => {
     if (!ours()) { notifyRadio(); return }
-    const step = next(queues(), place, ids())
+    const step = next(queues(), stationQueue, ids())
     keep(step.queues)
     load(step.track, 0)
   })
@@ -242,7 +241,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
       notifyRadio()
       return
     }
-    const step = next(queues(), place, available)
+    const step = next(queues(), stationQueue, available)
     keep(step.queues)
     load(step.track, 0)
   })
@@ -261,12 +260,12 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     }
     if (current && !song.paused && loaded === token) return
     if (current && requested === token && loaded !== token) return
-    // Same place, same song, paused (hidden tab, settings): carry on from where it stopped.
+    // Same song, paused (hidden tab, settings): carry on from where it stopped.
     if (current && loaded === token && song.src && song.paused && song.readyState >= 1) {
       play()
       return
     }
-    const step = enter(queues(), place, ids())
+    const step = enter(queues(), stationQueue, ids())
     keep(step.queues)
     load(step.track, step.offset)
   }
@@ -317,24 +316,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     for (const s of spots) if (s !== place && (place === 'street' || beds.has(s))) setBed(s, spotBed[s], place === 'street' ? spotLevels[s] ?? 0 : 0)
   }
 
-  let transition: { from: Place; heard: string | null; timer: number } | undefined
-  function finishTransition() {
-    if (!transition) return
-    const { from, heard, timer } = transition
-    clearTimeout(timer)
-    transition = undefined
-    if (owner() && heard && !song.paused) keep(remember(queues(), from, heard, song.currentTime))
-    song.pause()
-    if (ctx && songFade) {
-      const now = ctx.currentTime
-      songFade.gain.cancelScheduledValues(now)
-      songFade.gain.setValueAtTime(0, now)
-      songFade.gain.linearRampToValueAtTime(1, now + fade)
-    }
-  }
-
   function refresh() {
-    finishTransition()
     settings = soundOptions.get()
     const hasBox = hooks.musicBox()
     if (hasBox !== hadBox) {
@@ -346,7 +328,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
         current = null
         song.pause()
       }
-      if (owner()) keep(enter(queues(), place, ids()).queues)
+      if (owner()) keep(enter(queues(), stationQueue, ids()).queues)
     }
     if (!active() || !settings.effects.on || settings.effects.volume === 0) silenceEffects()
     volumes()
@@ -354,7 +336,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     // A transient video outage should never overwrite the player's saved music season.
     const list = videos.join(':')
     if (failedList !== list) failedList = ''
-    const key = list && failedList !== list ? [place, settings.music.volume, list].join(':') : ''
+    const key = list && failedList !== list ? [settings.music.volume, list].join(':') : ''
     if (key !== videoKey) {
       stopVideos()
       videoKey = key
@@ -362,7 +344,7 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     // With no song wanted, a running context is success (place sounds); a wanted song removes the button once it plays.
     if (active() && !wantSong()) unblock()
     startSong()
-    if (key && !closeVideos) closeVideos = openVideos(place, videos, settings.music.volume, musicOn, () => {
+    if (key && !closeVideos) closeVideos = openVideos(stationQueue, videos, settings.music.volume, musicOn, () => {
       failedList = list
       refresh()
     })
@@ -385,7 +367,6 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
 
   /** Hidden or leaving: remember the position, then silence everything at once and drop any pending start. */
   function hush() {
-    finishTransition()
     stopVideos()
     savePosition()
     token++
@@ -420,10 +401,9 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     },
     skip(direction) {
       if (!radioAllowed() || (direction !== 1 && direction !== -1) || ids().length < 2) return
-      finishTransition()
       const available = ids()
-      const selected = enter(queues(), place, available)
-      const step = next(selected.queues, place, available, direction)
+      const selected = enter(queues(), stationQueue, available)
+      const step = next(selected.queues, stationQueue, available, direction)
       keep(step.queues)
       failures = 0
       load(step.track, 0)
@@ -431,7 +411,6 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     },
     toggle() {
       if (!radioAllowed()) return
-      finishTransition()
       if (playing()) {
         savePosition()
         radioPaused = true
@@ -445,27 +424,32 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     },
   }
 
+  // Only an explicit trip carries sound to the next document in this tab.
+  // The station and position already live in the shared queue.
+  let travel: string | null = null
+  try {
+    travel = window.sessionStorage.getItem(travelKey)
+    window.sessionStorage.removeItem(travelKey)
+  } catch { /* Storage unavailable: wait for a gesture as on a fresh visit. */ }
+  if ((travel === 'playing' || travel === 'paused') && owner()) {
+    radioPaused = travel === 'paused' && hooks.musicBox()
+    unlock()
+    // A browser can leave resume() pending until another gesture.
+    if (!active() && !document.hidden) blocked()
+  }
+
   return {
     radio,
+    prepareTravel() {
+      if (!owner() || (!radioPaused && !active())) return
+      savePosition()
+      try { window.sessionStorage.setItem(travelKey, radioPaused ? 'paused' : 'playing') }
+      catch { /* The next page will wait for input. */ }
+    },
     setPlace(to) {
       if (to === place) return
-      finishTransition()
-      savePosition()
-      const from = place, heard = loaded === token ? current : null
       place = to
-      current = null
-      token++
-      if (closeVideos) return refresh()
-      if (ctx && songFade && !song.paused) {
-        const now = ctx.currentTime
-        songFade.gain.cancelScheduledValues(now)
-        songFade.gain.setValueAtTime(songFade.gain.value, now)
-        songFade.gain.linearRampToValueAtTime(0, now + fade)
-        // The song kept playing through the fade: remember where it is now.
-        transition = { from, heard, timer: window.setTimeout(refresh, fade * 1000) }
-        startBeds()
-        notifyRadio()
-      } else refresh()
+      startBeds()
     },
     setSpots(levels) {
       spotLevels = { ...spotLevels, ...levels }
@@ -489,7 +473,6 @@ export function createPlayer(start: Place, hooks: PlayerHooks): Player {
     },
     refresh,
     stop() {
-      finishTransition()
       savePosition()
       stopped = true
       token++

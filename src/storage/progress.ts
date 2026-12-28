@@ -12,9 +12,13 @@ import { floorSpots, pets, potIds, validName, isPot, styles, wiltShare } from '.
 import { withNeeds } from '../content/food.ts'
 import { knownStores, repairUniform } from '../content/uniform.ts'
 import { withBody } from '../content/body.ts'
+import { readV18, saveV18 } from './save-v18.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'elan.salon'
+// This version can only play the original store. Never overwrite a newer or damaged v18 save
+// with the fresh salon returned by load, even if the caller later asks it to save.
+const unreadable = new WeakSet<Store>()
 
 export function browserStore(): Store | null {
   try { return typeof window === 'undefined' ? null : window.localStorage }
@@ -255,8 +259,18 @@ export function load(store: Store | null, initial: State): State {
 function loadSave(store: Store | null, initial: State): State {
   try {
     const raw = store?.getItem(key)
+    if (store) unreadable.delete(store)
     if (!raw) return initial
     const save = JSON.parse(raw)
+    if (save?.version >= 18) {
+      if (store) unreadable.add(store)
+      if (save.version !== 18) return initial
+      const state = readV18(save.state)
+      if (!state || !valid(withRestock(state))) return initial
+      restoreWardrobe(state)
+      if (store) unreadable.delete(store)
+      return state
+    }
     // Every branch passes through withRestock, which also fills in Phase 4's hunger, thirst and bag (version 12).
     if (save?.version >= 9 && save.version <= 17) {
       // Early roster saves used evenly spaced arrivals regardless of desk count. Version 9 gains its stock counts here.
@@ -340,9 +354,9 @@ export function sharedStore(store: Store | null) {
 }
 
 export function persist(store: Store | null, state: State) {
-  if (!store) return false
+  if (!store || unreadable.has(store)) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 17, state }))
+    store.setItem(key, JSON.stringify({ version: 18, state: saveV18(state) }))
     return true
   } catch { return false }
 }

@@ -262,7 +262,7 @@ test('reload at midnight runs the bed once', () => {
 test('a step that lands a hair short of midnight still saves the cutoff', () => {
   const { store } = closed()
   const save = JSON.parse(store.raw)
-  Object.assign(save.state, { stoppedAt: 1020, afterHours: 119.9 })
+  Object.assign(save.state.clock, { stoppedAt: 1020, afterHours: 119.9 })
   const disk = storage(save)
   const game = new Salon(disk, december)
   assert.equal(game.bedtimeDue, false)

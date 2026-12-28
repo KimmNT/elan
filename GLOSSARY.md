@@ -14,7 +14,9 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Rental lot** is a property in town with its own door and map pin. A vacant lot shows **For rent**. The planned lease links a business to a lot.
 
-**Owned store** is a business the owner runs. Only the original nail salon is playable today. Vacant lots and the storefront preview are excluded from the planned Manager mode requirement.
+**Owned store** is a business the owner runs, starting with élan. A vacant **rental lot** or a storefront preview does not count as an owned store.
+
+**Manager requirement** means every **owned store** has **Manager mode** switched on. A fully staffed shop still needs the owner's confirmation.
 
 **Service** is a treatment a customer requests, such as classic polish or a gel manicure.
 

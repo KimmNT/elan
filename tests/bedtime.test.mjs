@@ -85,7 +85,8 @@ test('a cutoff write that fails holds the walk and can be retried', () => {
   assert.equal(cutoff(game, check), 'unsaved')
   disk.broken = false
   assert.equal(cutoff(game, check), 'ready')
-  assert.equal(clockMinutes(JSON.parse(disk.raw).state), 1440, 'the cutoff is on disk')
+  const saved = JSON.parse(disk.raw).state
+  assert.equal(clockMinutes({ ...saved.clock, phase: saved.stores[0].phase }), 1440, 'the cutoff is on disk')
 })
 
 test('a changed save with a valid claim cancels without a takeover', () => {

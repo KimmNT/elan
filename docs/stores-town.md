@@ -10,7 +10,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 
 ### Store expansion
 
-**Required for expansion.** Before opening another store, the player must turn on [Manager mode](#manager-mode) in every existing store. This keeps each team serving guests while the owner works at the new location.
+**Required for expansion.** Before opening another store, the player must turn on [Manager mode](#manager-mode) in every owned store. Hiring a full team still leaves this switch off until the owner confirms. Empty lots and storefront previews do not count.
 
 **Planned, December 25.** Each new shop follows the same progression as the nail salon.
 
@@ -36,7 +36,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
 
 - The [earlier expansion plan](salon-expansion.md) lists additional service ideas.
-- Today's salon becomes store 1. Older saves must carry over as store 1 without losing orders, bills, payments or history.
+- **Available now.** [Save version 18](adr/0001-store-progress.md) keeps élan as the first owned store. Older saves carry over the same owner, clock and wallet, along with the salon’s team, stock, orders, unpaid bills, receipts and guest history. The staff uniform unlock stays with the owner and the chosen colours stay with the team.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.

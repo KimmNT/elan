@@ -86,20 +86,20 @@ test('a page holding an older copy of the save cannot write it over a newer one'
   inTown.buySupply('velvet', false, true)
   assert.equal(inTown.save(), false)
   const after = () => JSON.parse(disk.getItem()).state
-  assert.equal(after().units.star, 25)
-  assert.equal(after().units.velvet ?? 0, 0)
+  assert.equal(after().stores[0].units.star, 25)
+  assert.equal(after().stores[0].units.velvet ?? 0, 0)
   assert.equal(after().cash, 1000 - 14)
   // Reloaded, the town sees the charms and its purchase goes through.
   const fresh = new Salon(town, december)
   assert.equal(town.stale, false)
   assert.ok(fresh.buySupply('velvet', false, true))
-  assert.equal(after().units.star, 25)
-  assert.equal(after().units.velvet, 50)
+  assert.equal(after().stores[0].units.star, 25)
+  assert.equal(after().stores[0].units.velvet, 50)
   assert.equal(after().cash, 1000 - 14 - 24)
   // The salon tab's copy is old now, so its write on a tab switch is refused too.
   assert.equal(salon.stale, true)
   assert.equal(inSalon.save(), false)
-  assert.equal(after().units.velvet, 50)
+  assert.equal(after().stores[0].units.velvet, 50)
 })
 
 test('a page that lost the salon to another page writes nothing, even over an unchanged save', () => {

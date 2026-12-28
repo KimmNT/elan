@@ -46,7 +46,7 @@ function reload(store) {
 
 function edit(store, change) {
   const save = JSON.parse(store.raw)
-  change(save.state)
+  change(save.state.stores[0])
   store.raw = JSON.stringify(save)
 }
 
@@ -94,7 +94,7 @@ test('a new day saves its roster and no name repeats within the day', () => {
   for (let day = 2; day <= 12; day++) {
     assert.equal(game.state.day, day)
     assert.deepEqual(game.state.roster, dayOrder(day))
-    assert.deepEqual(JSON.parse(store.raw).state.roster, dayOrder(day))
+    assert.deepEqual(JSON.parse(store.raw).state.stores[0].roster, dayOrder(day))
     noRepeats(runDay(game))
     assert.ok(game.nextDay())
   }
@@ -110,8 +110,8 @@ test('a legacy day-2 save keeps its first guests and never brings a declined Lil
   const loaded = reload(store)
   assert.deepEqual(loaded.state.roster.slice(0, 2), [0, 1])
   assert.equal(loaded.state.declined, 1)
-  assert.equal(JSON.parse(store.raw).state.rosterFrom, loaded.state.arrived)
-  const saved = JSON.parse(store.raw).state.roster
+  assert.equal(JSON.parse(store.raw).state.stores[0].rosterFrom, loaded.state.arrived)
+  const saved = JSON.parse(store.raw).state.stores[0].roster
   assert.deepEqual(reload(store).state.roster, saved)
   const seen = runDay(loaded)
   assert.ok(![...seen.values()].includes('Lily'))
@@ -136,7 +136,7 @@ test('a legacy day-3+ save keeps a declined Lily in the consumed prefix', () => 
     const first = game.state.guests[0]
     edit(store, s => { s.guests[0].name = 'Lily'; delete s.roster; delete s.rosterFrom })
     let loaded = reload(store)
-    assert.equal(JSON.parse(store.raw).state.rosterFrom, loaded.state.arrived)
+    assert.equal(JSON.parse(store.raw).state.stores[0].rosterFrom, loaded.state.arrived)
     if (ending === 'declined') {
       assert.ok(loaded.greet(first.id))
       assert.ok(loaded.decline(first.id))
@@ -237,7 +237,7 @@ test('a migrated legacy day keeps its old first guests when its roster is lost l
     const first = game.state.guests[0]
     edit(store, s => { s.guests[0].name = 'Lily'; delete s.roster; delete s.rosterFrom })
     const migrated = reload(store)
-    assert.equal(JSON.parse(store.raw).state.rosterFrom, migrated.state.arrived)
+    assert.equal(JSON.parse(store.raw).state.stores[0].rosterFrom, migrated.state.arrived)
     turnAway(migrated, first, 'declined')
     edit(store, s => { if (damage === 'deleted') delete s.roster; else s.roster = s.roster.slice(0, 1) })
     const loaded = reload(store)
@@ -257,7 +257,7 @@ test('a legacy day-3+ save whose first guest was already declined keeps Lily in 
   edit(store, s => { delete s.roster; delete s.rosterFrom })
   const loaded = reload(store)
   assert.equal(loaded.state.roster[0], lily)
-  assert.equal(JSON.parse(store.raw).state.rosterFrom, 1)
+  assert.equal(JSON.parse(store.raw).state.stores[0].rosterFrom, 1)
   assert.deepEqual(reload(store).state.roster, loaded.state.roster)
   assert.ok(![...runDay(loaded).values()].includes('Lily'))
 })

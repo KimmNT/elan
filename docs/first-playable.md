@@ -70,6 +70,7 @@ Use untimed input. Pause the salon clock and waiting patience while the owner is
 - [x] Each recommendation has a distinct price. For the same technique, an incompatible style scores below the favorite. A direct request takes priority over profile tags.
 - [x] Undo, a cancelled stroke and a second click at the register never duplicate progress or rewards.
 - [x] Reloading restores a pending bill and the same guest’s order. Reloading after payment cannot pay it again. Persist the receipt, payment and review together.
+- [x] Opening an older save keeps élan as the first owned store. Confirmed orders, the register queue, staff, uniform colours and the owner's purchases carry over. All five rental properties remain vacant.
 - [x] Reviews and seasonal décor affect the next day. A quiet day always leaves a way to recover.
 - [x] The player can save and reuse a design, buy an affordable upgrade and unlock gel. A technician and owner can work at different stations.
 - [x] The desktop build works on static hosting. The public landing page remains usable at phone and desktop widths.

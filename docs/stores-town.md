@@ -122,11 +122,11 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ### Home and the daily clock
 
-**Agreed December 23; built December 23** ([design](superpowers/specs/2026-12-23-home-and-daily-clock-design.md), [plan](superpowers/plans/2026-12-23-home-and-daily-clock.md)). A townhouse at the west end of the street (x = −37) holds the bed, a sofa and the wardrobe. Each day starts there at 07:00 and élan opens itself at 09:00. Outside the shift the clock runs at 3.5 game minutes a second (07:00–09:00 in about 34 s, 17:00–midnight in 2 minutes). Going to bed pays the day's bills, borrowing 500 coins at a time if short, and a short note on waking says so (the morning summary was dropped on December 24, at the owner's request; the bills are on the salon's closing report). Going to sleep fades to "Good night" (or "Time for bed" at midnight), and waking shows "Day N · Good morning". A warning comes at 23:30. At 00:00 the owner walks home on the street, or the screen fades to "Time for bed" inside a room. Stores keep 09:00–17:00 and the restaurant and café 07:00–22:00 (on a trip only). Hunger and thirst fall at half rate outside the shift. The wardrobe moved from the salon menu to home. Home furnishings from the Décor store remain planned.
+**Agreed December 23; built December 23** ([design](superpowers/specs/2026-12-23-home-and-daily-clock-design.md), [plan](superpowers/plans/2026-12-23-home-and-daily-clock.md)). The townhouse beside the gym holds the bed, a sofa and the wardrobe. Each day starts there at 07:00 and élan opens itself at 09:00. The selected workday length sets the pace for the full day, including the morning and evening. Going to bed pays the day's bills, borrowing 500 coins at a time if short, and a short note on waking says so (the morning summary was dropped on December 24, at the owner's request; the bills are on the salon's closing report). Going to sleep fades to "Good night" (or "Time for bed" at midnight), and waking shows "Day N · Good morning". A warning comes at 23:30. At 00:00 the owner walks home on the street, or the screen fades to "Time for bed" inside a room. Stores keep 09:00–17:00 and the restaurant and café 07:00–22:00 (on a trip only). Hunger and thirst fall at half rate outside the shift. The wardrobe moved from the salon menu to home. Home furnishings from the Décor store remain planned.
 
 - The owner wakes at **07:00** every day. The salon opens at **09:00** wherever the owner is, including before Manager mode.
 - If the owner is away and no staff are available to serve guests, guests still arrive, wait, lose patience and leave when their patience runs out. The clock keeps running while the owner is away.
-- After stores close at **17:00**, the player has seven in-game hours to explore town before mandatory bedtime at **00:00 (midnight)**. The clock moves more slowly outside working hours.
+- After stores close at **17:00**, the player has seven in-game hours to explore town before mandatory bedtime at **00:00 (midnight)**.
 - The apartment is on the existing street. The player walks home, enters the apartment and goes to bed. Closing the salon leaves the player where they are.
 - The apartment has a bed for rest, a sofa and a wardrobe. Players can change outfits only at home. The Décor store will sell home furnishings and decorations that players can reposition in the apartment.
 
@@ -144,7 +144,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 **Decided December 23 (built)**
 
 - A warning at 23:30; at 00:00 the owner walks home automatically (on the street) or fades to bed (inside a room). A set being painted at the owner's desk holds the clock at 23:59 until it is finished.
-- Outside working hours the clock runs at 3.5 game minutes per second.
+- Since December 28, **Settings → Workday length** offers 8, 12 and 16 minutes for 09:00–17:00. One game hour lasts 60, 90 or 120 seconds of active play respectively. A change affects future time only.
 - Unpaid bills no longer block anything: bedtime borrows 500 coins at a time, and the waking report says how much.
 - The day report waits on the street ("Your day report is waiting") and shows on waking as "Yesterday at élan" if it was not read. Hunger and thirst fall at half rate outside the shift.
 

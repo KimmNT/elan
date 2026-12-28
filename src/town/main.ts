@@ -5,6 +5,7 @@ import {
 import { bindSettings, movementKey, settingsBody, type SettingsHost } from '../ui/settings.ts'
 import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
+import { shiftPreference } from '../game/shift-preference.ts'
 import { reportBody } from '../ui/report.ts'
 import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
 import { defaultLook } from '../content/wardrobe.ts'
@@ -466,7 +467,10 @@ if (trip) {
     // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
     // Nor are the night card (the owner sleeps at the minute they lay down) and the morning card (07:00 holds).
     const carded = dawn || bedtime === 'bed' || bedtime === 'fading'
-    if (!away && !document.hidden && !carded) trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), talk.open || menu.open || workout.open || settingsPanel.open || !!document.querySelector('iframe.store'))
+    if (!away && !document.hidden && !carded) {
+      const paused = talk.open || menu.open || workout.open || settingsPanel.open || !!document.querySelector('iframe.store')
+      trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), paused, shiftPreference.get())
+    }
     last = now
     drawPurse()
     showStatus()

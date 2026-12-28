@@ -18,6 +18,8 @@ import { musicBoxPrice } from '../content/sound.ts'
 import { apronReadable, defaultUniform, isKnownStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
 import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
 import { activity, reportOf } from './report.ts'
+import { simulationSeconds } from './pace.ts'
+import type { ShiftLength } from './shift-preference.ts'
 
 export { shop, stationCount, hirePrices }
 // A small integer hash, so each day's requests are varied but repeatable after a reload.
@@ -591,7 +593,7 @@ export class Salon implements SalonGame {
     return true
   }
 
-  tick(seconds: number) {
+  tick(seconds: number, workdayMinutes?: ShiftLength) {
     const s = this.state
     if (!s.look) return
     this.calendar()
@@ -599,7 +601,9 @@ export class Salon implements SalonGame {
         (!s.team.greeter && s.guests.some(g => g.location === 'entrance' && g.patience < 0))) return
     this.advancing = true
     try {
-      this.advance(seconds)
+      // Autosave follows active real time even on the longest day. Skip wait supplies simulation time directly.
+      if (!atMidnight(s)) this.autosave += seconds
+      this.advance(workdayMinutes === undefined ? seconds : simulationSeconds(s, seconds, workdayMinutes))
     } finally {
       this.advancing = false
     }
@@ -623,7 +627,6 @@ export class Salon implements SalonGame {
       if (s.phase === 'morning') {
         const dt = Math.min(seconds, morningSeconds - s.morning)
         seconds -= dt
-        this.autosave += dt
         this.drain(dt / 2)
         if (dt >= morningSeconds - s.morning) {
           s.morning = morningSeconds
@@ -651,7 +654,6 @@ export class Salon implements SalonGame {
         chore ? helperSeconds.cleaner - time.cleaner : Infinity,
         ...staff.map(g => g.remaining))
       seconds -= dt
-      this.autosave += dt
       if (welcome) time.greeter += dt
       if (payment) time.cashier += dt
       if (chore) time.cleaner += dt

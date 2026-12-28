@@ -1,6 +1,8 @@
 import type { Role, SalonGame, State } from '../game/api.ts'
 import { payroll, supportPay } from '../game/studio.ts'
 import { canManage, hirePrices, stationCount } from '../game/team.ts'
+import { countdown } from '../game/pace.ts'
+import { shiftPreference } from '../game/shift-preference.ts'
 import { balance, services, shop } from '../content/salon.ts'
 import { symbol } from './pictures.ts'
 import { shopImage } from '../world/index.ts'
@@ -32,7 +34,7 @@ function staff(s:State,confirming:boolean) {
   const full=team.technicians.length>=stationCount(s)
   const roster=team.technicians.map((rank,i)=>{
     const job=s.guests.find(g=>g.location==='station' && g.technician===i)
-    const status=job?t('Desk {desk} · {name} · {n}s',{desk:job.station!+1,name:job.name,n:Math.ceil(job.remaining)}):t('Available')
+    const status=job?t('Desk {desk} · {name} · {n}s',{desk:job.station!+1,name:job.name,n:countdown(s,job.remaining,shiftPreference.get())}):t('Available')
     const promote=rank==='junior'?purchase(s,'Promote',hirePrices.senior-hirePrices.junior,
       'data-promote="'+i+'"',4,job?t('Finish this set first'):''):''
     return '<article><div><b>'+t(rank==='junior'?'Tech {n} · Junior':'Tech {n} · Senior',{n:i+1})+'</b><small>'+status+'</small></div>'+promote+'</article>'
@@ -43,7 +45,10 @@ function staff(s:State,confirming:boolean) {
     const tech=role==='junior'||role==='senior'
     const wage=tech ? t('{base} daily + {job} per set',{base:payroll[role].base,job:payroll[role].perJob}) : t('{n} daily',{n:supportPay})
     const speed=s.owned.includes('speed')?balance.speed:1
-    const seconds=(service:keyof typeof services)=>Math.ceil(speed*services[service][role==='senior'?'seniorSeconds':'seconds'])
+    const seconds=(service:keyof typeof services)=>{
+      const work=Math.ceil(speed*services[service][role==='senior'?'seniorSeconds':'seconds'])
+      return Math.ceil(work*shiftPreference.get()*60/s.duration)
+    }
     const description=task ? t(task) : t('{quality}% technique · {classic}s classic, {gel}s gel',
       {quality:role==='senior'?balance.seniorQuality:balance.staffQuality,classic:seconds('classic'),gel:seconds('gel')})
     const action=!tech && team[role]?'<strong class="equipped">'+t('On staff')+'</strong>':

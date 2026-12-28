@@ -66,7 +66,7 @@ Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next 
 
 ## Closing the salon
 
-Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills. Wait until the last departing character has walked out, then play the evening transition and show the report. After hours the clock stays stopped until the player explicitly opens the next day.
+Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills. Wait until the last departing character has walked out, then play the evening transition and show the report. The chosen pace continues after hours until bedtime. The salon and town share one clock.
 
 Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, purchases, bills, income after costs, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor to clean or decorate. Cover the [daily bills](progression.md#daily-bills-and-loans) before starting a new day with a sunrise transition. Keep the following demand calculation internal.
 

@@ -8,7 +8,7 @@ On the first visit, enter a name and choose a female or male owner. Both have th
 
 ![Owner creation in the fitting room](../landing/images/owner-creator.webp)
 
-Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
+Day one has three direct requests followed by a recommendation. A full shift takes 8 minutes by default. In the salon or town, choose **Settings → Workday length** to select 8, 12 or 16 minutes. Skip wait and Close early remain available. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
 
 The salon opens at 09:00. Every plant in the salon dries out once a day, each at its own hour, and the hours change daily; a dry plant droops and its label reads **Water plant**. Some guests leave muddy footprints at checkout, anywhere on the floor: up to eight, ten with the second room. Each dry plant costs 25% cleanliness and each footprint 15%. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Plants left dry at closing stay dry overnight. Open **Décor** and select **Tree** for a shared look or **Pet** to name the ginger cat and adopt companions with coins. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
 

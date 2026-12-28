@@ -1,12 +1,13 @@
 /** import { Salon, shop } from './game/salon.ts'
  *  const game = new Salon() // loads localStorage, auto-saves actions + clock
- *  game.tick(deltaSeconds); const s = game.state // read only, re-read after actions
+ *  game.tick(deltaSeconds, workdayMinutes); const s = game.state // read only, re-read after actions
  *  import type { Guest, Offer, Design, Item } from './game/api.ts'
  *  No travel callbacks. Greet -> station (or wait -> station), finish -> till.
  *  Animate toward the current location. Remove the guest on checkout.
  */
 import type { DirtSpot, Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Studio } from './studio.ts'
+import type { ShiftLength } from './shift-preference.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
@@ -112,9 +113,9 @@ export interface State {
   elapsed: number // seconds
   duration: number
   phase: 'morning' | 'open' | 'closing' | 'closed' // morning: 07:00–09:00, before the first guest
-  morning: number // real seconds since waking at 07:00, while the phase is morning
+  morning: number // simulation seconds since waking at 07:00, while the phase is morning
   stoppedAt: number // clock minute arrivals stopped (17:00, or earlier after Close early)
-  afterHours: number // real seconds since arrivals stopped; the evening clock, capped at midnight
+  afterHours: number // simulation seconds since arrivals stopped, capped at midnight
   bedtime: number // clock minute the owner went to bed the night before
   report: DayReport | null // the closing report, kept until it has been read, through the night
   dry: Pot[] // wilting plants, longest dry first
@@ -174,7 +175,8 @@ export interface SalonGame {
   readonly state: State
   setLook(look: Look, name?: string): boolean // gender is fixed after first confirmation
   buyFashion(id: string): boolean
-  tick(seconds: number): void // paused automatically during manual orders
+  /** Pass the workday length for real frames. Omit it for simulation time, including Skip wait. */
+  tick(seconds: number, workdayMinutes?: ShiftLength): void
   setPlants(style: PlantStyle): boolean
   adopt(id: Pet): boolean
   namePet(id: Pet, name: string): boolean

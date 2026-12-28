@@ -7,6 +7,8 @@ import { playHere } from './ui/elsewhere.ts'
 import { createPlayer } from './audio/player.ts'
 import { salonEffects } from './audio/salon-effects.ts'
 import { clockMinutes, clockText, warning } from './game/clock.ts'
+import { shiftPreference } from './game/shift-preference.ts'
+import { countdown } from './game/pace.ts'
 import { commitSleep, cutoff, showRetry, type BedtimeCheck } from './ui/bedtime.ts'
 import { nextArrival, stationCount } from './game/team.ts'
 import { people, trending, trendPremium } from './content/salon.ts'
@@ -336,7 +338,8 @@ function open() {
     // A press held while a card, the bag or a transition comes and goes must not land when it lifts.
     if (tap.active && !canTap()) tap.cancel()
     const paid=game.state.receipts.length
-    if (!paused && !sweeping) game.tick(dt)
+    const length = shiftPreference.get()
+    if (!paused && !sweeping) game.tick(dt, length)
     listen(game.state, !restored && !document.hidden && !bedtime && !game.bedtimeDue)
     if (game.state.receipts.length>paid) {
       const receipt=game.state.receipts.at(-1)!
@@ -413,9 +416,9 @@ function open() {
       else if (isCare(id)) text(caption,t('Sweep'))
       else if (g) {
         const name=g.name
-        const label=id==='door'?t(s.team.greeter?'Greeter · {name}':'Welcome {name}',{name})+(g.patience<0?'':' · '+Math.ceil(g.patience)+'s')
+        const label=id==='door'?t(s.team.greeter?'Greeter · {name}':'Welcome {name}',{name})+(g.patience<0?'':' · '+countdown(s,g.patience,length)+'s')
           :id==='till'?t(s.team.cashier?'Cashier · {name}':'Check out {name}',{name})
-          :g.staff?t('Tech {n}',{n:(g.technician??0)+1})+' · '+Math.ceil(g.remaining)+'s':t(g.order?'Resume with {name}':'Consult {name}',{name})
+          :g.staff?t('Tech {n}',{n:(g.technician??0)+1})+' · '+countdown(s,g.remaining,length)+'s':t(g.order?'Resume with {name}':'Consult {name}',{name})
         text(caption,label)
       }
       pin.classList.toggle('near',target.near)
@@ -441,7 +444,7 @@ function open() {
     const guest=s.guests.find(g=>g.location==='station' && g.order && !g.staff)
       ??s.guests.find(g=>g.location==='station' && !g.staff && !s.team.manager)
     const wait=s.guests.find(g=>g.location==='wait')
-    const gap=Math.ceil(nextArrival(s)-s.elapsed)
+    const gap=countdown(s,nextArrival(s)-s.elapsed,length)
     get('skip').hidden=!!s.guests.length || s.phase!=='open'
     const last=s.arrived>=s.expected
     text(get('skip'),t(last?'Skip to close':'Skip wait'))
@@ -461,7 +464,7 @@ function open() {
       else if (s.phase==='closing') hint=t('Finishing cleanup')
       else hint=t(last?'Closing in {n}s':'Next guest in {n}s',{n:gap})
     }
-    if (wait) hint+=' · '+t('{name} waiting {n}s',{name:wait.name,n:Math.ceil(wait.patience)})
+    if (wait) hint+=' · '+t('{name} waiting {n}s',{name:wait.name,n:countdown(s,wait.patience,length)})
     text(get('task'),s.team.manager && s.phase!=='closed' && hint?t('Manager')+' · '+hint:hint)
     requestAnimationFrame(frame)
   }

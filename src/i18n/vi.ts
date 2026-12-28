@@ -4,6 +4,11 @@
  * Customer names stay English, as the project brief asks.
  */
 export const vi: Record<string, string> = {
+  'Workday length': 'Độ dài ngày làm việc',
+  '{n} minutes': '{n} phút',
+  'Choose how long 09:00–17:00 lasts. The new speed starts when you resume, without resetting the clock.':
+    'Chọn thời lượng ca làm từ 09:00 đến 17:00. Khi bạn chơi tiếp, đồng hồ sẽ chạy theo tốc độ mới từ giờ hiện tại.',
+  'Workday length could only be changed for this page.': 'Thời lượng ca làm mới chỉ áp dụng cho trang này.',
   'Town decorations': 'Trang trí thị trấn', 'Calendar · {look}': 'Theo lịch · {look}',
   'Birthday': 'Sinh nhật', 'Tết 2027': 'Tết 2027', 'Valentine’s Day': 'Lễ Tình nhân',
   'Preview for this visit. Music and orders stay the same.': 'Xem thử trong lần ghé thăm này. Nhạc và đơn hàng vẫn giữ nguyên.',
@@ -833,9 +838,10 @@ export const vi: Record<string, string> = {
   'After the Rain décor': 'Trang trí Sau cơn mưa',
   'Add flowers to the counter. A current seasonal display attracts one extra guest. An expired one costs a guest.': 'Thêm hoa lên quầy. Trưng bày đúng mùa thu hút thêm một khách. Trưng bày hết mùa làm mất một khách.',
   'Brass lamp': 'Đèn đồng', 'Swap the sage lamp for warm brass from After the Rain.': 'Đổi đèn xanh xô thơm sang đèn đồng ấm áp từ bộ Sau cơn mưa.',
-  'Faster tools': 'Dụng cụ nhanh hơn', 'Cut classic and gel times to 9s and 11s for juniors or 7s and 9s for seniors.': 'Rút thời gian sơn thường và sơn gel còn 9s và 11s với thợ mới, hoặc 7s và 9s với thợ lành nghề.',
-  '90% technique. Classic takes 13s and gel takes 17s.': 'Tay nghề 90%. Sơn thường mất 13s, sơn gel mất 17s.',
-  '98% technique. Classic takes 10s and gel takes 13s.': 'Tay nghề 98%. Sơn thường mất 10s, sơn gel mất 13s.',
+  'Faster tools': 'Dụng cụ nhanh hơn',
+  'Shorten classic and gel services for all technicians.': 'Rút ngắn thời gian sơn thường và sơn gel cho tất cả thợ.',
+  '90% technique. Handles classic and gel sets.': 'Tay nghề 90%. Nhận sơn thường và sơn gel.',
+  '98% technique. Finishes sets faster than a junior.': 'Tay nghề 98%. Làm móng nhanh hơn thợ mới.',
   'Second desk': 'Bàn thứ hai', 'Serve two guests at once.': 'Phục vụ hai khách cùng lúc.',
   'Salon expansion': 'Mở rộng tiệm', 'Add a new wing with a third manicure desk. Requires the second desk.': 'Thêm một khu mới với bàn làm móng thứ ba. Cần có bàn thứ hai.',
   'Fourth desk': 'Bàn thứ tư', 'Add a fourth manicure desk in the new wing.': 'Thêm bàn làm móng thứ tư ở khu mới.',

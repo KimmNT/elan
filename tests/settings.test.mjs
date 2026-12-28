@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { musicChoices, settingsBody } from '../src/ui/settings.ts'
+import { musicChoices, settingsBody, shiftChoices } from '../src/ui/settings.ts'
 import { availableSeasons } from '../src/audio/seasonal.ts'
 import { musicSeasons } from '../src/ui/music-season.ts'
 import { vi } from '../src/i18n/vi.ts'
@@ -9,11 +9,24 @@ const host = (extra = {}) => ({ movement: () => false, touch: false, musicBox: (
 
 test('Settings provides mounts for movement, sound and language in order', () => {
   const html = settingsBody(host())
-  const positions = ['data-settings-movement', 'data-settings-help', 'data-settings-sound', 'data-settings-language']
+  const positions = ['data-settings-movement', 'data-settings-shift', 'data-settings-help', 'data-settings-sound', 'data-settings-language']
     .map(marker => html.indexOf(marker))
   assert.ok(positions.every(n => n >= 0))
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b))
   assert.match(html, /data-settings-unsaved role="status" hidden/)
+})
+
+test('workday length offers only the three requested durations and explains when changes apply', () => {
+  assert.deepEqual(shiftChoices(), [
+    { value: '8', label: '8 minutes' }, { value: '12', label: '12 minutes' }, { value: '16', label: '16 minutes' },
+  ])
+  const html = settingsBody(host())
+  assert.match(html, /09:00–17:00/)
+  assert.match(html, /when you resume, without resetting the clock/)
+  assert.match(html, /data-settings-shift-unsaved role="status" hidden/)
+  for (const text of ['Workday length', '{n} minutes',
+    'Choose how long 09:00–17:00 lasts. The new speed starts when you resume, without resetting the clock.',
+    'Workday length could only be changed for this page.']) assert.ok(vi[text], text)
 })
 
 test('seasonal source controls reflect availability and ownership without hiding sound settings', () => {

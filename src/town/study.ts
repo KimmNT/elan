@@ -106,7 +106,7 @@ export function createStudy() {
       const body = page('Spa study at the Library', progress() + ' · ' + stamina())
       body.append(element('p', t('Pass all three lessons with at least {score}%. Each completed attempt costs {cost} Stamina.', { score: passScore, cost: lessonCost })))
       if (game.state.spaLessons.length === lessons.length) {
-        body.append(status(t(game.state.spaPermit ? 'Your spa permit is ready. Keep it for a future shop.' : 'All lessons passed. Visit City Hall to buy your spa permit.')))
+        body.append(status(t(game.state.spaPermit ? 'Your spa permit is ready. Visit the shop west of élan.' : 'All lessons passed. Visit City Hall to buy your spa permit.')))
       }
       const list = element('div', '', 'study-lessons')
       for (const lesson of lessons) {
@@ -127,7 +127,7 @@ export function createStudy() {
       body.append(element('p', t('Your wallet: {n} coins', { n: game.state.cash })))
       const done = game.state.spaPermit
       const trained = lessons.every(lesson => game.state.spaLessons.includes(lesson))
-      body.append(status(message || t(done ? 'Your spa permit is ready. Keep it for a future shop.'
+      body.append(status(message || t(done ? 'Your spa permit is ready. Visit the shop west of élan.'
         : !trained ? 'Visit the Library and pass all three lessons first.'
         : 'A Massage & Spa permit costs {cost} coins.', { cost: permitCost })))
       if (!done) {
@@ -136,8 +136,8 @@ export function createStudy() {
           if (!valid()) return
           const result = game.buySpaPermit()
           const messages = {
-            issued: 'Permit issued! Keep it for a future shop.',
-            done: 'Your spa permit is ready. Keep it for a future shop.',
+            issued: 'Permit issued! Visit the shop west of élan.',
+            done: 'Your spa permit is ready. Visit the shop west of élan.',
             untrained: 'Visit the Library and pass all three lessons first.',
             poor: 'You need {cost} coins to obtain the permit.',
             unsaved: 'The permit could not be saved. Please try again.',
@@ -174,7 +174,7 @@ export function createStudy() {
         }
         body.append(status(t(messages[result], { score: passScore, cost: lessonCost })))
         if (lessons.every(id => game.state.spaLessons.includes(id))) {
-          body.append(element('p', t(game.state.spaPermit ? 'Your spa permit is ready. Keep it for a future shop.' : 'All lessons passed. Visit City Hall to buy your spa permit.')))
+          body.append(element('p', t(game.state.spaPermit ? 'Your spa permit is ready. Visit the shop west of élan.' : 'All lessons passed. Visit City Hall to buy your spa permit.')))
         }
         const retry = result !== 'passed' && result !== 'done' && game.state.stamina >= lessonCost
         body.append(actions(

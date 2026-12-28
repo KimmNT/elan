@@ -11,6 +11,7 @@ import type { ShiftLength } from './shift-preference.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
 import type { Lesson } from '../content/study.ts'
+import type { Spa, SpaBill, SpaRole } from './spa.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
 export type Rank = 'junior' | 'senior'
@@ -105,6 +106,21 @@ export interface DayReport {
   reputation: number
   unread: boolean
   loanUnread: boolean
+  spa?: SpaDayReport | null
+}
+export interface SpaDayReport {
+  receipts: SpaBill[]
+  missed: number
+  spent: number
+  earned: number
+  restockSpent: number
+  restockOrders: number
+  rent: number
+  wages: number
+  billsDue: number
+  billsPaid: number
+  level: number
+  reputation: number
 }
 export interface State {
   ownerName: string // empty before setup
@@ -171,6 +187,7 @@ export interface State {
   uniforms: Record<string, UniformPair>
   spaLessons: Lesson[] // permanent passes from Library lessons
   spaPermit: boolean // issued once by City Hall after all three lessons
+  spa: Spa | null
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -224,6 +241,13 @@ export interface SalonGame {
   // Call on lesson completion. Invalid lesson/score input is 'failed' without a Stamina charge.
   studySpa(lesson: Lesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
   buySpaPermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
+  openSpa(): boolean
+  beginSpa(): boolean
+  finishSpa(score: number): boolean
+  collectSpa(): boolean
+  stockSpa(): boolean
+  hireSpa(role: SpaRole): boolean
+  manageSpa(): boolean
   // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
   buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
   // The staff uniform unlock (owner-wide): charges once and saves coins, spent and the unlock in one write; a failed write

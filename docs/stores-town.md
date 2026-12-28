@@ -22,12 +22,12 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 **Expansion rules, updated December 28.** Prices are playtest values. See the [implementation tickets](../TASKS.md#implementation-in-order-tests-first-codex-review-before-each-commit).
 
 - **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
-- **Planned stores.** Massage & Spa, Hair Salon, VIP Suite, Perfume Shop and Plant Nursery are confirmed expansion choices. Only the original nail salon is playable today.
-- **Rental lots.** The [town layout](../src/town/layout.ts) has five rental lots, enough for all five businesses alongside élan. The first lease will be offered just west of élan. Each lot identifies a door and stays the same when a business opens there. Players can visit the five storefronts today. Leasing is still planned.
+- **Playable stores.** The nail salon and [Massage & Spa](../README.md#open-massage--spa) can run together. Hair Salon, VIP Suite, Perfume Shop and Plant Nursery are planned.
+- **Rental lots.** Of the [five lots](../src/town/layout.ts), only the shop directly west of élan can be rented today. Its sign and map pin change when the spa opens.
 - **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
 - **Perfume Shop** (added December 28). The proposed service is to blend fragrance notes to suit a guest's preferences, then bottle and package the perfume.
 - **Plant Nursery** (added December 28). The proposed service is to grow plants, select one that suits a guest's request and arrange it in a pot.
-- **Each store sells its own supplies** from its own computer. The Nail supply store stays nail-only.
+- **Supplies.** The Nail supply store stays nail-only. The spa's **Supplies & team** panel sells oil for six treatments at 18 coins. Manager mode can order two deliveries a day at 22 coins each. A treatment earns 30 coins at checkout. At 70% or better the spa gains two reputation points, otherwise one.
 - **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
 - **Permit from City Hall.** Issued at once for 100 coins once the service is studied.
 - **Rent the shop.** Opening costs 250 coins; daily rent is 30 on that store's own bill.
@@ -36,7 +36,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
 
 - The [earlier expansion plan](salon-expansion.md) lists additional service ideas.
-- **Available now.** [Save version 18](adr/0001-store-progress.md) keeps élan as the first owned store. Older saves carry over the same owner, clock and wallet, along with the salon’s team, stock, orders, unpaid bills, receipts and guest history. The staff uniform unlock stays with the owner and the chosen colours stay with the team.
+- **Available now.** [Save version 19](adr/0001-store-progress.md) keeps élan as the first owned store and adds the spa after leasing. Older saves carry over the same owner, clock and wallet, along with the salon’s team, stock, orders, unpaid bills, receipts and guest history. The staff uniform unlock stays with the owner and the chosen colours stay with the team.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.
@@ -70,7 +70,7 @@ The single long street (built December 22) became three rows, because a straight
 - **Front row:** Restaurant · Café · the park · City Hall · Library
 
 - The fifth shop has rose shutters immediately west of Home. Walk up the alley beside élan and turn left, or select the leftmost back-row **For rent** label on either map.
-- The shop immediately west of élan previews a pedicure spa storefront for free.
+- The town demo previews a spa storefront for free. Walk outside from a saved salon to rent it.
 - The gym stands beside the owner’s townhouse. It is open whenever the owner is awake, with three stations and Coach Marcus (see Stamina and Strength below).
 - An alley between élan and the shop next door runs straight through to the lane (owner’s pick, December 24), and footpaths round both ends of the main street join the lane to it too. With the alley, every building on this side of the canal is under 30 steps from élan’s door; the restaurant and the café, across the canal, are about 39.
 - On foot, the camera follows the owner along their row. A row standing between the camera and the owner fades, so the owner stays in sight.

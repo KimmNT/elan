@@ -31,10 +31,11 @@ export const apronColours: StaffColour[] = [
   { id: 'tangerine', name: 'Tangerine', hex: 0xf07a1a }
 ]
 
-/** Today's one store. Store expansion moves each store's pair into its own record; every use goes through this name. */
+/** Business ids remain stable when each store's uniform is saved alongside its lot. */
 export const firstStore = 'nails'
+export const spaStore = 'spa'
 /** The stores a save may hold a pair for. */
-export const knownStores: readonly string[] = [firstStore]
+export const knownStores: readonly string[] = [firstStore, spaStore]
 export const isKnownStore = (store: unknown): store is string => typeof store === 'string' && knownStores.includes(store)
 /** Coins for the uniform unlock, bought once at the Décor store and good in every store. */
 export const uniformPrice = 150

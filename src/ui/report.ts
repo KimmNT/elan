@@ -1,6 +1,7 @@
 import type { State } from '../game/api.ts'
 import { balance } from '../content/salon.ts'
 import { daySummary } from '../game/report.ts'
+import { spaPhase } from '../game/spa.ts'
 import { review, t, tn } from '../i18n/index.ts'
 import './report.css'
 
@@ -11,11 +12,11 @@ const line = (label: string, amount: number, signed = false) =>
 
 /** Both the salon and town quote the live wallet. Only going to bed settles the bills. */
 export function reportBody(s: State) {
-  const { due, earned, opening, automaticLoan, afterBills } = daySummary(s)
-  const closed = s.phase === 'closed'
+  const { due, earned, spent, spa, opening, automaticLoan, afterBills } = daySummary(s)
+  const closed = s.phase === 'closed' && spaPhase(s) === 'closed'
   const { borrowed, repaid, debt } = s.studio
   return '<div class="day-money">' +
-    line('Starting balance', opening) + line('Earned today', earned, true) + line('Spent today', -s.spent) +
+    line('Starting balance', opening) + line('Earned today', earned, true) + line('Spent today', -spent) +
     (borrowed ? line('Borrowed today', borrowed, true) : '') + (repaid ? line('Loan repayment', -repaid) : '') +
     line(closed ? 'Bills due' : 'Estimated bills', -due.total) +
     (automaticLoan ? line('Automatic loan at bedtime', automaticLoan, true) : '') +
@@ -23,9 +24,17 @@ export function reportBody(s: State) {
       line(closed ? 'Wake up with' : 'After estimated bills', afterBills)) + '</div>' +
     '<small>' + t('Bills are paid automatically when you go to bed.') + '</small>' +
     '<h2>' + t('Bills by store') + '</h2>' +
-    '<details class="store-bill"><summary>' + t('élan · Nail salon') + '<b>' + coins(due.total) + '</b></summary>' +
+    '<details class="store-bill"><summary>' + t('élan · Nail salon') + '<b>' + coins(due.nailsTotal) + '</b></summary>' +
+    (spa ? line('Earned today', earned - spa.earned, true) + line('Spent today', -s.spent) : '') +
     line('Rent', due.rent) + line('Water bill', due.water) + line('Electricity', due.electricity) +
     line('Employee wages', due.wages) + line('Interest', due.interest) + '</details>' +
+    (spa ? '<details class="store-bill"><summary>' + t('Massage & Spa') + '<b>' + coins(spa.billsDue) + '</b></summary>' +
+      line('Earned today', spa.earned, true) + line('Spent today', -spa.spent) +
+      line('Rent', spa.rent) + line('Employee wages', spa.wages) +
+      '<p>' + t('Level {level} · {reputation} reputation', { level: spa.level, reputation: spa.reputation }) +
+      ' · ' + t('{n} missed', { n: spa.missed }) + '</p>' +
+      spa.receipts.map(b => '<p>' + b.name + ' · ' + coins(b.total) + ' · ' + '★'.repeat(b.stars) + '</p>').join('') +
+      '</details>' : '') +
     '<details><summary>' + t('Day details') + '</summary>' +
     (debt ? line('Loan balance', debt) : '') + dayDetails(s) + '</details></div>'
 }

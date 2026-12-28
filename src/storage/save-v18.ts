@@ -70,5 +70,6 @@ export function readV18(value: unknown): State | null {
     uniforms: store.uniform == null ? {} : { [firstStore]: store.uniform },
     spaLessons: [],
     spaPermit: false,
+    spa: null,
   }
 }

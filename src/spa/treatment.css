@@ -1,0 +1,224 @@
+.spa-treatment {
+  --treatment-ink: #293b31;
+  --treatment-muted: #526457;
+  --treatment-paper: #fffcf3;
+  --treatment-line: #ccd5c4;
+  --treatment-sage: #345440;
+  box-sizing: border-box;
+  inline-size: min(100%, 900px);
+  max-block-size: min(94dvh, 850px);
+  overflow: auto;
+  padding: clamp(14px, 2.6vw, 30px);
+  margin-inline: auto;
+  border: 1px solid var(--treatment-line);
+  border-radius: 24px;
+  background: var(--treatment-paper);
+  color: var(--treatment-ink);
+  box-shadow: 0 18px 55px #192b2940;
+  font-family: 'Nunito Variable', Nunito, system-ui, sans-serif;
+  line-height: 1.4;
+  text-align: start;
+}
+
+.spa-treatment *,
+.spa-treatment *::before,
+.spa-treatment *::after { box-sizing: border-box; }
+
+.spa-treatment :is(h2, h3, p, ol, dl, dd) { margin: 0; }
+
+.spa-treatment-heading,
+.spa-treatment-footer,
+.spa-treatment-trace-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.spa-treatment-heading h2 {
+  color: var(--treatment-ink);
+  font-family: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  font-size: clamp(1.45rem, 4vw, 2.35rem);
+  line-height: 1.13;
+}
+
+.spa-treatment-body {
+  display: grid;
+  grid-template-columns: minmax(235px, 2fr) minmax(0, 3fr);
+  gap: clamp(14px, 2vw, 24px);
+  margin-block: 14px;
+}
+
+.spa-treatment-setup,
+.spa-treatment-work,
+.spa-treatment form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-inline-size: 0;
+}
+.spa-treatment form { align-items: stretch; justify-content: stretch; }
+
+.spa-treatment-request {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 8px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #d9dfce;
+  border-radius: 16px;
+  background: #eef1e6;
+}
+
+.spa-treatment-request h3 { font-size: 1rem; margin-block-end: 3px; }
+.spa-treatment-request dl div { display: flex; gap: 2px 8px; flex-wrap: wrap; }
+.spa-treatment-request dt { color: var(--treatment-muted); }
+.spa-treatment-request dd { font-weight: 800; }
+
+.spa-treatment-guest {
+  position: relative;
+  inline-size: 62px;
+  block-size: 82px;
+  border-radius: 17px;
+  background: #e2c9b5;
+  box-shadow: inset 0 0 0 3px #f5e2d2;
+}
+
+.spa-treatment-guest i,
+.spa-treatment-guest b { position: absolute; display: block; }
+.spa-treatment-guest i:nth-child(1) {
+  inset: 7px 21px auto;
+  block-size: 19px;
+  border-radius: 48%;
+  background: #543a2c;
+  box-shadow: 0 3px 0 #b4785b;
+}
+.spa-treatment-guest i:nth-child(2) {
+  inset: 25px 10px auto;
+  block-size: 32px;
+  border-radius: 14px 14px 9px 9px;
+  background: #6b8c77;
+  box-shadow: inset 0 -4px #50745f;
+}
+.spa-treatment-guest i:nth-child(3) {
+  inset: 51px 14px 6px;
+  border-radius: 5px 5px 12px 12px;
+  background: repeating-linear-gradient(170deg, #eadfbe 0 4px, #d9caa2 4px 6px);
+}
+.spa-treatment-guest b {
+  inset: 29px 16px auto;
+  block-size: 12px;
+  border: 2px solid #a55e27;
+  border-radius: 10px;
+  background: #ffebaf57;
+}
+.spa-treatment[data-area='1'] .spa-treatment-guest b { inset-block-start: 40px; }
+.spa-treatment[data-area='2'] .spa-treatment-guest b { inset-block-start: 58px; }
+
+.spa-treatment fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.spa-treatment legend { margin-block-end: 4px; padding: 0; font-weight: 800; }
+.spa-treatment-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.spa-treatment-choices label { position: relative; display: flex; margin: 0; }
+.spa-treatment-choices input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  inset: 50% auto auto 50%;
+  opacity: 0;
+}
+.spa-treatment-choices span,
+.spa-treatment button {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 44px;
+  padding: 5px 8px;
+  border: 1px solid #98a795;
+  border-radius: 10px;
+  background: #fffdf7;
+  color: var(--treatment-ink);
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+}
+.spa-treatment-choices span { flex: 1; overflow-wrap: anywhere; }
+.spa-treatment-choices input:checked + span {
+  border-color: var(--treatment-sage);
+  background: var(--treatment-sage);
+  color: #fffdf2;
+}
+.spa-treatment-choices input:disabled + span { cursor: default; }
+.spa-treatment button:disabled { opacity: .58; cursor: default; }
+.spa-treatment button[hidden] { display: none; }
+.spa-treatment :focus-visible,
+.spa-treatment-choices input:focus-visible + span {
+  outline: 3px solid #9a5c23;
+  outline-offset: 2px;
+}
+
+.spa-treatment-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.spa-treatment-steps li {
+  display: grid;
+  place-content: center;
+  min-block-size: 36px;
+  padding: 3px 5px;
+  border: 1px solid var(--treatment-line);
+  border-radius: 10px;
+  color: var(--treatment-muted);
+  text-align: center;
+}
+.spa-treatment-steps [aria-current] {
+  border-color: #a47136;
+  background: #f7ebcc;
+  color: #51401b;
+  font-weight: 800;
+}
+.spa-treatment-steps [data-complete] {
+  background: #e6efdf;
+  color: var(--treatment-sage);
+}
+.spa-treatment-steps [data-complete] span::after { content: ' ✓'; }
+.spa-treatment-work p { color: var(--treatment-muted); min-block-size: 1.4em; }
+.spa-treatment canvas {
+  position: static;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 7;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(150deg, #fcf8e753 0 2px, transparent 2px 8px),
+    #e3eddd;
+  box-shadow: inset 0 0 0 1px var(--treatment-line);
+  user-select: none;
+}
+.spa-treatment canvas[data-active] { touch-action: none; cursor: crosshair; }
+.spa-treatment button[data-finish] {
+  margin-inline-start: auto;
+  padding-inline: 16px;
+  border-color: var(--treatment-sage);
+  background: var(--treatment-sage);
+  color: #fffdf2;
+}
+.spa-treatment-footer { border-block-start: 1px solid var(--treatment-line); padding-block-start: 12px; }
+
+@media (max-width: 635px) {
+  .spa-treatment-body { grid-template-columns: minmax(0, 1fr); }
+  .spa-treatment-guest { scale: .86; transform-origin: center right; }
+}

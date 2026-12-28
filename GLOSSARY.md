@@ -12,7 +12,11 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 ## Language
 
-**Rental lot** is a property in town with its own door and map pin. A vacant lot shows **For rent**. The planned lease links a business to a lot.
+**Rental lot** is a property in town with its own door and map pin. A vacant lot shows **For rent**. A lease links a business to a lot.
+
+**Spa permit** is the owner's City Hall approval to open Massage & Spa after passing all three Library lessons.
+
+**Treatment** is one spa service. The guest requests an area, pressure and sequence of strokes. Starting a treatment uses one portion of oil.
 
 **Owned store** is a business the owner runs, starting with élan. A vacant **rental lot** or a storefront preview does not count as an owned store.
 
@@ -50,7 +54,7 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Salon wing** is the extension that houses the third and fourth **stations**.
 
-**Bills** lists daily salon expenses. Opening the next day pays these costs. A guest’s checkout bill is separate income.
+**Bills** lists each **owned store**’s daily expenses. Going to bed pays them together from the owner’s wallet. A guest’s checkout bill is separate income.
 
 **Loan principal** is the amount borrowed and still unpaid. Each advance adds 500 coins. Repayments reduce principal, while interest is an expense.
 

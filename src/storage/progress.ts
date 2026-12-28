@@ -10,14 +10,15 @@ import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { floorSpots, pets, potIds, validName, isPot, styles, wiltShare } from '../content/home.ts'
 import { withNeeds } from '../content/food.ts'
-import { knownStores, repairUniform } from '../content/uniform.ts'
+import { knownStores, repairUniform, spaStore } from '../content/uniform.ts'
 import { withBody } from '../content/body.ts'
 import { readV18 } from './save-v18.ts'
 import { readV19, saveV19 } from './save-v19.ts'
+import { validSpaReport } from './save-spa.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
 const key = 'elan.salon'
-// This version can only play the original store. Never overwrite a newer or damaged nested save
+// Never overwrite a newer or damaged nested save
 // with the fresh salon returned by load, even if the caller later asks it to save.
 const unreadable = new WeakSet<Store>()
 
@@ -97,6 +98,7 @@ function withRestock<T extends State>(s: T, preserveStudy = false): T {
     if (!preserveStudy) {
       s.spaLessons = []
       s.spaPermit = false
+      s.spa = null
     }
     s.restock ??= freshRestock()
     // Version 13 adds the day of the owner's own: saves from before it are mid-shift or after hours, from 17:00.
@@ -127,7 +129,10 @@ function withUniforms(s: State) {
   const saved = s.uniforms as unknown
   const kept: State['uniforms'] = {}
   if (s.uniformUnlock && saved && typeof saved === 'object' && !Array.isArray(saved)) {
-    for (const store of knownStores) if (Object.hasOwn(saved, store)) kept[store] = repairUniform((saved as Record<string, unknown>)[store])
+    for (const store of knownStores) {
+      if (store === spaStore && !s.spa) continue
+      if (Object.hasOwn(saved, store)) kept[store] = repairUniform((saved as Record<string, unknown>)[store])
+    }
   }
   s.uniforms = kept
 }
@@ -145,6 +150,7 @@ function validReport(r: DayReport) {
       r.loan, r.debt, r.level, r.reputation].every(n => typeof n === 'number' && Number.isFinite(n))
     && (r.display === null || typeof r.display === 'string')
     && typeof r.unread === 'boolean' && typeof r.loanUnread === 'boolean'
+    && (r.spa == null || validSpaReport(r.spa))
 }
 /** A closed salon always has its report (a version 12 save, or one whose report was damaged). */
 function withReport(s: State): State {

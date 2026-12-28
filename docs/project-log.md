@@ -17,6 +17,14 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-28 · Compact salon controls under the clock
+
+- The Cleanliness and Trending cards covered too much of the salon, especially with long style names. The [salon HUD](../game.html) now uses one 46 px row. The ring shows the current percentage, turns amber below 80% and opens the chores checklist. The trend arrow and three miniature nail designs open the collection name, individual styles and bonus. Only one panel opens at a time. See the [gameplay guide](gameplay.md#trends-and-seasons).
+- On a short landscape screen with a staffed salon and several dirty spots, the clock could overlap the needs bar and the Walk outside label could move behind the ring. The [layout](../src/ui/salon.css) makes room for the clock and [label placement](../src/main.ts) checks the top-left controls when stacking labels.
+- **Regression check.** With disposable saves, check 30%, 85% and 100% in all three weekly collections. Open chores, then trends, and confirm the checklist closes, three styles and the 10-coin bonus appear, and the control toggles closed. Check the walk and sweep labels with details both open and closed.
+
+- **Verified.** All 357 tests, TypeScript and a production preview passed with the existing chunk size warning. Chrome checked English mouse and keyboard controls at 1440 × 900 and 740 × 450 and Vietnamese touch emulation at 1024 × 768 and 660 × 460. The controls stayed clear of the needs bar and salon labels. The [landing page](../index.html#updates) passed at 390 × 844 and 1440 × 900, including all 21 images and the lookbook switch. Physical tablet testing remains open.
+
 ## 2026-12-28 · Keep Resume visible in Settings
 
 - At 1280 × 800, open Settings during a shift. Adding Workday length pushed Resume below the visible part of the dialog. The [shared layout](../src/ui/settings-body.css) now scrolls the options independently and keeps Resume in view. On wider screens the language and workday selectors sit alongside their labels.

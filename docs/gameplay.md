@@ -43,6 +43,8 @@ At 90% success, Milk Tea earns 95 points and five stars. Neon Pop earns 50 point
 
 ## Trends and seasons
 
+Select the row of style icons under the salon clock to see this week’s collection, the three matching nail styles and the coin bonus. Select it again to close the details.
+
 Three systems affect different decisions.
 
 - **Weekly nail trend.** Three styles rotate with the featured collection every Monday and earn 10 extra coins for a matching order. A later challenge could rotate a requested color and technique. Give the player a practice pattern. Complete three matching sets at 75% success or better to permanently unlock that pattern. A beginner version uses already available tools. Carry unfinished progress forward when the trend returns.
@@ -53,7 +55,7 @@ Use the current UTC calendar for weekly and seasonal changes. Snapshot the activ
 
 ## Salon care
 
-Click the cleanliness meter to see the checklist. Move within reach of a task and click its label or the object itself. These actions are available before and after closing. The clock advances only during open floor play, including skipped waits.
+Select the cleanliness ring under the clock to see the checklist. The ring turns amber below 80%. Move within reach of a task and click its label or the object itself. These actions are available before and after closing. The clock advances only during open floor play, including skipped waits.
 
 | Event | Effect | Recovery |
 | --- | --- | --- |

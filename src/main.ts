@@ -1,4 +1,4 @@
-import { symbol } from './ui/pictures.ts'
+import { symbol, nailPicture } from './ui/pictures.ts'
 import { createElement, Moon, Droplets } from 'lucide'
 import { floorSpots, isPet, isPot, potIds, petIds, pots, type Pet } from './content/home.ts'
 import { Salon } from './game/salon.ts'
@@ -12,7 +12,7 @@ import { countdown } from './game/pace.ts'
 import { commitSleep, cutoff, showRetry, type BedtimeCheck } from './ui/bedtime.ts'
 import { nextArrival, stationCount } from './game/team.ts'
 import { people, trending, trendPremium } from './content/salon.ts'
-import { recipes } from './content/recipes.ts'
+import { asDesign, recipes } from './content/recipes.ts'
 import { unhappy, walkFactor } from './content/food.ts'
 import { createBag } from './ui/bag.ts'
 import type { CareTarget, Guest, SalonGame } from './game/api.ts'
@@ -145,6 +145,18 @@ function open() {
     location.assign('./town.html?from=salon')
   }
   const ui = panels(game,ready,walkOut,movement,sound.effect)
+  const shift = document.querySelector('.shift')!
+  const care = get('care'), trend = get('trend')
+  const chores = get('chores'), details = get('trendDetails')
+  function showDetails(panel?: HTMLElement) {
+    chores.hidden = panel !== chores
+    details.hidden = panel !== details
+    care.setAttribute('aria-expanded', String(!chores.hidden))
+    trend.setAttribute('aria-expanded', String(!details.hidden))
+  }
+  care.onclick = () => showDetails(chores.hidden ? chores : undefined)
+  trend.onclick = () => showDetails(details.hidden ? details : undefined)
+  trend.prepend(symbol('Trending'))
   const listen = salonEffects(game.state, sound.effect)
   // Phase 4: hunger, thirst and the bag sit beside the wallet. The bag leaves the clock running.
   const needsBar = document.createElement('div')
@@ -161,8 +173,8 @@ function open() {
     // The evening fade takes over: the bag closes and cannot reopen until it ends.
     bag.close()
     changing = true
-    get('notice').hidden = get('chores').hidden = true
-    get('care').setAttribute('aria-expanded','false')
+    get('notice').hidden = true
+    showDetails()
     const overlay = get('turn')
     overlay.classList.remove('morning')
     const sub = document.createElement('small')
@@ -192,7 +204,8 @@ function open() {
     bedtime = changing = true
     bag.close()
     if (dialog.open) dialog.close()
-    get('notice').hidden = get('chores').hidden = true
+    get('notice').hidden = true
+    showDetails()
     check.day = game.state.day
     const gate = cutoff(game,check)
     if (gate==='lost') return
@@ -221,7 +234,6 @@ function open() {
   for (const name of ['stars','cash','task']) get(name).before(symbol(name))
   get('menu').replaceChildren(symbol('menu'))
   get('settings').replaceChildren(symbol('Settings'))
-  get('care').firstElementChild!.prepend(symbol('care'))
   const pins:Record<string,HTMLButtonElement>={}
   // On a touch screen a label out of reach walks to its thing; one in reach is used, once. The browser's click that
   // follows a touch gesture on that label (used or not) is swallowed, so nothing happens twice. Keyboard and mouse
@@ -297,11 +309,6 @@ function open() {
   get('settings').onclick=()=>{if (!busy()) ui.settings()}
   get('report').onclick=ui.report
   get('decorate').onclick=()=>{if (ready()) ui.upgrades()}
-  get('care').onclick=()=>{
-    const chores=get('chores')
-    chores.hidden=!chores.hidden
-    get('care').setAttribute('aria-expanded',String(!chores.hidden))
-  }
   get('skip').onclick=()=>{
     const s=game.state
     if (!busy() && !s.guests.length && s.phase==='open') game.tick(nextArrival(s)-s.elapsed+.001)
@@ -384,22 +391,36 @@ function open() {
     text(get('clock'),clockText(minutes))
     text(get('day'),t('Day {n}',{n:s.day}))
     text(get('hours'),t(s.phase==='morning'?'Opens at 09:00':s.phase==='open'?'Open until 17:00':s.phase==='closing'?'Finishing visits':'After hours'))
-    text(get('score'),s.cleanliness+'%')
-    get('care').classList.toggle('low',s.cleanliness<80)
-    get('meter').style.width=s.cleanliness+'%'
+    const score=s.cleanliness+'%'
+    if (get('score').textContent!==score) {
+      text(get('score'),score)
+      care.classList.toggle('low',s.cleanliness<80)
+      care.style.setProperty('--clean',score)
+      care.title=t('Cleanliness')+' · '+score
+      care.setAttribute('aria-label',care.title)
+    }
     const checklist=[
       s.dry.length?t(s.dry.length===1?'Water {n} plant (+25 each)':'Water {n} plants (+25 each)',{n:s.dry.length}):t('Plants watered'),
       s.dirt.length?t(s.dirt.length===1?'Sweep {n} dirty spot (+15 each)':'Sweep {n} dirty spots (+15 each)',{n:s.dirt.length}):t('Floor clean'),
       t('Pets greeted · {n} / {total}',{n:s.cuddled.length,total:Object.keys(s.petNames).length}),
       t(s.cleanliness<80?'Below 80% · booking penalty':'Keep 80% for full bookings')
     ]
-    text(get('chores'),checklist.join('\n'))
-    text(get('trendName'),t(s.trend))
-    text(get('trendStyles'),(trending[s.trend]??[]).map(id=>tn(recipes.find(r=>r.id===id)?.name??id)).join(' · ')+' · +'+t('{n} coins',{n:trendPremium}))
+    text(chores,checklist.join('\n'))
+    if (trend.dataset.trend!==s.trend) {
+      const styles=(trending[s.trend]??[]).map(id=>recipes.find(r=>r.id===id)).filter(r=>r!==undefined)
+      const names=styles.map(r=>tn(r.name))
+      const bonus='+'+t('{n} coins',{n:trendPremium})
+      text(get('trendName'),t(s.trend))
+      text(get('trendStyles'),[...names,bonus].join('\n'))
+      get('trendIcons').innerHTML=styles.map(r=>nailPicture(asDesign(r))).join('')
+      trend.title=t('Trending')+' · '+t(s.trend)
+      trend.setAttribute('aria-label',[trend.title,...names,bonus].join(', '))
+      trend.dataset.trend=s.trend
+    }
     text(get('cash'),t('{n} coins',{n:s.cash}))
     text(get('stars'),String(s.reputation))
     const actions=guests()
-    const shiftPanel=get('trend').getBoundingClientRect()
+    const shiftPanel=shift.getBoundingClientRect()
     const labels: {pin:HTMLButtonElement;x:number;y:number;w:number;h:number}[]=[]
     for (const [id,pin] of Object.entries(pins)) {
       const g=actions[id]
@@ -429,11 +450,13 @@ function open() {
       // In a crowded corner keep the service label in place and stack nearby care prompts.
       const leftEdge=y-h<shiftPanel.bottom+8 ? shiftPanel.right+10 : 12
       const x=Math.max(leftEdge+w/2, Math.min(innerWidth-12-w/2,target.x))
+      // A label starting below the clock can otherwise stack back up behind the ring.
+      const minBottom=x-w/2<shiftPanel.right+8 ? shiftPanel.bottom+8+h : 100
       let top=y
       for (let row=1;row<=labels.length*2 && labels.some(label =>
         Math.abs(x-label.x)<(w+label.w)/2+6 && top>label.y-label.h-8 && top-h<label.y+8);row++) {
         const delta=Math.ceil(row/2)*(h+10)
-        top=row%2 && y-delta>=100 ? y-delta : y+delta
+        top=row%2 && y-delta>=minBottom ? y-delta : y+delta
       }
       labels.push({pin,x,y:top,w,h})
     }

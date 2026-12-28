@@ -1,5 +1,4 @@
 // Staff uniforms, steps 1 and 2: the owner-wide unlock, each store's pair, and the Décor store purchase.
-// Written against the planned API; red until step 1 is built on save version 17.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
@@ -66,9 +65,9 @@ test('buying charges once and saves coins, spent and the unlock in one write, wi
   assert.equal(game.state.spent, spent + 150)
   assert.equal(game.state.uniformUnlock, true)
   const saved = JSON.parse(store.raw)
-  assert.equal(saved.version, 17)
+  assert.equal(saved.version, 20)
   assert.equal(saved.state.uniformUnlock, true)
-  assert.deepEqual(saved.state.uniforms, {})
+  assert.equal(saved.state.stores[0].uniform, null)
   // A store with no saved pair wears the default pair.
   assert.deepEqual(game.uniformFor(shop), defaultUniform)
   assert.equal(buyUniform(game, here), 'owned')
@@ -130,7 +129,7 @@ test('a colour change saves, and is refused untouched when the page is stale or 
   const writes = store.writes
   assert.equal(changeUniform(game, here, shop, next), 'set')
   assert.equal(store.writes, writes + 1)
-  assert.deepEqual(JSON.parse(store.raw).state.uniforms[shop], next)
+  assert.deepEqual(JSON.parse(store.raw).state.stores[0].uniform, next)
   assert.equal(changeUniform(game, here, shop, next), 'same')
   assert.equal(store.writes, writes + 1)
   const third = pairs().find(p => p.uniform !== next.uniform)
@@ -198,8 +197,7 @@ test('a version 16 save loads with no unlock and keeps its music box', () => {
   const game = open(store)
   game.state.musicBox = true
   assert.ok(game.save())
-  const old = JSON.parse(store.raw)
-  old.version = 16
+  const old = { version: 16, state: structuredClone(game.state) }
   delete old.state.uniformUnlock
   delete old.state.uniforms
   const loaded = new Salon(storage(old), december)
@@ -214,7 +212,7 @@ test('a damaged save is repaired to a valid pair, unknown stores are dropped, an
   const store = storage()
   const game = open(store)
   assert.equal(buyUniform(game, here), 'bought')
-  const base = JSON.parse(store.raw)
+  const base = { version: 17, state: structuredClone(game.state) }
   for (const [damage, uniform] of [
     [{ uniform: 'nope', apron: 'nope' }, defaultUniform.uniform],
     [{ uniform: 'magenta' }, 'magenta'],
@@ -342,11 +340,10 @@ test('saves from older versions load with no unlock and keep their coins', () =>
   for (const version of [10, 12, 15]) {
     const store = storage()
     const game = open(store)
-    const old = JSON.parse(store.raw)
+    const old = { version, state: structuredClone(game.state) }
     delete old.state.uniformUnlock
     delete old.state.uniforms
     delete old.state.musicBox
-    old.version = version
     const loaded = new Salon(storage(old), december)
     assert.equal(loaded.state.uniformUnlock, false, `v${version}`)
     assert.deepEqual(loaded.state.uniforms, {}, `v${version}`)

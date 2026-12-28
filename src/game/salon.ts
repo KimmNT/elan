@@ -8,16 +8,22 @@ import { fashionItem, ownerName, validLook, type Look } from '../content/wardrob
 import type { CareTarget, DayReport, Guest, Item, Offer, RestockRule, Role, SalonGame, State } from './api.ts'
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, bills, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
-import { browserStore, load, persist, type Store } from '../storage/progress.ts'
+import { browserStore, load, persist, sharedStore, type Store } from '../storage/progress.ts'
 import { floorSpots, isPet, isPot, potIds, visiblePot, pets, validName, wiltShare, type Pet, type PlantStyle, type Pot } from '../content/home.ts'
-import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, nextArrival, stationCount } from './team.ts'
+import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, managersReady, nextArrival, stationCount } from './team.ts'
+import * as spa from './spa.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
+import { lessons, lessonCost, passScore, permitCost, type Lesson } from '../content/study.ts'
+import { perfumeLessons, type Blend, type PerfumeLesson } from '../content/perfume.ts'
+import { rentalLots, type RentalLot } from '../town/layout.ts'
 import { musicBoxPrice } from '../content/sound.ts'
-import { apronReadable, defaultUniform, isKnownStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
-import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, shiftEnd } from './clock.ts'
+import { apronReadable, defaultUniform, isKnownStore, perfumeStore, spaStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
+import { atMidnight, clockMinutes, eveningSeconds, midnight, morningSeconds, offRate, opens, shiftEnd } from './clock.ts'
 import { activity, reportOf } from './report.ts'
+import { simulationSeconds } from './pace.ts'
+import type { ShiftLength } from './shift-preference.ts'
 
 export { shop, stationCount, hirePrices }
 // A small integer hash, so each day's requests are varied but repeatable after a reload.
@@ -38,7 +44,7 @@ export class Salon implements SalonGame {
   private night = false // sleep() is closing élan for the night: nobody new is seated
   private lastSave = true // the last write to the save went through
 
-  constructor(storage: Store | null = browserStore(), now = Date.now) {
+  constructor(storage: Store | null = sharedStore(browserStore()), now = Date.now) {
     this.now = now
     this.store = storage
     this.state = load(storage, this.fresh())
@@ -74,7 +80,9 @@ export class Salon implements SalonGame {
       team: initialTeam([]), helperTime: { greeter: 0, cashier: 0, cleaner: 0 },
       level: 1, owned: [], lookbook: [], history: {}, forecast: 6, trend: collection(now), season: season(now), display: null,
       hunger: 100, thirst: 100, bag: [], stamina: staminaMax(1), strength: 1, strengthProgress: 0, musicBox: false, uniformUnlock: false, uniforms: {},
-      morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null
+      morning: 0, stoppedAt: shiftEnd, afterHours: 0, bedtime: 1320, report: null,
+      spaLessons: [], spaPermit: false, spa: null,
+      perfumeLessons: [], perfumePermit: false, perfume: null,
     }
   }
 
@@ -591,7 +599,7 @@ export class Salon implements SalonGame {
     return true
   }
 
-  tick(seconds: number) {
+  tick(seconds: number, workdayMinutes?: ShiftLength) {
     const s = this.state
     if (!s.look) return
     this.calendar()
@@ -599,7 +607,9 @@ export class Salon implements SalonGame {
         (!s.team.greeter && s.guests.some(g => g.location === 'entrance' && g.patience < 0))) return
     this.advancing = true
     try {
-      this.advance(seconds)
+      // Autosave follows active real time even on the longest day. Skip wait supplies simulation time directly.
+      if (!atMidnight(s)) this.autosave += seconds
+      this.advance(workdayMinutes === undefined ? seconds : simulationSeconds(s, seconds, workdayMinutes))
     } finally {
       this.advancing = false
     }
@@ -623,7 +633,6 @@ export class Salon implements SalonGame {
       if (s.phase === 'morning') {
         const dt = Math.min(seconds, morningSeconds - s.morning)
         seconds -= dt
-        this.autosave += dt
         this.drain(dt / 2)
         if (dt >= morningSeconds - s.morning) {
           s.morning = morningSeconds
@@ -643,7 +652,9 @@ export class Salon implements SalonGame {
       const chore = s.team.cleaner && this.chore()
       const toMidnight = evening ? eveningSeconds(s.stoppedAt) - s.afterHours : Infinity
       const boundary = nextArrival(s)
-      const dt = Math.min(seconds, toMidnight,
+      const clockRate = open ? (shiftEnd - opens) / s.duration : offRate
+      const toService = Math.max(0, (spa.nextServiceEvent(s) - clockMinutes(s)) / clockRate)
+      const dt = Math.min(seconds, toMidnight, toService,
         open ? boundary - s.elapsed : Infinity,
         open ? this.nextWilt() - s.elapsed : Infinity,
         welcome ? greeting - time.greeter : Infinity,
@@ -651,7 +662,6 @@ export class Salon implements SalonGame {
         chore ? helperSeconds.cleaner - time.cleaner : Infinity,
         ...staff.map(g => g.remaining))
       seconds -= dt
-      this.autosave += dt
       if (welcome) time.greeter += dt
       if (payment) time.cashier += dt
       if (chore) time.cleaner += dt
@@ -697,6 +707,10 @@ export class Salon implements SalonGame {
       if (chore && time.cleaner >= helperSeconds.cleaner) {
         time.cleaner = 0
         this.care(chore as CareTarget)
+      }
+      if (spa.advanceServiceShops(s)) {
+        if (s.phase === 'closed' && s.report?.day === s.day) s.report = this.snapshot()
+        this.autosave = 1
       }
     }
   }
@@ -751,6 +765,116 @@ export class Salon implements SalonGame {
     return 'unsaved'
   }
 
+  /** Pay Stamina when a valid lesson finishes; a passed lesson is permanent. */
+  studySpa(lesson: Lesson, score: number) {
+    const s = this.state
+    return this.studyService(lesson, score, lessons, s.spaLessons, next => { s.spaLessons = next })
+  }
+
+  studyPerfume(lesson: PerfumeLesson, score: number) {
+    const s = this.state
+    return this.studyService(lesson, score, perfumeLessons, s.perfumeLessons, next => { s.perfumeLessons = next })
+  }
+
+  private studyService<L extends string>(lesson: L, score: number, required: readonly L[], current: L[],
+    update: (passed: L[]) => void): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved' {
+    if (!required.includes(lesson) || !Number.isFinite(score) || score < 0 || score > 100) return 'failed'
+    const s = this.state
+    if (current.includes(lesson)) return 'done'
+    if (s.stamina < lessonCost) return 'tired'
+    const stamina = s.stamina
+    const passed = score >= passScore
+    s.stamina -= lessonCost
+    if (passed) update([...current, lesson])
+    if (this.save()) return passed ? 'passed' : 'failed'
+    s.stamina = stamina
+    update(current)
+    return 'unsaved'
+  }
+
+  /** The City Hall permit uses the wallet and today's purchases, in the same write as the unlock. */
+  buySpaPermit() {
+    return this.buyServicePermit('spaPermit', lessons.every(lesson => this.state.spaLessons.includes(lesson)))
+  }
+
+  buyPerfumePermit() {
+    return this.buyServicePermit('perfumePermit', perfumeLessons.every(lesson => this.state.perfumeLessons.includes(lesson)))
+  }
+
+  private buyServicePermit(key: 'spaPermit' | 'perfumePermit', trained: boolean): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved' {
+    const s = this.state
+    if (s[key]) return 'done'
+    if (!trained) return 'untrained'
+    if (s.cash < permitCost) return 'poor'
+    const before = { cash: s.cash, spent: s.spent }
+    s.cash -= permitCost
+    s.spent += permitCost
+    s[key] = true
+    if (this.save()) return 'issued'
+    Object.assign(s, before)
+    s[key] = false
+    return 'unsaved'
+  }
+
+  openSpa(lot: RentalLot = 'shop') {
+    const s = this.state
+    return this.openServiceShop('spa', lot, s.spaPermit && lessons.every(lesson => s.spaLessons.includes(lesson)))
+  }
+
+  openPerfume(lot: RentalLot) {
+    const s = this.state
+    return this.openServiceShop('perfume', lot, s.perfumePermit && perfumeLessons.every(lesson => s.perfumeLessons.includes(lesson)))
+  }
+
+  private openServiceShop(id: spa.ServiceShopId, lot: RentalLot, qualified: boolean) {
+    const s = this.state
+    const shops = [s.spa, s.perfume].filter(shop => shop !== null)
+    const price = spa.servicePrices[id].lease
+    if (!s.look || !qualified || s[id] || !rentalLots.includes(lot) || shops.some(shop => shop.lot === lot) ||
+        !managersReady([s, ...shops]) || s.cash < price) return false
+    return this.saveShopAction(id, draft => {
+      const now = clockMinutes(draft)
+      if (id === 'spa') draft.spa = spa.freshShop(id, lot, now, draft.day)
+      else draft.perfume = spa.freshShop(id, lot, now, draft.day)
+      draft.cash -= price
+      return true
+    })
+  }
+
+  beginSpa() { return this.beginServiceShop('spa') }
+  finishSpa(score: number) { return this.saveShopAction('spa', s => spa.finishSpa(s, score)) }
+  collectSpa() { return this.saveShopAction('spa', s => spa.collectShop(s, s.spa)) }
+  stockSpa() { return this.stockServiceShop('spa') }
+  hireSpa(role: spa.SpaRole) { return this.hireServiceShop('spa', role) }
+  manageSpa() { return this.manageServiceShop('spa') }
+
+  beginPerfume() { return this.beginServiceShop('perfume') }
+  finishPerfume(blend: Blend) { return this.saveShopAction('perfume', s => spa.finishPerfume(s, blend)) }
+  collectPerfume() { return this.saveShopAction('perfume', s => spa.collectShop(s, s.perfume)) }
+  stockPerfume() { return this.stockServiceShop('perfume') }
+  hirePerfume(role: spa.SpaRole) { return this.hireServiceShop('perfume', role) }
+  managePerfume() { return this.manageServiceShop('perfume') }
+
+  private beginServiceShop(id: spa.ServiceShopId) { return this.saveShopAction(id, s => spa.beginShop(s, s[id])) }
+  private stockServiceShop(id: spa.ServiceShopId) { return this.saveShopAction(id, s => spa.stockShop(s, s[id])) }
+  private hireServiceShop(id: spa.ServiceShopId, role: spa.SpaRole) { return this.saveShopAction(id, s => spa.hireShop(s, s[id], role)) }
+  private manageServiceShop(id: spa.ServiceShopId) { return this.saveShopAction(id, s => spa.manageShop(s, s[id])) }
+
+  private saveShopAction(id: spa.ServiceShopId, change: (draft: State) => boolean) {
+    const live = this.state
+    const draft: State = { ...live, [id]: structuredClone(live[id]) }
+    if (!change(draft)) return false
+    this.state = draft
+    try {
+      if (draft.phase === 'closed' && draft.report?.day === draft.day) draft.report = this.snapshot()
+      if (!this.save()) return false
+      Object.assign(live, draft)
+      return true
+    } finally {
+      this.state = live
+    }
+  }
+
   /** The Décor store's music box. Only the store offers it (src/ui/music-box.ts); the unlock is the owner's, for good. */
   buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved' {
     const s = this.state
@@ -787,7 +911,8 @@ export class Salon implements SalonGame {
     const s = this.state
     if (!s.uniformUnlock) return 'locked'
     const value = pair as Partial<UniformPair> | null
-    if (!isKnownStore(store) || !value || typeof value !== 'object' || !apronReadable(value.uniform, value.apron)) return 'invalid'
+    if (!isKnownStore(store) || (store === spaStore && !s.spa) || (store === perfumeStore && !s.perfume) ||
+        !value || typeof value !== 'object' || !apronReadable(value.uniform, value.apron)) return 'invalid'
     const next = { uniform: value.uniform!, apron: value.apron! }
     const current = this.uniformFor(store)!
     if (current.uniform === next.uniform && current.apron === next.apron) return 'same'
@@ -801,7 +926,7 @@ export class Salon implements SalonGame {
 
   uniformFor(store: string): UniformPair | null {
     const s = this.state
-    if (!s.uniformUnlock || !isKnownStore(store)) return null
+    if (!s.uniformUnlock || !isKnownStore(store) || (store === spaStore && !s.spa) || (store === perfumeStore && !s.perfume)) return null
     return { ...(Object.hasOwn(s.uniforms, store) ? s.uniforms[store] : defaultUniform) }
   }
 
@@ -840,7 +965,7 @@ export class Salon implements SalonGame {
   private stopArrivals() {
     const s = this.state
     // The evening clock runs from here: 17:00, or the minute the owner closed early.
-    s.stoppedAt = Math.floor(clockMinutes(s))
+    s.stoppedAt = s.spa || s.perfume ? clockMinutes(s) : Math.floor(clockMinutes(s))
     s.afterHours = 0
     s.phase = 'closing'
     s.helperTime.greeter = 0
@@ -915,6 +1040,8 @@ export class Salon implements SalonGame {
       arrivalGroup: stationCount(s), arrived: 0, roster: dayOrder(s.day + 1), rosterFrom: 0,
       missed: 0, declined: 0, receipts: [], substitutes: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     Object.assign(s.restock, { spent: 0, orders: 0 })
+    spa.resetServiceDay(s.spa)
+    spa.resetServiceDay(s.perfume)
     resetDaily(s)
     this.forecast()
   }
@@ -925,6 +1052,7 @@ export class Salon implements SalonGame {
     s.phase = 'open'
     s.elapsed = 0
     this.arrive()
+    spa.advanceServiceShops(s)
     this.autosave = 1
   }
 
@@ -941,14 +1069,16 @@ export class Salon implements SalonGame {
     if (!settleDay(s)) return false
     const report = this.snapshot()
     const loan = s.studio.debt - debt
-    s.report = { ...report, billsDue: due, billsPaid: due, loan, debt: s.studio.debt, loanUnread: loan > 0 || report.loanUnread }
+    s.report = { ...report, billsDue: due, billsPaid: due, loan, debt: s.studio.debt, loanUnread: loan > 0 || report.loanUnread,
+      spa: report.spa ? { ...report.spa, billsPaid: report.spa.billsDue } : null,
+      perfume: report.perfume ? { ...report.perfume, billsPaid: report.perfume.billsDue } : null }
     return true
   }
 
   /** Whether the bed can end the day: only once élan has closed, and not straight after waking. */
   canSleep(): 'ok' | 'morning' | 'open' {
     const phase = this.state.phase
-    return phase === 'closed' ? 'ok' : phase === 'morning' ? 'morning' : 'open'
+    return phase === 'closed' && spa.spaPhase(this.state) === 'closed' ? 'ok' : phase === 'morning' ? 'morning' : 'open'
   }
 
   /** Midnight has come and the owner has not gone to bed: the day must end now, staff and guests or not. */
@@ -975,6 +1105,7 @@ export class Salon implements SalonGame {
     let saved = false
     try {
       if (this.bedtimeDue && this.state.phase !== 'closed') this.closeForNight()
+      if (this.bedtimeDue) spa.closeServiceShopsForNight(this.state)
       this.state.bedtime = Math.min(midnight, Math.floor(clockMinutes(this.state)))
       if (!this.endDay(true)) return 'refused'
       this.resetDay()
@@ -1031,11 +1162,19 @@ export class Salon implements SalonGame {
   }
 
   nextDay() {
-    if (!this.endDay(false)) return false
-    this.resetDay()
-    this.open()
-    this.save()
-    return true
+    if (this.canSleep() !== 'ok') return false
+    const live = this.state
+    this.state = structuredClone(live)
+    try {
+      if (!this.endDay(false)) return false
+      this.resetDay()
+      this.open()
+      if (!this.save() && this.store) return false
+      Object.assign(live, this.state)
+      return true
+    } finally {
+      this.state = live
+    }
   }
 
   setShade(id: number, color: string) {

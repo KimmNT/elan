@@ -1,14 +1,19 @@
 /** import { Salon, shop } from './game/salon.ts'
  *  const game = new Salon() // loads localStorage, auto-saves actions + clock
- *  game.tick(deltaSeconds); const s = game.state // read only, re-read after actions
+ *  game.tick(deltaSeconds, workdayMinutes); const s = game.state // read only, re-read after actions
  *  import type { Guest, Offer, Design, Item } from './game/api.ts'
  *  No travel callbacks. Greet -> station (or wait -> station), finish -> till.
  *  Animate toward the current location. Remove the guest on checkout.
  */
 import type { DirtSpot, Pet, PlantStyle, Pot } from '../content/home.ts'
 import type { Studio } from './studio.ts'
+import type { ShiftLength } from './shift-preference.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
+import type { Lesson } from '../content/study.ts'
+import type { Perfume, PerfumeBill, Spa, SpaBill, SpaRole } from './spa.ts'
+import type { Blend, PerfumeLesson } from '../content/perfume.ts'
+import type { RentalLot } from '../town/layout.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
 export type Rank = 'junior' | 'senior'
@@ -103,7 +108,24 @@ export interface DayReport {
   reputation: number
   unread: boolean
   loanUnread: boolean
+  spa?: SpaDayReport | null
+  perfume?: PerfumeDayReport | null
 }
+export interface SpaDayReport<B extends SpaBill = SpaBill> {
+  receipts: B[]
+  missed: number
+  spent: number
+  earned: number
+  restockSpent: number
+  restockOrders: number
+  rent: number
+  wages: number
+  billsDue: number
+  billsPaid: number
+  level: number
+  reputation: number
+}
+export type PerfumeDayReport = SpaDayReport<PerfumeBill>
 export interface State {
   ownerName: string // empty before setup
   look: Look | null // null until the owner is created, including on older saves
@@ -112,9 +134,9 @@ export interface State {
   elapsed: number // seconds
   duration: number
   phase: 'morning' | 'open' | 'closing' | 'closed' // morning: 07:00–09:00, before the first guest
-  morning: number // real seconds since waking at 07:00, while the phase is morning
+  morning: number // simulation seconds since waking at 07:00, while the phase is morning
   stoppedAt: number // clock minute arrivals stopped (17:00, or earlier after Close early)
-  afterHours: number // real seconds since arrivals stopped; the evening clock, capped at midnight
+  afterHours: number // simulation seconds since arrivals stopped, capped at midnight
   bedtime: number // clock minute the owner went to bed the night before
   report: DayReport | null // the closing report, kept until it has been read, through the night
   dry: Pot[] // wilting plants, longest dry first
@@ -167,6 +189,12 @@ export interface State {
   // chosen pair, as palette ids from src/content/uniform.ts (never colours). A store with no pair wears the default pair.
   uniformUnlock: boolean
   uniforms: Record<string, UniformPair>
+  spaLessons: Lesson[] // permanent passes from Library lessons
+  spaPermit: boolean // issued once by City Hall after all three lessons
+  spa: Spa | null
+  perfumeLessons: PerfumeLesson[]
+  perfumePermit: boolean
+  perfume: Perfume | null
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -174,7 +202,8 @@ export interface SalonGame {
   readonly state: State
   setLook(look: Look, name?: string): boolean // gender is fixed after first confirmation
   buyFashion(id: string): boolean
-  tick(seconds: number): void // paused automatically during manual orders
+  /** Pass the workday length for real frames. Omit it for simulation time, including Skip wait. */
+  tick(seconds: number, workdayMinutes?: ShiftLength): void
   setPlants(style: PlantStyle): boolean
   adopt(id: Pet): boolean
   namePet(id: Pet, name: string): boolean
@@ -216,6 +245,25 @@ export interface SalonGame {
   // A finished gym game (src/content/gym.ts): costs Stamina, fills the Strength ring, levels up with carry-over. One
   // write; refused when tired or at level 10; on a failed write nothing changes. Show a reward only for 'trained'.
   train(result: 'ok' | 'good' | 'great'): 'trained' | 'tired' | 'top' | 'unsaved'
+  // Call on lesson completion. Invalid lesson/score input is 'failed' without a Stamina charge.
+  studySpa(lesson: Lesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
+  buySpaPermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
+  openSpa(lot?: RentalLot): boolean
+  beginSpa(): boolean
+  finishSpa(score: number): boolean
+  collectSpa(): boolean
+  stockSpa(): boolean
+  hireSpa(role: SpaRole): boolean
+  manageSpa(): boolean
+  studyPerfume(lesson: PerfumeLesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
+  buyPerfumePermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
+  openPerfume(lot: RentalLot): boolean
+  beginPerfume(): boolean
+  finishPerfume(blend: Blend): boolean
+  collectPerfume(): boolean
+  stockPerfume(): boolean
+  hirePerfume(role: SpaRole): boolean
+  managePerfume(): boolean
   // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
   buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
   // The staff uniform unlock (owner-wide): charges once and saves coins, spent and the unlock in one write; a failed write

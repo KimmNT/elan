@@ -1,4 +1,5 @@
 import type { SalonGame, State } from '../game/api.ts'
+import type { ShiftLength } from '../game/shift-preference.ts'
 import type { Store } from '../ui/shop.ts'
 import type { PurchaseCheck } from '../ui/music-box.ts'
 import { clockMinutes, clockText, shiftEnd, wake, opens } from '../game/clock.ts'
@@ -32,9 +33,9 @@ export function outing(game: SalonGame) {
   const waiting = () => game.state.guests.some(g => g.location === 'station' && g.order && !g.staff)
   return {
     /** Advance the shift; `inside` is true while a store is open, which pauses it, as the computer does in the salon. */
-    tick(seconds: number, inside = false) {
+    tick(seconds: number, inside = false, workdayMinutes?: ShiftLength) {
       // The salon runs while the owner is out, with or without staff: guests nobody serves wait and then leave.
-      if (!inside) game.tick(seconds)
+      if (!inside) game.tick(seconds, workdayMinutes)
     },
     /** The header line: English text and values for t(). */
     status(): [string, Record<string, string>?] {

@@ -2,7 +2,7 @@ import type { State } from './api.ts'
 
 /** Clock minutes since midnight: the owner wakes at 07:00, élan opens 09:00–17:00 and the day ends at midnight. */
 export const wake = 420, opens = 540, shiftEnd = 1020, warning = 1410, midnight = 1440
-/** Game minutes per real second outside the shift (the morning and the evening). */
+/** Game minutes per simulation second outside the shift (the morning and the evening). */
 export const offRate = 3.5
 
 type Clocked = Pick<State, 'phase' | 'morning' | 'elapsed' | 'duration' | 'stoppedAt' | 'afterHours'>
@@ -16,7 +16,7 @@ export function clockMinutes(s: Clocked): number {
   return upTo(s.stoppedAt + s.afterHours * offRate, midnight)
 }
 
-/** Real seconds the morning lasts, and the evening from `stoppedAt` to midnight. */
+/** Simulation seconds in the morning and in the evening from `stoppedAt` to midnight. */
 export const morningSeconds = (opens - wake) / offRate
 export const eveningSeconds = (stoppedAt: number) => Math.max(0, (midnight - stoppedAt) / offRate)
 

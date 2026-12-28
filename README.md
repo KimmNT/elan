@@ -22,13 +22,29 @@ Open **Décor** and choose a type under Walls, Floor, Lamp, Display, Tree or Pet
 
 **Bills** lists utilities, rent, payroll and interest. Opening tomorrow pays them once. If cash runs short at closing, choose **Bills & loan** to borrow 500 coins. Daily interest starts next shift at 2% of unpaid principal. Repay any whole amount you can spare after reserving bills. See the [prices and worked example](docs/progression.md#daily-bills-and-loans).
 
-The salon opens at 09:00 and stops accepting guests at 17:00. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** for unlimited time to tidy up and decorate, then **Day report** to open the next day.
+The salon opens at 09:00 and stops accepting guests at 17:00. Choose **Settings → Workday length** in the salon or town for an 8-minute (default), 12-minute or 16-minute shift. The clock keeps its current time when you switch. Your browser remembers the choice. Click **Cleanliness** to check the room. Sweep muddy footprints and water each plant when it wilts. The closing report appears after the last guest walks out. Choose **Stay in salon** to tidy up or decorate before going home to bed.
 
 Open **Settings** from the gear in the salon or town to switch music, place sounds and effects on or off separately. Every place has its own sound. Piano starts on the first click, tap or keypress. Add authorized YouTube video URLs in [the seasonal lists](src/content/seasonal.ts). Players can select a populated list free in Settings. Music box owners can save any **Music season**, follow the calendar with **Automatic**, or keep **Everyday** piano. The [control preview](components.html) shows these options without spending coins. See [outdoor seasons](docs/town-seasons.md) for the six playable looks and their dates. Sound files and their provenance are in `public/assets/audio/`. See the [future investigations](docs/future-features.md) for more music sources, cross-device saves and seasonal scenery.
 
 The **Staff uniform** (150 coins, bought once at the Décor store) dresses every employee in the uniform and apron colours you choose under Team → Uniform on the salon computer.
 
-Use `npm test` for simulation checks and `npm run build` to type-check and build both pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
+### Open a Perfume Shop or spa
+
+Turn on Manager mode at every store you own and walk outside from élan. Choose your next business at the Library and pass three lessons with at least 70% each. Each completed attempt costs 15 Stamina. Select the same business at City Hall for a 100-coin permit. Visit any vacant **For rent** pin, select **View shop** and confirm the lease. It costs 250 coins upfront and 30 daily. The standalone town demo only previews storefronts.
+
+#### Perfume Shop
+
+Study notes, drops and packaging. Select **Blend perfume** to start with one fragrance kit. Match the three notes, use the pipettes to add the requested drops and choose a bottle and ribbon. Select **Wrap gift**, **Finish blend**, then **Collect payment**. A reload during blending keeps the request and the kit already used. The bench starts over. Once finished, the exact blend stays on the bill and receipt.
+
+#### Massage & Spa
+
+Study the area, pressure and stroke lessons. Select **Start treatment**, match the guest's request and trace the dots or use the point controls. Finish and collect payment.
+
+#### Supplies and hiring
+
+Open **Supplies & team** for fragrance kits or spa oils. At the new shop’s level 4, hire a perfumer or spa technician, a greeter and a cashier to enable Manager mode. All stores share one clock and wallet. Open **Bills & report** in town for separate totals.
+
+Use `npm test` for simulation checks and `npm run build` to type-check and build the pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 
 ## Continue on another machine
 
@@ -44,16 +60,18 @@ Import the builders from [controls](src/ui/controls/index.ts) and load [controls
 
 ### Codex sessions
 
-| Session | Model | Reasoning | Responsibility |
-| --- | --- | --- | --- |
-| élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, integration, review, landing page and project log |
-| élan-complex-implementation | `gpt-6.3-astra` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
-| élan-implementation | `gpt-6.2-sol` | Medium | Model integration, movement, interaction targets and routine implementation |
-| élan-UI/layout | `gpt-6.1-terra` | High | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
-| élan-art-direction | `gpt-6.1-terra` | High | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
-| élan-visual-verification | `gpt-6.1-terra` | High | Independent browser playtests, visual checks and reproduction steps |
+Start with **élan-planning**. Reserve Astra for Planning to keep usage down. When creating or resuming sessions, apply the settings below to each session individually. Check the model and effort in each status line and leave global defaults unchanged.
 
-Start with **élan-planning**. Agree on shared types and assign each file to one session before editing. For visual changes, **élan-art-direction** designs the asset and hands off any integration work to **élan-implementation**. Send the Vite URL and reference images to **élan-visual-verification** for an independent check. Record findings and fixes in the project log.
+| Role | Session | Model | Effort | Responsibility |
+| --- | --- | --- | --- | --- |
+| Planning | élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, review and integration |
+| Engine | élan-complex-implementation | `gpt-6.2-sol` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
+| Gameplay | élan-implementation | `gpt-6.2-sol` | Medium | Gameplay mechanics, model integration, movement, interaction targets and routine implementation |
+| UI/Layout | élan-UI/layout | `gpt-6.1-terra` | Medium | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
+| Art | élan-art-direction | `gpt-6.1-terra` | Medium | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
+| Playtest | élan-visual-verification | `gpt-6.1-terra` | Low | Independent browser playtests, screenshots, visual checks and reproduction steps |
+
+Planning coordinates shared types and assigns each file to one session before editing. It delegates coding, test runs, landing page updates and project log entries to the specialists, then reviews and integrates their work. For visual changes, Art designs the asset and Gameplay integrates it. Send Playtest the Vite URL and reference images for an independent check. Record findings and fixes in the [project log](docs/project-log.md).
 
 To set up the art session on another machine, use its row above and send this opening message.
 

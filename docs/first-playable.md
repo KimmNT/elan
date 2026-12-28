@@ -8,7 +8,7 @@ On the first visit, enter a name and choose a female or male owner. Both have th
 
 ![Owner creation in the fitting room](../landing/images/owner-creator.webp)
 
-Day one has three direct requests followed by a recommendation. A shift runs for two minutes of salon-floor time, with optional wait skipping and early closing. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
+Day one has three direct requests followed by a recommendation. A full shift takes 8 minutes by default. In the salon or town, choose **Settings → Workday length** to select 8, 12 or 16 minutes. Skip wait and Close early remain available. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
 
 The salon opens at 09:00. Every plant in the salon dries out once a day, each at its own hour, and the hours change daily; a dry plant droops and its label reads **Water plant**. Some guests leave muddy footprints at checkout, anywhere on the floor: up to eight, ten with the second room. Each dry plant costs 25% cleanliness and each footprint 15%. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Plants left dry at closing stay dry overnight. Open **Décor** and select **Tree** for a shared look or **Pet** to name the ginger cat and adopt companions with coins. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
 
@@ -27,6 +27,8 @@ In town, open **Settings → Town decorations** to preview any of [six outdoor l
 Every place has its own sound under the music. Listen for room air in the salon, crowds at the restaurant and café, steel at the gym, and the river, birds and paper near the park, City Hall and Library. Piano is available from the start. Music box owners can change **Music season** in Settings at any time. **Automatic** follows the calendar, **Everyday** plays piano, and Christmas, Halloween and Rainy season stay selected across calendar changes. This affects music alone. Piano fills in for missing tracks. Once the first playlist arrives, players can listen to available videos for free and buy the Music box from Décor for 120 coins. Sound starts on the first click, tap or key. A speaker button appears if the browser holds it back. The Settings gear in the salon and town controls music, place sounds and effects independently.
 
 ![Custom wall color, checkerboard tiles, blush leaves and a kitten](../landing/images/custom-salon.webp)
+
+Open **Perfume Shop** and **Massage & Spa** in either order. Enable Manager mode at each existing business, pass three Library lessons for the new service and buy its permit at City Hall. Choose any vacant shop's pin in **3D map** or **Illustrated**, then **View shop**. Confirm the lease, serve a guest and collect payment while the salon keeps running. The [other three businesses](stores-town.md#store-expansion) are planned.
 
 ## On the salon floor
 
@@ -68,6 +70,9 @@ Use untimed input. Pause the salon clock and waiting patience while the owner is
 - [x] Each recommendation has a distinct price. For the same technique, an incompatible style scores below the favorite. A direct request takes priority over profile tags.
 - [x] Undo, a cancelled stroke and a second click at the register never duplicate progress or rewards.
 - [x] Reloading restores a pending bill and the same guest’s order. Reloading after payment cannot pay it again. Persist the receipt, payment and review together.
+- [x] Opening an older save keeps élan as the first owned store. Confirmed orders, the register queue, staff, uniform colours and the owner's purchases carry over. Existing leases keep their original addresses.
+- [x] Reloading a spa appointment preserves the request and oil already used. An unpaid bill survives reload until checkout. All stores settle together at bedtime.
+- [x] Each of five doors accepts either business. A perfume order uses one kit. The finished blend survives reload and appears in the shop’s report after payment.
 - [x] Reviews and seasonal décor affect the next day. A quiet day always leaves a way to recover.
 - [x] The player can save and reuse a design, buy an affordable upgrade and unlock gel. A technician and owner can work at different stations.
 - [x] The desktop build works on static hosting. The public landing page remains usable at phone and desktop widths.

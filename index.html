@@ -45,9 +45,9 @@
         <span role="status" class="purr"></span>
       </div>
       <div class="wrap intro">
-        <a class="status eyebrow" href="#updates">Sound update · Desktop and tablet</a>
+        <a class="status eyebrow" href="#updates">Perfume Shop update · Desktop and tablet</a>
         <h1 id="headline">A salon of<br><em>your own.</em></h1>
-        <p>Open a nail salon in Vietnam. Start with one desk, learn your guests’ tastes and grow into a four-desk salon with a team of your own.</p>
+        <p>Open a nail salon in Vietnam. Start with one desk, learn your guests’ tastes and build a team to run the salon while you open a perfume shop or spa.</p>
         <a class="cta" href="./game.html">Play élan
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </a>
@@ -71,6 +71,8 @@
       <h2 id="play-title">A day at <em>élan</em></h2>
       <div class="views" role="group" aria-label="Salon artwork and gameplay screenshots">
         <button type="button" aria-pressed="true" aria-controls="floor">Morning</button>
+        <button type="button" aria-pressed="false" aria-controls="perfume">Perfume Shop</button>
+        <button type="button" aria-pressed="false" aria-controls="blending">Blending</button>
         <button type="button" aria-pressed="false" aria-controls="creator">Owner</button>
         <button type="button" aria-pressed="false" aria-controls="wardrobe">Wardrobe</button>
         <button type="button" aria-pressed="false" aria-controls="fashion">Fashion</button>
@@ -89,7 +91,19 @@
         <button type="button" aria-pressed="false" aria-controls="hiring">Hiring</button>
         <button type="button" aria-pressed="false" aria-controls="accounts">Bills</button>
       </div>
-      <p class="gallery-note">Morning, After hours, Guests and Two desks are model renders. Salon wing, Hiring, Bills, Owner, Wardrobe and Fashion show the December 18 build. Other screenshots show earlier playtests.</p>
+      <p class="gallery-note">Perfume Shop and Blending show the December 28 build. Morning, After hours, Guests and Two desks are model renders. Salon wing, Hiring, Bills, Owner, Wardrobe and Fashion show the December 18 build. Other screenshots show earlier playtests.</p>
+      <figure id="perfume" hidden>
+        <a aria-label="Open full-size Perfume Shop screenshot">
+          <img src="./landing/images/perfume-shop.png" width="1200" height="780" alt="Caleb waits at the wooden fragrance counter between shelves of colorful perfume bottles.">
+        </a>
+        <figcaption><strong>Open your perfume shop</strong>Pick a vacant storefront and meet your first guest. Each order uses one fragrance kit.</figcaption>
+      </figure>
+      <figure id="blending" hidden>
+        <a aria-label="Open full-size blending screenshot">
+          <img src="./landing/images/perfume-drops.png" width="1200" height="780" alt="The pipettes measure three drops of bergamot, two of rose and one of cedar.">
+        </a>
+        <figcaption><strong>At the perfumer’s bench</strong>Match the top, heart and base notes, measure the drops, then pick a bottle and tie the ribbon.</figcaption>
+      </figure>
       <figure id="creator" hidden>
         <a aria-label="Open full-size owner creator screenshot">
           <img src="./landing/images/owner-creator.webp" width="1280" height="720" alt="Ivy at the mirror with a ribbon, a high bun and the starter sage apron.">
@@ -275,12 +289,14 @@
         </details>
         <details>
           <summary><span>Needs</span>Eat and drink on the go</summary>
+          <p>Choose a workday of 8, 12 or 16 minutes in Settings. The salon opens at 09:00 and stops accepting guests at 17:00. The same clock follows you into town.</p>
           <p>Hunger and thirst fall during the shift, and at half that rate in the morning and evening. Thirst runs low after about two and a half shifts and hunger after three and a half, a little sooner if you stay out late. Each low meter slows your walk. Buy meals at the restaurant for 5–8 coins and drinks at the café for 3–5; they count towards the day’s spending. Press <kbd>B</kbd> to open your 12-slot bag.</p>
           <p>Stamina falls while you walk and when you train at the gym, and only sleeping in your bed refills it. Below 25 points it slows your walk too. Your Strength level sets how much Stamina you have: level 1 holds 100, and each level adds 20. Train at the gym to raise it: each short game costs 15 Stamina, a game needs at least 25 to start, and Strength tops out at level 10.</p>
         </details>
         <details>
-          <summary><span>Planned</span>Beyond the first salon</summary>
-          <p>Walk through town to shop for supplies, visit the café or train at the gym. You can also explore the <a href="./town.html">town map demo</a>, try six looks in Town decorations and preview a pedicure spa next door. Renting a second shop and offering new services are ideas for later.</p>
+          <summary><span>Expansion</span>Open a perfume shop or spa</summary>
+          <p>Turn on Manager mode in each shop you own. Walk outside, pass three Library lessons for your new business and buy its permit at City Hall for 100 coins. Choose any vacant storefront. Rent costs 250 coins upfront and 30 a day. Serve guests yourself until the new shop reaches level 4 and you can hire its own team.</p>
+          <p>Explore the five locations in the <a href="./town.html">town map demo</a>. To sign a lease, visit town from your salon. The Hair Salon, VIP Suite and Plant Nursery are still planned.</p>
         </details>
       </div>
     </section>
@@ -344,6 +360,62 @@
 
     <section class="wrap news" id="updates" aria-labelledby="news-title">
       <h2 id="news-title">Salon <em>updates</em></h2>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>Blend a fragrance at your own Perfume Shop</h3>
+          <p>Will your guest want rose or jasmine? Measure each note drop by drop, choose a bottle and wrap it with their favorite ribbon. You’ll find the finished blend on the receipt in Bills &amp; report. Study at the Library and get your permit at City Hall. You can open the Perfume Shop or Massage &amp; Spa first, in any vacant shop in town.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>Your first guest at Massage &amp; Spa</h3>
+          <p>With your spa permit and Manager mode on at élan, visit the shop just west of the salon. Choose the area and pressure your guest asks for, follow the strokes and collect payment. Your nail team keeps working while you’re away. Both shops share your wallet, and Bills &amp; report shows what each one earned and owes.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>Study for a spa permit</h3>
+          <p>Walk outside from <a href="./game.html">your salon</a> and visit the Library by the river. Practise choosing a treatment area, adjusting pressure and following strokes. Pass all three lessons to buy a permit for 100 coins at City Hall next door. You can keep it for the day spa rentals open.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>Your first shop is élan</h3>
+          <p>As we prepare for more shops, your existing salon becomes your first business. Pick up where you left off with the same team, orders and bills. The five rental properties are still available to preview. Leasing comes later.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>More room to see the salon</h3>
+          <p>Under the clock, tap the cleanliness ring for your chores or the trend icons to see which nail styles earn 10 extra coins this week.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>Resume stays in reach</h3>
+          <p>In the salon and town, you can scroll through Settings while the Resume button stays visible at the bottom.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>Choose your workday length</h3>
+          <p>Open <strong>Settings → Workday length</strong> in the salon or town. A full shift lasts 8 minutes by default. Choose 12 or 16 minutes for more time between guests. When you resume, the clock picks up where you left it and your browser remembers your choice.</p>
+        </div>
+      </article>
+      <article>
+        <time datetime="2026-12-28">December 28, 2026</time>
+        <div>
+          <h3>A fifth shop for rent</h3>
+          <p>Take the alley beside élan and turn left at the lane. Just past Home, look for the rose shutters. You can also <a href="./town.html">open the town map</a> and choose the For rent sign immediately west of Home to visit. You can look around now and rent a shop in a future update.</p>
+        </div>
+      </article>
       <article>
         <time datetime="2026-12-26">December 26, 2026</time>
         <div>

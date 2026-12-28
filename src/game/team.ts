@@ -34,3 +34,8 @@ export function initialTeam(owned: Item[]): Team {
 export function canManage(team: Team) {
   return team.technicians.length > 0 && team.greeter && team.cashier
 }
+
+/** Pass only owned businesses here; vacant rental lots have no team to manage. */
+export function managersReady(stores: readonly { team: Pick<Team, 'manager'> }[]): boolean {
+  return stores.every(store => store.team.manager === true)
+}

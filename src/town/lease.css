@@ -1,0 +1,31 @@
+.lease {
+  width: min(32rem, 96vw);
+  max-height: 94dvh;
+  border: 1px solid #cbb38e;
+  padding: clamp(18px, 3vw, 28px);
+  background: #fffbf1;
+  color: #302d29;
+  font: 700 1rem/1.4 Nunito, sans-serif;
+}
+.lease h2 { margin: .25rem 0 1rem; font: 600 1.8rem/1.15 Fraunces, serif; }
+.lease p { margin: .7rem 0; }
+.lease-address { font-size: .78rem; color: #875e38; letter-spacing: .1em; text-transform: uppercase; }
+.lease-options { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.lease button { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid #c9bba5; }
+.lease button[aria-pressed=true] { background: #623c53; color: #fff9ec; }
+.lease-price { display: block; padding: .65rem 1rem; border-radius: 12px; background: #e8eee4; color: #314e3e; }
+.lease-checks { list-style: none; padding: 0; margin: .65rem 0; display: grid; gap: .35rem; }
+.lease-checks .met { color: #365b46; }
+.lease-checks .missing, .lease [role=status] { color: #953d27; }
+.lease-consent { display: flex; gap: .6rem; align-items: center; min-height: 44px; cursor: pointer; }
+.lease-consent input { accent-color: #365b46; width: 20px; height: 20px; }
+.lease-actions { display: flex; gap: .65rem; justify-content: flex-end; margin-top: .65rem; }
+.lease button.lease-primary { background: #365b46; color: white; }
+.lease button:disabled { opacity: .48; cursor: default; }
+@media (max-height: 570px) and (min-width: 650px) {
+  .lease { width: min(92vw, 760px); padding: 14px 20px; font-size: .92rem; }
+  .lease h2 { margin: 0 0 6px; font-size: 1.35rem; }
+  .lease p, .lease-checks { margin: 5px 0; }
+  .lease-checks { grid-template-columns: 1fr 1fr; }
+  .lease-actions { margin-top: 2px; }
+}

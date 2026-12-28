@@ -10,7 +10,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 
 ### Store expansion
 
-**Required for expansion.** Before opening another store, the player must turn on [Manager mode](#manager-mode) in every existing store. This keeps each team serving guests while the owner works at the new location.
+**Required for expansion.** Before opening another store, the player must turn on [Manager mode](#manager-mode) in every owned store. Hiring a full team still leaves this switch off until the owner confirms. Empty lots and storefront previews do not count.
 
 **Planned, December 25.** Each new shop follows the same progression as the nail salon.
 
@@ -19,11 +19,15 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 3. **Build a team.** The new shop starts with Manager mode off. As the shop grows, the player unlocks technician hiring and builds a team of its own.
 4. **Prepare for the next opening.** For example, the nail salon must be in Manager mode before a hair salon can open. To open a third shop, the player must also turn on Manager mode at the hair salon.
 
-**Decided, December 25** (the owner left these to Claude; prices are playtest values):
+**Expansion rules, updated December 28.** Prices are playtest values. See the [implementation tickets](../TASKS.md#implementation-in-order-tests-first-codex-review-before-each-commit).
 
 - **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
-- **Store options: a hair salon or a massage and spa room.** The player chooses one at any For rent lot; the town has several, so both can open in time. The shop just west of élan is the first lot offered. More kinds can be added later.
-- **Each store sells its own supplies** from its own computer. The Nail supply store stays nail-only.
+- **Playable stores.** The nail salon, [Perfume Shop and Massage & Spa](../README.md#open-a-perfume-shop-or-spa) can run together. Hair Salon, VIP Suite and Plant Nursery are planned.
+- **Rental lots.** Each business can open once, at any of the [five lots](../src/town/layout.ts) that still show **For rent**. The sign and map pin change to match the tenant.
+- **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
+- **Perfume Shop.** Pick a top, heart and base note. Use the pipettes to measure one to four drops of each. Select a bottle and ribbon, wrap the gift and finish the blend. Each correct note earns 18 points, each exact measure 10 and each packaging choice 8. One order pays 45 coins. As at the spa, 70% earns two reputation points and a lower score earns one. Six fragrance kits cost 24 coins in **Supplies & team**. Automatic deliveries cost 29 coins each, up to two a day.
+- **Plant Nursery** (added December 28). The proposed service is to grow plants, select one that suits a guest's request and arrange it in a pot.
+- **Supplies.** The Nail supply store stays nail-only. The spa's **Supplies & team** panel sells oil for six treatments at 18 coins. Manager mode can order two deliveries a day at 22 coins each. A treatment earns 30 coins at checkout. At 70% or better the spa gains two reputation points, otherwise one.
 - **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
 - **Permit from City Hall.** Issued at once for 100 coins once the service is studied.
 - **Rent the shop.** Opening costs 250 coins; daily rent is 30 on that store's own bill.
@@ -31,9 +35,8 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - **Shared and per store.** One wallet for the owner. Each store has its own level, reputation, Storage and restock rules, team, desks, décor, guests and bills. Look, stats, bag, pets, home, settings, studied services and permits belong to the owner.
 - **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
 
-- Separate properties around town are an option for future growth. Renting a shop would be a business decision based on its cost and the service the player wants to offer. The [earlier expansion plan](salon-expansion.md) lists possible services.
-- When the player buys a house or shop, they choose which kind of store to open there. The options are a hair salon and a massage and spa room.
-- Today's salon becomes store 1. Older saves must carry over as store 1 without losing orders, bills, payments or history.
+- The [earlier expansion plan](salon-expansion.md) lists additional service ideas.
+- **Available now.** [Save version 20](adr/0001-store-progress.md) keeps élan as the first owned store and records each leased business with its own address. Older saves carry over the same owner, clock and wallet, along with the salon’s team, stock, orders, unpaid bills, receipts and guest history. The staff uniform unlock stays with the owner and the chosen colours stay with the team.
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.
@@ -57,17 +60,17 @@ At level 4, hire a technician, a greeter and a cashier to enable Manager mode. A
 - The Nail supply store charges 15% less than the computer for the same polish, art and cases. Fashion and Décor charge computer prices.
 - Anything bought in the fashion, manicure supply or décor store is delivered straight to the salon and wardrobe, as a computer purchase is. It does not go in the bag.
 
-### The town in three rows (built December 24)
+### The town in three rows (updated December 28)
 
 The single long street (built December 22) became three rows, because a straight line of a dozen buildings no longer made sense (owner, December 24; [design](superpowers/specs/2026-12-24-three-row-town-design.md)). Every row faces south, with its pavement in front. Lots stand 6 units apart, west to east:
 
-- **Back row, on the lane:** Home · Gym · *For rent* · Décor · *For rent*
+- **Back row, on the lane:** *For rent* · Home · Gym · *For rent* · Décor · *For rent*
 - **Middle row, the main street:** Nail supply · *the shop next door* · **élan** · Fashion · *For rent*
 - the canal, with an arched bridge into the park and a flat bridge into the gap west of the café
 - **Front row:** Restaurant · Café · the park · City Hall · Library
 
-- The owner picked the order, and moved the Library from the back row to the front, beside City Hall, so the back row holds a fourth shop for rent.
-- The shop immediately west of élan previews a pedicure spa storefront for free.
+- The fifth shop has rose shutters immediately west of Home. Walk up the alley beside élan and turn left, or select the leftmost back-row **For rent** label on either map.
+- The town demo previews a spa storefront for free. Walk outside from a saved salon to rent it.
 - The gym stands beside the owner’s townhouse. It is open whenever the owner is awake, with three stations and Coach Marcus (see Stamina and Strength below).
 - An alley between élan and the shop next door runs straight through to the lane (owner’s pick, December 24), and footpaths round both ends of the main street join the lane to it too. With the alley, every building on this side of the canal is under 30 steps from élan’s door; the restaurant and the café, across the canal, are about 39.
 - On foot, the camera follows the owner along their row. A row standing between the camera and the owner fades, so the owner stays in sight.
@@ -119,11 +122,11 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 ### Home and the daily clock
 
-**Agreed December 23; built December 23** ([design](superpowers/specs/2026-12-23-home-and-daily-clock-design.md), [plan](superpowers/plans/2026-12-23-home-and-daily-clock.md)). A townhouse at the west end of the street (x = −37) holds the bed, a sofa and the wardrobe. Each day starts there at 07:00 and élan opens itself at 09:00. Outside the shift the clock runs at 3.5 game minutes a second (07:00–09:00 in about 34 s, 17:00–midnight in 2 minutes). Going to bed pays the day's bills, borrowing 500 coins at a time if short, and a short note on waking says so (the morning summary was dropped on December 24, at the owner's request; the bills are on the salon's closing report). Going to sleep fades to "Good night" (or "Time for bed" at midnight), and waking shows "Day N · Good morning". A warning comes at 23:30. At 00:00 the owner walks home on the street, or the screen fades to "Time for bed" inside a room. Stores keep 09:00–17:00 and the restaurant and café 07:00–22:00 (on a trip only). Hunger and thirst fall at half rate outside the shift. The wardrobe moved from the salon menu to home. Home furnishings from the Décor store remain planned.
+**Agreed December 23; built December 23** ([design](superpowers/specs/2026-12-23-home-and-daily-clock-design.md), [plan](superpowers/plans/2026-12-23-home-and-daily-clock.md)). The townhouse beside the gym holds the bed, a sofa and the wardrobe. Each day starts there at 07:00 and élan opens itself at 09:00. The selected workday length sets the pace for the full day, including the morning and evening. Going to bed pays the day's bills, borrowing 500 coins at a time if short, and a short note on waking says so (the morning summary was dropped on December 24, at the owner's request; the bills are on the salon's closing report). Going to sleep fades to "Good night" (or "Time for bed" at midnight), and waking shows "Day N · Good morning". A warning comes at 23:30. At 00:00 the owner walks home on the street, or the screen fades to "Time for bed" inside a room. Stores keep 09:00–17:00 and the restaurant and café 07:00–22:00 (on a trip only). Hunger and thirst fall at half rate outside the shift. The wardrobe moved from the salon menu to home. Home furnishings from the Décor store remain planned.
 
 - The owner wakes at **07:00** every day. The salon opens at **09:00** wherever the owner is, including before Manager mode.
 - If the owner is away and no staff are available to serve guests, guests still arrive, wait, lose patience and leave when their patience runs out. The clock keeps running while the owner is away.
-- After stores close at **17:00**, the player has seven in-game hours to explore town before mandatory bedtime at **00:00 (midnight)**. The clock moves more slowly outside working hours.
+- After stores close at **17:00**, the player has seven in-game hours to explore town before mandatory bedtime at **00:00 (midnight)**.
 - The apartment is on the existing street. The player walks home, enters the apartment and goes to bed. Closing the salon leaves the player where they are.
 - The apartment has a bed for rest, a sofa and a wardrobe. Players can change outfits only at home. The Décor store will sell home furnishings and decorations that players can reposition in the apartment.
 
@@ -141,7 +144,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 **Decided December 23 (built)**
 
 - A warning at 23:30; at 00:00 the owner walks home automatically (on the street) or fades to bed (inside a room). A set being painted at the owner's desk holds the clock at 23:59 until it is finished.
-- Outside working hours the clock runs at 3.5 game minutes per second.
+- Since December 28, **Settings → Workday length** offers 8, 12 and 16 minutes for 09:00–17:00. One game hour lasts 60, 90 or 120 seconds of active play respectively. A change affects future time only.
 - Unpaid bills no longer block anything: bedtime borrows 500 coins at a time, and the waking report says how much.
 - The day report waits on the street ("Your day report is waiting") and shows on waking as "Yesterday at élan" if it was not read. Hunger and thirst fall at half rate outside the shift.
 

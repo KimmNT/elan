@@ -31,21 +31,25 @@ kbd+kbd{margin-left:.65em}
 #tasks #decorate{background:transparent;color:#ffefd3;border:1px solid #ffffff40}
 .shift{display:grid;justify-items:start;gap:.45em;z-index:2}
 #hours{font-size:.84em;color:#edddbf}
-#care{display:grid;gap:.35em;font-size:.84em}
-#care b{margin-left:.5em;color:#c7dfb7;font-variant-numeric:tabular-nums}
-#care.low b{color:#ffd196}
-.track{background:#ffffff30;height:4px;border-radius:3px;overflow:hidden}
-#meter{display:block;height:100%;background:#b0c89f;transition:width .3s}
-.low #meter{background:#edaf71}
-#chores{white-space:pre-line;line-height:1.75;font-size:.85em}
+/* Size the controls to the clock. Expanded details wrap within the same width. */
+.hud-compact{display:flex;gap:6px;width:100%}
+#care,#trend{display:flex;align-items:center;justify-content:center;min-height:46px;padding:3px}
+#care{flex:0 0 46px;--ring:#a9d29a}
+#care.low{--ring:#f2bd71}
+.care-ring{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--ring) var(--clean,0%),#ffffff30 0)}
+#score{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#252a25;color:var(--ring);font:800 12px Nunito,sans-serif;font-variant-numeric:tabular-nums}
+#trend{flex:1;gap:8px;padding:0 9px;color:var(--honey)}
+#trendIcons{display:flex;gap:6px}
+#trendIcons img{display:block;width:18px;height:auto;filter:drop-shadow(0 0 1px #fff9)}
+#chores,#trendDetails{width:0;min-width:100%;overflow-wrap:anywhere;line-height:1.5;font-size:.85em}
+#chores,#trendStyles{white-space:pre-line}
+#trendName{color:var(--honey)}
+#trendStyles{display:block;color:#e4dccb;margin-top:.3em}
 .setting{margin:1.1em 0 .35em;font-size:.95em}
 .setting-row{display:flex;align-items:center;gap:.6em}
 .setting-row:has(:disabled){opacity:.62}
 .setting-row select{font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:.25em .5em}
 .setting-row small{display:inline}
-#trend{display:grid;gap:.2em;width:100%;padding:.6em 1em;font-size:.84em}
-#trend b{color:#f3d79a}
-#trend small{color:#e4dccb;line-height:1.35}
 .brushes article canvas{width:48px;height:auto;flex:none}
 .pin.chore{font-size:.79em;background:#374333e8}
 .pin.chore:after,.pin.chore.near:after{border-top-color:#374333e8}
@@ -111,7 +115,7 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 
 /* Brass linework and warm paper carry the floor palette into the close-up. */
 .symbol{width:1.18em;height:1.18em;stroke-width:1.85;flex:none;vertical-align:middle}
-.pin,.prompt,.actions button,.profile span,.tastes span,#care>span:first-child{display:flex;align-items:center;gap:.49em}
+.pin,.prompt,.actions button,.profile span,.tastes span{display:flex;align-items:center;gap:.49em}
 .pin{font-weight:820;border-radius:11px}
 .pin>span {overflow:hidden;text-overflow:ellipsis;max-width:min(15em,27vw)}
 .pin:not(.near) .symbol,.prompt .symbol,.wallet .symbol,#menu .symbol,#settings .symbol{color:var(--honey)}
@@ -123,11 +127,6 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 #day{font-weight:800}
 #hours{grid-column:2/-1;font-weight:600}
 #clock{color:var(--honey);font-weight:850}
-#care{width:100%;padding:.72em 1em}
-#care .symbol{color:#c6d99f}
-#care b{margin-left:auto}
-.track{height:5px}
-#meter{background:linear-gradient(to right,#8fa777,#deeab0);border-radius:inherit}
 .wallet{gap:.45em;font-weight:850}
 .wallet svg:first-child{fill:#ebb967;stroke:#ffde9a}
 #stars{border-right:1px solid #fff3;padding-right:.85em;margin-right:.4em}
@@ -182,7 +181,19 @@ summary{cursor:pointer;font-weight:800}
   .pin:hover{transform:translate(-50%,-100%) scale(1.04)}
   .pin{transition:transform .14s,background .18s}
 }
-@media(max-height:600px){.time .symbol{display:none}.time{display:flex}#care{width:auto}.shift{font-size:.86em}.destinations button{padding:.6em .3em}}
+@media(max-height:600px){.time .symbol{display:none}.time{display:flex}.shift{font-size:.86em}.destinations button{padding:.6em .3em}}
+@media(max-width:850px){
+  .time{display:grid;grid-template-columns:auto auto}
+  .time .symbol{display:none}
+  #hours{grid-column:1/-1}
+  .shift>.row{width:100%;justify-content:center}
+  #floor .upper.right{gap:5px;font-size:.86rem}
+  #floor .needs .meters,#floor .needs .bag-button,#floor .wallet{gap:4px;padding-inline:6px}
+}
+@media(max-width:710px){
+  #floor .upper.right{flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 225px)}
+  #floor .upper.right>div:first-child{order:1}
+}
 
 /* Keep the evening actions together beneath the report. */
 dialog.receipt{width:min(40em,94vw)}

@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { rows, places, stops, rowsCovering } from '../src/town/layout.ts'
+import { rows, places, stops, rowsCovering, rentalLots } from '../src/town/layout.ts'
 
-test('three rows of five, west to east, as the owner laid them out', () => {
-  assert.deepEqual(rows.back.lots, ['home', 'gym', 'rentBack', 'decor', 'rentNorth'])
+test('the fifth rental extends the lane west of Home and preserves the other rows', () => {
+  assert.deepEqual(rows.back.lots, ['rentLaneWest', 'home', 'gym', 'rentBack', 'decor', 'rentNorth'])
   assert.deepEqual(rows.middle.lots, ['supply', 'shop', 'salon', 'fashion', 'rentEast'])
   assert.deepEqual(rows.front.lots, ['restaurant', 'cafe', 'park', 'cityhall', 'library'])
   for (const row of Object.values(rows)) {
@@ -14,8 +14,10 @@ test('three rows of five, west to east, as the owner laid them out', () => {
   assert.equal(places.salon.row, 'middle')
 })
 
-test('four shops for rent, and the gym beside home', () => {
-  assert.equal(Object.values(places).filter(p => p.name === 'For rent').length, 4)
+test('five shops for rent, and the gym beside home', () => {
+  const rentals = Object.keys(places).filter(id => places[id].name === 'For rent')
+  assert.equal(rentals.length, 5)
+  assert.deepEqual(new Set(rentalLots), new Set(rentals))
   assert.equal(places.gym.row, places.home.row)
   assert.ok(Math.abs(places.gym.x - places.home.x) <= 6.5)
 })

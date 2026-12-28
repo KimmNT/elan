@@ -18,12 +18,12 @@
   <main id="floor" hidden>
     <div class="upper left shift">
       <div class="glass row"><div class="time"><span id="day"></span><b id="clock"></b><span id="hours"></span></div></div>
-      <button id="care" class="glass" aria-expanded="false" aria-controls="chores">
-        <span><span data-t>Cleanliness</span> <b id="score"></b></span>
-        <span class="track"><span id="meter"></span></span>
-      </button>
+      <div class="hud-compact">
+        <button id="care" class="glass" aria-expanded="false" aria-controls="chores"><span class="care-ring" id="meter"><b id="score"></b></span></button>
+        <button class="glass" id="trend" aria-expanded="false" aria-controls="trendDetails"><span id="trendIcons" aria-hidden="true"></span></button>
+      </div>
       <div class="glass" id="chores" hidden></div>
-      <div class="glass" id="trend" role="status">
+      <div class="glass" id="trendDetails" hidden>
         <span><span data-t>Trending</span> · <b id="trendName"></b></span>
         <small id="trendStyles"></small>
       </div>

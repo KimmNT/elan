@@ -1,6 +1,7 @@
 import { walls, floors } from '../content/finishes.ts'
 import type { Pet } from '../content/home.ts'
 import type { State } from './api.ts'
+import { servicePrices, type Perfume, type Spa } from './spa.ts'
 
 export const petPrice: Record<Pet, number> = { cat: 0, kitten: 40, dog: 65, rabbit: 50 }
 export const loanSize = 500
@@ -67,8 +68,20 @@ export function bills(s: State) {
   const wages = technicians.reduce((sum, worker) => sum + worker.total, supportPay * helpers)
   // New advances get the rest of closing night free. Repayments reduce older principal first.
   const interest = Math.ceil(Math.max(0, debt - borrowed) * interestPercent / 100)
-  const total = water + electricity + rent + wages + interest
-  return { water, electricity, rent, wages, technicians, helpers, interest, total, shortfall: Math.max(0, total - s.cash) }
+  const nailsTotal = water + electricity + rent + wages + interest
+  const spa = s.spa ? serviceBills(s.spa) : null
+  const perfume = s.perfume ? serviceBills(s.perfume) : null
+  const total = nailsTotal + (spa?.total ?? 0) + (perfume?.total ?? 0)
+  return { water, electricity, rent, wages, technicians, helpers, interest, nailsTotal, spa, perfume, total, shortfall: Math.max(0, total - s.cash) }
+}
+
+function serviceBills(shop: Spa | Perfume) {
+  const jobs = shop.receipts.filter(bill => bill.staff).length
+  const technician = shop.team.technicians[0]
+  const wages = (technician ? payroll[technician].base + jobs * payroll[technician].perJob : 0) +
+    supportPay * (Number(shop.team.greeter) + Number(shop.team.cashier))
+  const rent = servicePrices[shop.id].rent
+  return { rent, wages, total: rent + wages }
 }
 
 export function borrow(s: State) {

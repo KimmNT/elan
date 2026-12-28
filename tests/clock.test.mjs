@@ -18,15 +18,14 @@ function open(store = storage()) {
 const dayFields = ['morning', 'stoppedAt', 'afterHours', 'bedtime', 'report']
 /** The salon's save rewritten as a version 12 save, without this plan's fields. */
 function asV12(store) {
-  const save = JSON.parse(store.raw)
-  save.version = 12
+  const save = { version: 12, state: structuredClone(new Salon(store, december).state) }
   for (const key of dayFields) delete save.state[key]
   return storage(save)
 }
 /** A save with its state changed by `edit`, at the current version. */
 function edited(store, edit) {
   const save = JSON.parse(store.raw)
-  edit(save.state)
+  edit(save.state.stores[0], save.state.clock, save.state)
   return storage(save)
 }
 const closing = () => {
@@ -67,7 +66,7 @@ test('version 12 saves load with the new day fields', () => {
   const opened = storage()
   const game = open(opened)
   const fixtures = [['open', opened, game], ['closing', ...Object.values(closing()).reverse()]]
-  const fresh = edited(opened, st => { st.look = null; st.ownerName = '' }) // the creator not finished yet
+  const fresh = edited(opened, (_, __, owner) => { owner.look = null; owner.ownerName = '' }) // the creator not finished yet
   fixtures.push(['no look', fresh, game])
   for (const [name, store, before] of fixtures) {
     const old = asV12(store)
@@ -97,21 +96,24 @@ test('a closed version 12 save gets its report on load', () => {
 
 test('a morning save with no arrivals loads and stays empty; arrived 0 is refused outside the morning', () => {
   const { store } = closed()
-  const morning = st => Object.assign(st, { phase: 'morning', arrived: 0, missed: 0, elapsed: 0, guests: [], till: [], receipts: [] })
+  const morning = (st, clock) => {
+    Object.assign(st, { phase: 'morning', arrived: 0, missed: 0, guests: [], till: [], receipts: [] })
+    clock.elapsed = 0
+  }
   const loaded = new Salon(edited(store, morning), december)
   assert.equal(loaded.state.phase, 'morning')
   assert.equal(loaded.state.guests.length, 0, 'the constructor must not seat a guest in the morning')
   assert.equal(loaded.state.arrived, 0)
-  const refused = new Salon(edited(store, st => { morning(st); st.phase = 'open' }), december)
+  const refused = new Salon(edited(store, (st, clock) => { morning(st, clock); st.phase = 'open' }), december)
   assert.equal(refused.state.look, null, 'an open day with no arrivals is refused and the game starts fresh')
-  const late = new Salon(edited(store, st => { morning(st); st.elapsed = 5 }), december)
+  const late = new Salon(edited(store, (st, clock) => { morning(st, clock); clock.elapsed = 5 }), december)
   assert.equal(late.state.look, null, 'a morning has no shift time yet')
 })
 
 test('a damaged report is dropped without losing the salon', () => {
   const { game, store } = closed()
   for (const damage of [r => { r.receipts = [null] }, r => { r.substitutes = [null] }]) {
-    const s = new Salon(edited(store, st => { st.report = reportOf(st); damage(st.report) }), december).state
+    const s = new Salon(edited(store, st => { st.report = reportOf(game.state); damage(st.report) }), december).state
     assert.equal(s.day, game.state.day)
     assert.equal(s.cash, game.state.cash)
     assert.ok(s.look, 'the salon was kept')
@@ -141,8 +143,10 @@ function dayTwo(manager = false) {
   return { game, store }
 }
 /** The same save at 07:00 on its day, before élan opens. */
-const asMorning = store => edited(store, st => Object.assign(st, { phase: 'morning', morning: 0, arrived: 0, elapsed: 0,
-  guests: [], till: [], receipts: [], missed: 0, declined: 0, substitutes: [] }))
+const asMorning = store => edited(store, (st, clock) => {
+  Object.assign(st, { phase: 'morning', arrived: 0, guests: [], till: [], receipts: [], missed: 0, declined: 0, substitutes: [] })
+  Object.assign(clock, { morning: 0, elapsed: 0 })
+})
 
 test('the morning opens at 09:00 with one first guest', () => {
   const { store } = dayTwo()
@@ -156,7 +160,7 @@ test('the morning opens at 09:00 with one first guest', () => {
   assert.equal(game.state.phase, 'open')
   assert.equal(game.state.arrived, 1)
   assert.equal(game.state.guests.length, 1)
-  const late = edited(asMorning(store), st => { st.morning = 34 }) // 08:59, from the day-two save before it opened
+  const late = edited(asMorning(store), (_, clock) => { clock.morning = 34 }) // 08:59, from the day-two save before it opened
   const reloaded = new Salon(late, december)
   assert.equal(reloaded.state.guests.length, 0)
   reloaded.tick(1)
@@ -198,7 +202,7 @@ test('the after-hours clock runs while closing and closed, even with nothing to 
   assert.equal(clockMinutes(s), 1440)
   assert.equal(atMidnight(s), true)
   const saved = JSON.parse(store.raw).state
-  assert.equal(clockMinutes(saved), 1440, 'the cutoff is saved in the same tick')
+  assert.equal(clockMinutes({ ...saved.clock, phase: saved.stores[0].phase }), 1440, 'the cutoff is saved in the same tick')
   game.tick(60)
   assert.equal(clockMinutes(s), 1440)
 })

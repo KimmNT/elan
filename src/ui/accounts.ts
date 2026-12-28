@@ -38,6 +38,8 @@ export function accounts(s: State) {
     row('Electricity',due.electricity,t('5 + 1 × {n} gel sets',{n:gel}))+
     row('Rent',due.rent,t('25 to start · 35 at level 3 · 50 with two desks · 65 with the wing'))+
     row('Employee wages',due.wages,wages?'':t('No employees hired'))+wages+
+    (due.spa ? row('Massage & Spa', due.spa.total, t('Rent')+' '+due.spa.rent+' · '+t('Employee wages')+' '+due.spa.wages) : '')+
+    (due.perfume ? row('Perfume Shop', due.perfume.total, t('Rent')+' '+due.perfume.rent+' · '+t('Employee wages')+' '+due.perfume.wages) : '')+
     row('Interest',due.interest,t('{n}% of unpaid earlier loans, rounded up',{n:interestPercent}))+
     '<div class="bill-total">'+t('Due at bedtime')+' <strong>'+t('{n} coins',{n:due.total})+'</strong></div>'+
     '<p class="rack-note">'+(due.shortfall?t('Short by {n} coins.',{n:due.shortfall}):t('{n} coins left after bills.',{n:s.cash-due.total}))+

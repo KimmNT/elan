@@ -1,6 +1,7 @@
 import { Keyboard, Mouse, Music, Leaf, AudioLines } from 'lucide'
 import { musicSeasonPicker } from './music-season.ts'
 import { soundOptions, type Layer } from '../audio/prefs.ts'
+import { shiftLengths, shiftPreference } from '../game/shift-preference.ts'
 import { availableSeasons, chooseMusicSource, musicSource } from '../audio/seasonal.ts'
 import { languages, language, setLanguage, t } from '../i18n/index.ts'
 import { cards, dropdown, toggle, tooltip } from './controls/index.ts'
@@ -27,6 +28,9 @@ export function settingsBody(host: SettingsHost) {
     '<div data-settings-movement></div>' +
     '<p class="settings-hint">' + t('Hold a key to walk. Combine two directions to move diagonally.') + ' ' +
       t('Right-click the floor to walk there. Right-click another spot to change course.') + '</p>' +
+    '<div class="settings-shift" data-settings-shift></div>' +
+    '<p class="settings-hint">' + t('Choose how long 09:00–17:00 lasts. The new speed starts when you resume, without resetting the clock.') + '</p>' +
+    '<p class="settings-hint" data-settings-shift-unsaved role="status" hidden></p>' +
     '<h3>' + t('Sound') + ' <span data-settings-help></span></h3>' +
     '<div class="settings-sound" data-settings-sound></div>' +
     (host.musicBox() ? '<div data-settings-season></div>' : availableSeasons.length ?
@@ -47,6 +51,10 @@ export function musicChoices(seasons = availableSeasons) {
   ]
 }
 
+export function shiftChoices() {
+  return shiftLengths.map(minutes => ({ value: String(minutes), label: t('{n} minutes', { n: minutes }) }))
+}
+
 export function bindSettings(root: ParentNode, host: SettingsHost) {
   const body = root.querySelector<HTMLElement>('.settings-body')
   if (!body) return
@@ -58,6 +66,17 @@ export function bindSettings(root: ParentNode, host: SettingsHost) {
       { value: 'mouse', label: t('Right-click to move'), icon: Mouse },
     ],
     change: value => { host.movement(value === 'mouse') },
+  }))
+  const shiftNote = body.querySelector<HTMLElement>('[data-settings-shift-unsaved]')!
+  body.querySelector('[data-settings-shift]')!.replaceChildren(dropdown({
+    label: t('Workday length'), value: String(shiftPreference.get()), options: shiftChoices(),
+    change(value) {
+      const minutes = shiftLengths.find(length => String(length) === value)
+      if (minutes === undefined) return
+      const saved = shiftPreference.set(minutes)
+      shiftNote.textContent = saved ? '' : t('Workday length could only be changed for this page.')
+      shiftNote.hidden = saved
+    },
   }))
   body.querySelector('[data-settings-help]')!.replaceChildren(tooltip(
     t('About sound'),

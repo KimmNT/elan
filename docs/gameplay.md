@@ -43,6 +43,8 @@ At 90% success, Milk Tea earns 95 points and five stars. Neon Pop earns 50 point
 
 ## Trends and seasons
 
+Select the row of style icons under the salon clock to see this week’s collection, the three matching nail styles and the coin bonus. Select it again to close the details.
+
 Three systems affect different decisions.
 
 - **Weekly nail trend.** Three styles rotate with the featured collection every Monday and earn 10 extra coins for a matching order. A later challenge could rotate a requested color and technique. Give the player a practice pattern. Complete three matching sets at 75% success or better to permanently unlock that pattern. A beginner version uses already available tools. Carry unfinished progress forward when the trend returns.
@@ -53,7 +55,7 @@ Use the current UTC calendar for weekly and seasonal changes. Snapshot the activ
 
 ## Salon care
 
-Click the cleanliness meter to see the checklist. Move within reach of a task and click its label or the object itself. These actions are available before and after closing. The clock advances only during open floor play, including skipped waits.
+Select the cleanliness ring under the clock to see the checklist. The ring turns amber below 80%. Move within reach of a task and click its label or the object itself. These actions are available before and after closing. The clock advances only during open floor play, including skipped waits.
 
 | Event | Effect | Recovery |
 | --- | --- | --- |
@@ -66,7 +68,7 @@ Cleanliness starts at 100. Unfinished cleaning and dry soil carry into the next 
 
 ## Closing the salon
 
-Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills. Wait until the last departing character has walked out, then play the evening transition and show the report. After hours the clock stays stopped until the player explicitly opens the next day.
+Open from 09:00 to 17:00. The final scheduled guest may leave early, giving the player time to clean or skip to close. Early closing and 17:00 both stop new arrivals. Guests still at the entrance leave. Finish guests already welcomed and settle unpaid bills. Wait until the last departing character has walked out, then play the evening transition and show the report. The chosen pace continues after hours until bedtime. The salon and town share one clock.
 
 Total income sums paid receipts including tips and bonuses. Served counts those receipts. Average feedback uses their star ratings to one decimal place, or shows “No reviews” on an empty day. List seasonal premiums, room bonuses, purchases, bills, income after costs, guest comments, missed guests, staff orders and progress toward the next level. Players can return to the floor to clean or decorate. Cover the [daily bills](progression.md#daily-bills-and-loans) before starting a new day with a sunrise transition. Keep the following demand calculation internal.
 

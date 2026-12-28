@@ -60,7 +60,7 @@ test('a confirmed set uses 5 units once, kept across a reload, and too few units
   assert.equal(canPaint(design, again.state), false)
 })
 
-test('a version 9 salon arrives with one full bottle or pack of each polish and art it owned, and saves as version 19', () => {
+test('a version 9 salon arrives with one full bottle or pack of each polish and art it owned, and saves as version 20', () => {
   const prior = open(funded())
   assert.ok(prior.buySupply('velvet'))
   assert.ok(prior.buySupply('magnet'))
@@ -72,7 +72,7 @@ test('a version 9 salon arrives with one full bottle or pack of each polish and 
   assert.deepEqual(game.state.substitutes, [])
   assert.equal(game.state.cash, old.cash)
   assert.ok(game.save())
-  assert.equal(JSON.parse(st.getItem()).version, 19)
+  assert.equal(JSON.parse(st.getItem()).version, 20)
 })
 
 test('a specialty with paid art uses 5 of the pack as well as 5 of the bottle, once across a reload', () => {

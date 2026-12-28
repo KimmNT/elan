@@ -10,10 +10,11 @@ import { freshStudio, validStudio } from '../game/studio.ts'
 
 import { floorSpots, pets, potIds, validName, isPot, styles, wiltShare } from '../content/home.ts'
 import { withNeeds } from '../content/food.ts'
-import { knownStores, repairUniform, spaStore } from '../content/uniform.ts'
+import { knownStores, perfumeStore, repairUniform, spaStore } from '../content/uniform.ts'
 import { withBody } from '../content/body.ts'
 import { readV18 } from './save-v18.ts'
-import { readV19, saveV19 } from './save-v19.ts'
+import { readV19 } from './save-v19.ts'
+import { readV20, saveV20 } from './save-v20.ts'
 import { validSpaReport } from './save-spa.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -92,13 +93,17 @@ function stockUp<T extends State>(s: T): T {
   return s
 }
 // Version 11 adds Manager mode's Restock rules. Older saves start with Auto-restock off and the default rules.
-function withRestock<T extends State>(s: T, preserveStudy = false): T {
+function withRestock<T extends State>(s: T, version = 0): T {
   if (s && typeof s === 'object') {
-    // Only version 19 can hold spa qualifications; older saves start without them.
-    if (!preserveStudy) {
+    if (version < 19) {
       s.spaLessons = []
       s.spaPermit = false
       s.spa = null
+    }
+    if (version < 20) {
+      s.perfumeLessons = []
+      s.perfumePermit = false
+      s.perfume = null
     }
     s.restock ??= freshRestock()
     // Version 13 adds the day of the owner's own: saves from before it are mid-shift or after hours, from 17:00.
@@ -130,7 +135,7 @@ function withUniforms(s: State) {
   const kept: State['uniforms'] = {}
   if (s.uniformUnlock && saved && typeof saved === 'object' && !Array.isArray(saved)) {
     for (const store of knownStores) {
-      if (store === spaStore && !s.spa) continue
+      if ((store === spaStore && !s.spa) || (store === perfumeStore && !s.perfume)) continue
       if (Object.hasOwn(saved, store)) kept[store] = repairUniform((saved as Record<string, unknown>)[store])
     }
   }
@@ -151,6 +156,7 @@ function validReport(r: DayReport) {
     && (r.display === null || typeof r.display === 'string')
     && typeof r.unread === 'boolean' && typeof r.loanUnread === 'boolean'
     && (r.spa == null || validSpaReport(r.spa))
+    && (r.perfume == null || validSpaReport(r.perfume, 'perfume'))
 }
 /** A closed salon always has its report (a version 12 save, or one whose report was damaged). */
 function withReport(s: State): State {
@@ -276,9 +282,9 @@ function loadSave(store: Store | null, initial: State): State {
     const save = JSON.parse(raw)
     if (save?.version >= 18) {
       if (store) unreadable.add(store)
-      if (save.version !== 18 && save.version !== 19) return initial
-      const state = save.version === 19 ? readV19(save.state) : readV18(save.state)
-      if (!state || !valid(withRestock(state, save.version === 19))) return initial
+      if (save.version !== 18 && save.version !== 19 && save.version !== 20) return initial
+      const state = save.version === 20 ? readV20(save.state) : save.version === 19 ? readV19(save.state) : readV18(save.state)
+      if (!state || !valid(withRestock(state, save.version))) return initial
       restoreWardrobe(state)
       if (store) unreadable.delete(store)
       return state
@@ -368,7 +374,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store || unreadable.has(store)) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 19, state: saveV19(state) }))
+    store.setItem(key, JSON.stringify({ version: 20, state: saveV20(state) }))
     return true
   } catch { return false }
 }

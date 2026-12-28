@@ -1,0 +1,242 @@
+.perfume-blend {
+  --blend-ink: #302f24;
+  --blend-muted: #655e4a;
+  --blend-paper: #fbf4e4;
+  --blend-line: #cbbd9f;
+  --blend-sage: #3d5543;
+  --blend-brass: #90612f;
+  width: min(100%, 888px);
+  max-height: 94dvh;
+  margin-inline: auto;
+  overflow: auto;
+  padding: clamp(12px, 2.7vw, 28px);
+  border: 1px solid #c6b791;
+  border-radius: 23px;
+  background: var(--blend-paper);
+  color: var(--blend-ink);
+  font: 650 1rem/1.35 'Nunito Variable', Nunito, system-ui, sans-serif;
+  text-align: start;
+}
+
+.perfume-blend *,
+.perfume-blend *::after,
+.perfume-blend *::before { box-sizing: border-box; }
+.perfume-blend :is(h2, h3, p, ol, dd, dl, fieldset) { margin: 0; }
+.perfume-blend .blend-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--blend-line);
+}
+.perfume-blend h2,
+.perfume-blend h3 {
+  color: var(--blend-ink);
+  font-family: 'Fraunces Variable', Fraunces, Georgia, serif;
+  font-weight: 600;
+}
+.perfume-blend h2 { font-size: clamp(1.4rem, 4vw, 2.45rem); line-height: 1.1; }
+.perfume-blend h3 { font-size: 1.14rem; }
+
+.perfume-blend .blend-layout {
+  display: grid;
+  grid-template-columns: minmax(195px, 2fr) minmax(0, 3fr);
+  gap: clamp(10px, 2.8vw, 27px);
+}
+.perfume-blend :is(.blend-reference, .blend-work) {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+}
+.perfume-blend .blend-request {
+  padding: 9px 12px;
+  border: 1px solid #cbbc9b;
+  border-radius: 13px;
+  background: #f4ead4;
+}
+.perfume-blend .blend-request dl { margin-top: 3px; }
+.perfume-blend .blend-request dl > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 3px 0;
+  border-top: 1px solid #b7a9895c;
+}
+.perfume-blend .blend-request dt { color: var(--blend-muted); font-size: .86em; }
+.perfume-blend .blend-request dd {
+  font-weight: 800;
+  text-align: end;
+}
+.perfume-blend .blend-request dd span {
+  display: inline-block;
+  margin-inline-start: 3px;
+  color: var(--blend-muted);
+  font-size: .8em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.perfume-blend .blend-illustration {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid #cbbc9b;
+  border-radius: 14px;
+  background: #dfd9bd;
+}
+.perfume-blend .blend-illustration svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 241px;
+}
+
+.perfume-blend .blend-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+}
+.perfume-blend .blend-progress li {
+  padding: 5px 6px;
+  border: 1px solid var(--blend-line);
+  border-radius: 8px;
+  color: var(--blend-muted);
+  text-align: center;
+}
+.perfume-blend .blend-progress li[aria-current] {
+  border-color: #a67135;
+  background: #f2e0b8;
+  color: #573d21;
+  font-weight: 900;
+}
+.perfume-blend .blend-progress li[data-complete] { background: #e3e8d7; color: #354d3c; }
+.perfume-blend .blend-progress li[data-complete]::before { content: '✓ '; }
+.perfume-blend .blend-hint { color: var(--blend-muted); }
+.perfume-blend .blend-tools { display: grid; gap: 7px; }
+.perfume-blend fieldset { min-width: 0; padding: 0; border: 0; }
+.perfume-blend legend { margin-bottom: 3px; padding: 0; font-weight: 850; }
+.perfume-blend .blend-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.perfume-blend .blend-options label { position: relative; display: flex; }
+.perfume-blend .blend-options input {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.perfume-blend button,
+.perfume-blend .blend-options label > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 5px 11px;
+  border: 1px solid #ab9d7c;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: var(--blend-ink);
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.perfume-blend button[hidden] { display: none; }
+.perfume-blend button:is(:disabled, [aria-disabled='true']) { opacity: .61; cursor: default; }
+.perfume-blend .blend-options label > span { flex: 1; overflow-wrap: anywhere; }
+.perfume-blend .blend-options input:checked + span {
+  border-color: var(--blend-sage);
+  background: #e2e9d9;
+  box-shadow: inset 0 0 0 1px var(--blend-sage);
+}
+.perfume-blend :focus-visible,
+.perfume-blend .blend-options input:focus-visible + span {
+  outline: 3px solid var(--blend-brass);
+  outline-offset: 2px;
+}
+.perfume-blend .blend-options label > span::before {
+  flex: 0 0 11px;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #695a44;
+  border-radius: 50%;
+  background: var(--note-color, #fff9e7);
+  content: '';
+}
+.perfume-blend [data-option='square']::before { border-radius: 2px; }
+.perfume-blend :is([data-option='bergamot'], [data-note='bergamot']) { --note-color: #d9ae3e; }
+.perfume-blend :is([data-option='pear'], [data-note='pear']) { --note-color: #98ac4f; }
+.perfume-blend :is([data-option='rose'], [data-note='rose']) { --note-color: #c56976; }
+.perfume-blend :is([data-option='jasmine'], [data-note='jasmine']) { --note-color: #e0c78c; }
+.perfume-blend :is([data-option='cedar'], [data-note='cedar']) { --note-color: #9f5d34; }
+.perfume-blend :is([data-option='vanilla'], [data-note='vanilla']) { --note-color: #dfa353; }
+.perfume-blend [data-option='sage'] { --note-color: #a9bb8a; }
+.perfume-blend [data-option='gold'] { --note-color: #e2b968; }
+
+.perfume-blend .blend-pipette {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 2ch minmax(44px, max-content);
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px 4px 9px;
+  border: 1px solid var(--blend-line);
+  border-radius: 11px;
+  background: #f6ecd8;
+}
+.perfume-blend .blend-pipette button { padding-inline: 6px; }
+.perfume-blend .blend-pipette svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.perfume-blend .blend-measure { display: grid; gap: 3px; }
+.perfume-blend .blend-measure > span:first-child { font-weight: 830; }
+.perfume-blend .blend-ticks { display: flex; gap: 4px; }
+.perfume-blend .blend-ticks i {
+  width: .72rem;
+  height: .36rem;
+  border: 1px solid #867352;
+  border-radius: 2px;
+  background: #fffbf0;
+}
+.perfume-blend .blend-ticks i[data-filled] { background: var(--note-color); }
+.perfume-blend .blend-count { text-align: center; font-weight: 900; font-variant-numeric: tabular-nums; }
+.perfume-blend .blend-status { color: var(--blend-muted); font-size: .88em; }
+.perfume-blend .blend-status:empty { position: absolute; }
+.perfume-blend .blend-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.perfume-blend button[data-primary] {
+  margin-inline-start: auto;
+  border-color: var(--blend-sage);
+  background: var(--blend-sage);
+  color: #fff9e8;
+}
+
+@media (min-width: 581px) and (max-height: 510px) {
+  .perfume-blend { padding: 10px 15px; font-size: .92rem; }
+  .perfume-blend .blend-heading { margin-bottom: 7px; padding-bottom: 5px; }
+  .perfume-blend :is(.blend-reference, .blend-work) { gap: 6px; }
+  .perfume-blend .blend-illustration svg { max-height: 135px; }
+  .perfume-blend .blend-request { padding: 5px 8px; }
+  .perfume-blend .blend-request dl > div { padding-block: 2px; }
+  .perfume-blend .blend-tools { gap: 4px; }
+}
+
+@media (max-width: 580px) {
+  .perfume-blend .blend-layout { grid-template-columns: minmax(0, 1fr); }
+  .perfume-blend .blend-reference {
+    grid-template-columns: minmax(0, 1fr) minmax(66px, .42fr);
+    gap: 6px;
+  }
+  .perfume-blend .blend-request { padding-inline: 7px; }
+  .perfume-blend .blend-request dd span { margin-inline-start: 0; }
+}

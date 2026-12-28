@@ -3,7 +3,8 @@ import { buildDecor, disposeDecor } from './events/decor.ts'
 import { decoratePark, decorateRow, townPalette } from './events/street.ts'
 import type { TownLook } from './events/calendar.ts'
 import { streetTrees, gap, alley, connector } from './paths.ts'
-import { rows, places, bridges, type RowId } from './layout.ts'
+import { rows, places, bridges, type RowId, type RentalLot, type RentalBusiness } from './layout.ts'
+import { t } from '../i18n/index.ts'
 
 export { places, type Place } from './layout.ts'
 
@@ -251,11 +252,33 @@ export function makeStreet(scene: T.Scene) {
     awning(x, 2.6, -0.55, 4.69, stripe)
     add(sign(label, x, 3.31, -0.06, 2.3, 0.64, trim, cream))
   }
-  // An empty shop: shutters down and a sign in the door, waiting for its old owner to let it go.
-  function forRent(x: number, wall: string, trim: string, shutter: string[]) {
-    house(x, -0.6, 4.4, wall, trim, tile)
+  // Register all three signs with this row so they fade together when the player walks behind it.
+  const shopfronts = new Map<RentalLot, (business?: RentalBusiness) => void>()
+  function rentalFront(lot: RentalLot, trim: string, shutter: string[]) {
+    const row = groups[places[lot].row], x = places[lot].x
+    const vacant = new T.Group(), occupied = new T.Group()
+    flush(row)
     for (let i = 0; i < 13; i++) box(shutter[i % 2], x, 0.39 + 0.16 * i, -0.12, 4.51, 0.167, 0.13)
-    add(sign('For rent', x, 1.56, -0.03, 1.9, 0.62, cream, trim))
+    vacant.add(sign(t('For rent'), x, 1.56, -0.03, 1.9, 0.62, cream, trim))
+    flush(vacant)
+    const spa = sign(t('Spa'), x, 3.21, 0.03, 1.82, 0.68, '#8b4c67', cream)
+    const perfume = sign(t('Perfume'), x, 3.21, 0.03, 2.46, 0.68, '#54364c', '#ffe2a6')
+    awning(x, 2.6, -0.53, 4.61, '#b07796')
+    for (const dx of [-1.92, 1.92]) planter(x + dx, 0.39)
+    flush(occupied)
+    occupied.add(spa, perfume)
+    occupied.visible = false
+    row.add(vacant, occupied)
+    shopfronts.set(lot, business => {
+      occupied.visible = !!business
+      vacant.visible = !business
+      spa.visible = business === 'spa'
+      perfume.visible = business === 'perfume'
+    })
+  }
+  function forRent(lot: RentalLot, wall: string, trim: string, shutter: string[]) {
+    house(places[lot].x, -0.6, 4.4, wall, trim, tile)
+    rentalFront(lot, trim, shutter)
   }
   function chairs(x: number, z: number, color: string) {
     for (const dir of [-1, 1]) {
@@ -284,7 +307,7 @@ export function makeStreet(scene: T.Scene) {
   // The lane has three rentals, including the rose shutters west of Home.
   inRow('back', () => {
     pavement(rows.back.west, rows.back.east)
-    forRent(x('rentLaneWest'), '#f1cfc3', '#77444c', ['#ad7274', '#c68d89'])
+    forRent('rentLaneWest', '#f1cfc3', '#77444c', ['#ad7274', '#c68d89'])
     // The owner's townhouse: a tall cream house with a blue door, window boxes and a "Home" sign.
     house(x('home'), -0.6, 5.0, '#f4e3cc', '#46637a', ['#7b8fa3', '#8a9db0', '#6d8196'])
     add(sign('Home', x('home'), 3.31, -0.06, 1.9, 0.6, '#46637a', cream))
@@ -297,19 +320,17 @@ export function makeStreet(scene: T.Scene) {
       pole('#2a2d32', x('gym') + dir * 0.6, 4.05, -0.04, 0.42, 0.14, 0.42, 0, Math.PI / 2)
       pole('#2a2d32', x('gym') + dir * 0.75, 4.05, -0.04, 0.32, 0.12, 0.32, 0, Math.PI / 2)
     }
-    forRent(x('rentBack'), '#ead2b6', '#7d5b45', ['#a1806c', '#bf9c84'])
+    forRent('rentBack', '#ead2b6', '#7d5b45', ['#a1806c', '#bf9c84'])
     // Décor: olive front, gold awning, planters and a lamp by the door.
     storefront(x('decor'), 4.7, '#e9e0bd', '#5f6e39', ['#738546', '#8a9c58', '#677a3e'], '#c9a043', 'Décor')
     for (const dx of [-1.9, 1.9]) planter(x('decor') + dx, 0.39)
     pole(tea, x('decor') + 1.05, 0.75, 0.15, 0.06, 1.5, 0.06)
     part(cone, '#f0c27a', x('decor') + 1.05, 1.55, 0.15, 0.6, 0.36, 0.6)
-    forRent(x('rentNorth'), '#dfe2c9', '#5d6a4c', ['#8f9a7b', '#aab493'])
+    forRent('rentNorth', '#dfe2c9', '#5d6a4c', ['#8f9a7b', '#aab493'])
   })
 
   // The middle row, today's main street: Nail supply, the shop next door, élan, Fashion and a shop for rent.
   let tetSign: T.Mesh
-  const empty = new T.Group(),
-    spa = new T.Group()
   inRow('middle', () => {
     pavement(rows.middle.west, rows.middle.east)
     // The canal's kerb along the main street.
@@ -335,7 +356,7 @@ export function makeStreet(scene: T.Scene) {
     for (const dir of [-1, 1]) {
       box(tea, dir * 1.78, 3.19, 0.62, 1.24, 0.31, 0.48)
     }
-    // The shop next door, west of élan: shutters and a heart until the pedicure spa preview opens it.
+    // The shop west of élan also hosts the storefront preview in the standalone tour.
     const shop = x('shop')
     house(shop, -0.6, 4.52, '#f0aea1', '#86545b', tile)
     // A moored bicycle outside it.
@@ -349,16 +370,7 @@ export function makeStreet(scene: T.Scene) {
     box(wood, shop - 0.77, 1.07, 1.71, 0.38, 0.13, 0.18)
     part(pot, '#ca8651', shop + 0.79, 0.98, 1.71, 0.57, 0.38, 0.51)
     flowers(shop + 0.79, 1.21, 1.71, 0.42)
-    flush(groups.middle)
-    for (let i = 0; i < 13; i++) box(i % 2 ? '#98706a' : '#b9897b', shop, 0.39 + 0.16 * i, -0.12, 4.51, 0.167, 0.13)
-    empty.add(sign('♡', shop, 1.56, -0.03, 1.05, 0.88, cream, wood))
-    flush(empty)
-    awning(shop, 2.6, -0.53, 4.61, '#b07796')
-    spa.add(sign('Spa', shop, 3.21, 0.03, 1.82, 0.68, '#8b4c67', cream))
-    for (const dx of [-1.92, 1.92]) planter(shop + dx, 0.39)
-    flush(spa)
-    spa.visible = false
-    groups.middle.add(empty, spa)
+    rentalFront('shop', wood, ['#98706a', '#b9897b'])
     // Fashion: navy and cream, with two dressed mannequins on the pavement.
     storefront(x('fashion'), 5.1, '#d3e6df', '#2f4a5e', ['#3e5f75', '#4f7088', '#36566b'], '#2f4a5e', 'Fashion')
     for (const [dx, dress] of [[-1.85, '#d9536f'], [1.85, '#e3b341']] as const) {
@@ -368,7 +380,7 @@ export function makeStreet(scene: T.Scene) {
       ball(dress, m, 0.95, 0.4, 0.44, 0.74, 0.32)
       ball('#ead7c4', m, 1.44, 0.4, 0.18, 0.21, 0.18)
     }
-    forRent(x('rentEast'), '#cfdbe6', '#56687c', ['#8a98aa', '#a7b4c4'])
+    forRent('rentEast', '#cfdbe6', '#56687c', ['#8a98aa', '#a7b4c4'])
     // Petals on the main street.
     for (let i = 0; i < 200; i++) {
       const px = (i % 2 ? 3.2 : -9.9) + (random() - 0.5) * 4
@@ -687,9 +699,8 @@ export function makeStreet(scene: T.Scene) {
     lighting,
     decorate,
     rows: facades,
-    previewSpa(open: boolean) {
-      empty.visible = !open
-      spa.visible = open
+    setShop(lot: RentalLot, business?: RentalBusiness) {
+      shopfronts.get(lot)?.(business)
     },
   }
 }

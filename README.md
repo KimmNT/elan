@@ -28,11 +28,21 @@ Open **Settings** from the gear in the salon or town to switch music, place soun
 
 The **Staff uniform** (150 coins, bought once at the Décor store) dresses every employee in the uniform and apron colours you choose under Team → Uniform on the salon computer.
 
-### Open Massage & Spa
+### Open a Perfume Shop or spa
 
-Turn on Manager mode at élan and walk outside. At the Library, pass the area, pressure and stroke lessons with at least 70% each. Each attempt costs 15 Stamina. Buy the permit at City Hall for 100 coins. Visit the shop immediately west of élan and confirm the 250-coin lease. Daily rent is 30 coins. The standalone town demo only previews the storefront.
+Turn on Manager mode at every store you own and walk outside from élan. Choose your next business at the Library and pass three lessons with at least 70% each. Each completed attempt costs 15 Stamina. Select the same business at City Hall for a 100-coin permit. Visit any vacant **For rent** pin, select **View shop** and confirm the lease. It costs 250 coins upfront and 30 daily. The standalone town demo only previews storefronts.
 
-Select **Start treatment**, match the guest's request and trace the dots or use the point controls. Finish and collect payment. Open **Supplies & team** for oils and, at spa level 4, hiring. A technician, greeter and cashier let you enable Manager mode here too. Both shops share one clock and wallet. Open **Bills & report** in town for separate totals.
+#### Perfume Shop
+
+Study notes, drops and packaging. Select **Blend perfume** to start with one fragrance kit. Match the three notes, use the pipettes to add the requested drops and choose a bottle and ribbon. Select **Wrap gift**, **Finish blend**, then **Collect payment**. A reload during blending keeps the request and the kit already used. The bench starts over. Once finished, the exact blend stays on the bill and receipt.
+
+#### Massage & Spa
+
+Study the area, pressure and stroke lessons. Select **Start treatment**, match the guest's request and trace the dots or use the point controls. Finish and collect payment.
+
+#### Supplies and hiring
+
+Open **Supplies & team** for fragrance kits or spa oils. At the new shop’s level 4, hire a perfumer or spa technician, a greeter and a cashier to enable Manager mode. All stores share one clock and wallet. Open **Bills & report** in town for separate totals.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build the pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 

@@ -2,14 +2,20 @@ import { WebGLRenderer } from 'three'
 import type { Salon } from '../game/salon.ts'
 import { clockMinutes, clockText } from '../game/clock.ts'
 import { canManage } from '../game/team.ts'
-import { spaPrices, spaStockPack, type SpaRole } from '../game/spa.ts'
+import { servicePrices, spaStockPack, type SpaRole } from '../game/spa.ts'
 import { t } from '../i18n/index.ts'
-import { createSpaRoom } from './art.ts'
-import { startTreatment } from './treatment.ts'
-import './visit.css'
+import { createSpaRoom } from '../spa/art.ts'
+import { startTreatment } from '../spa/treatment.ts'
+import { createPerfumeRoom } from '../perfume/art.ts'
+import { startBlend } from '../perfume/blend.ts'
+import { blendSummary } from '../perfume/blend-i18n.ts'
+import type { RentalBusiness, RentalLot } from './layout.ts'
+import '../spa/visit.css'
 
 /** A shop visit shares the town's clock, wallet and active-tab claim. */
-export function visitSpa(game: Salon, active: () => boolean, leave: () => void) {
+export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalLot, active: () => boolean, leave: () => void) {
+  const perfume = service === 'perfume'
+  const prices = servicePrices[service]
   const panel = document.createElement('dialog')
   panel.className = 'spa-visit'
   panel.setAttribute('aria-labelledby', 'spa-name')
@@ -33,10 +39,10 @@ export function visitSpa(game: Salon, active: () => boolean, leave: () => void) 
   const next = find('.spa-next'), actions = find('.spa-actions')
   const outside = find('.spa-exit')
   const coins = (n: number) => t('{n} coins', { n })
-  find('#spa-name').textContent = t('Massage & Spa')
+  find('#spa-name').textContent = t(perfume ? 'Perfume Shop' : 'Massage & Spa')
   outside.textContent = t('Walk outside')
   outside.onclick = leave
-  const room = createSpaRoom(game.state.look ?? undefined)
+  const room = (perfume ? createPerfumeRoom : createSpaRoom)(game.state.look ?? undefined)
   const renderer = new WebGLRenderer({ antialias: true })
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
   scene.append(renderer.domElement)
@@ -61,9 +67,10 @@ export function visitSpa(game: Salon, active: () => boolean, leave: () => void) 
     return saved
   }
   function serve(id: number) {
-    if (!active() || game.state.spa?.guest?.id !== id || treatment) return
-    if (game.state.spa.guest.stage === 'waiting' && !act(() => game.beginSpa())) return
-    if (game.state.spa?.guest?.stage !== 'treatment') return
+    const guest = game.state[service]?.guest
+    if (!active() || guest?.id !== id || treatment) return
+    if (guest.stage === 'waiting' && !act(() => perfume ? game.beginPerfume() : game.beginSpa())) return
+    if (game.state[service]?.guest?.stage !== 'treatment') return
     floor.hidden = true
     work.hidden = false
     function resume() {
@@ -73,10 +80,13 @@ export function visitSpa(game: Salon, active: () => boolean, leave: () => void) 
       update()
       actions.querySelector('button')?.focus()
     }
-    treatment = startTreatment(work, score => {
-      if (game.state.spa?.guest?.id === id) act(() => game.finishSpa(score))
+    function finish(action: () => boolean) {
+      if (game.state[service]?.guest?.id === id) act(action)
       resume()
-    }, resume, id)
+    }
+    treatment = perfume
+      ? startBlend(work, blend => finish(() => game.finishPerfume(blend)), resume, id)
+      : startTreatment(work, score => finish(() => game.finishSpa(score)), resume, id)
   }
   function button(label: string, run: () => void, disabled = false) {
     const b = document.createElement('button')
@@ -98,13 +108,13 @@ export function visitSpa(game: Salon, active: () => boolean, leave: () => void) 
     actions.querySelector<HTMLButtonElement>('button:enabled')?.focus()
   }
   function update() {
-    const s = game.state, spa = s.spa
-    if (!spa || disposed) return
-    const { guest, team, stock, level, reputation, receipts } = spa
+    const s = game.state, shop = s[service]
+    if (!shop || disposed) return
+    const { guest, team, stock, level, reputation, receipts } = shop
     const now = clockText(clockMinutes(s))
     if (time.textContent !== now) time.textContent = now
     if (wallet.textContent !== coins(s.cash)) wallet.textContent = coins(s.cash)
-    const key = [guest?.id, guest?.stage, spa.nextArrival, stock, level, reputation, receipts.length,
+    const key = [guest?.id, guest?.stage, shop.nextArrival, stock, level, reputation, receipts.length,
       team.manager, team.greeter, team.cashier, team.technicians.length, managing, s.phase, s.cash].join('/')
     if (last === key) return
     last = key
@@ -119,40 +129,41 @@ export function visitSpa(game: Salon, active: () => boolean, leave: () => void) 
     const progress = t('Level {level} · {reputation} reputation', { level, reputation })
     if (managing) {
       title.textContent = progress
-      detail.textContent = t('{n} treatments in stock', { n: stock }) + ' · ' +
-        (level < 4 ? t('Hiring unlocks at spa level 4.') : t('Team'))
-      button(t('Buy oils for {n} treatments', { n: spaStockPack }) + ' · ' + coins(spaPrices.stock),
-        () => act(() => game.stockSpa()), s.cash < spaPrices.stock)
+      detail.textContent = t(perfume ? '{n} fragrance kits in stock' : '{n} treatments in stock', { n: stock }) + ' · ' +
+        (level < 4 ? t('Hiring unlocks at shop level 4.') : t('Team'))
+      button(t(perfume ? 'Buy {n} fragrance kits' : 'Buy oils for {n} treatments', { n: spaStockPack }) + ' · ' + coins(prices.stock),
+        () => act(() => perfume ? game.stockPerfume() : game.stockSpa()), s.cash < prices.stock)
       const roles: [SpaRole, string, boolean][] = [
-        ['technician', 'Technician', !!team.technicians.length], ['greeter', 'Greeter', team.greeter],
+        ['technician', perfume ? 'Perfumer' : 'Technician', !!team.technicians.length], ['greeter', 'Greeter', team.greeter],
         ['cashier', 'Cashier', team.cashier],
       ]
       if (level >= 4) for (const [role, label, hired] of roles) {
-        button(t(label) + (hired ? ' ✓' : ' · ' + coins(spaPrices[role])), () => act(() => game.hireSpa(role)),
-          hired || s.cash < spaPrices[role])
+        button(t(label) + (hired ? ' ✓' : ' · ' + coins(prices[role])), () => act(() => perfume ? game.hirePerfume(role) : game.hireSpa(role)),
+          hired || s.cash < prices[role])
       }
       if (team.manager) detail.textContent += ' · ' + t('Manager mode') + ' ✓'
       else if (canManage(team) && guest?.stage !== 'treatment') {
         button(t('Enable Manager mode'), () => {
-          if (window.confirm(t('Let this team serve guests and restock oils automatically?'))) act(() => game.manageSpa())
+          if (window.confirm(t('Let this team serve guests and restock supplies automatically?'))) act(() => perfume ? game.managePerfume() : game.manageSpa())
         })
       }
-      button(t('Back to spa'), toggle)
+      button(t('Back to shop'), toggle)
     } else {
       title.textContent = guest?.name ?? ''
-      detail.textContent = progress + ' · ' + t('{n} treatments in stock', { n: stock })
+      detail.textContent = progress + ' · ' + t(perfume ? '{n} fragrance kits in stock' : '{n} treatments in stock', { n: stock })
+      if (guest?.bill && 'blend' in guest.bill) detail.textContent += ' · ' + blendSummary(guest.bill.blend)
       if (team.manager) {
         title.textContent = t('Manager mode') + (guest ? ' · ' + guest.name : '')
       } else if (guest?.bill) {
         title.textContent += ' · ' + '★'.repeat(guest.bill.stars)
         button(t('Collect payment') + ' · ' + coins(guest.bill.total),
-          () => act(() => game.collectSpa(), t('Paid by {name}', { name: guest.name })))
+          () => act(() => perfume ? game.collectPerfume() : game.collectSpa(), t('Paid by {name}', { name: guest.name })))
       } else if (guest) {
         const waiting = guest.stage === 'waiting'
-        button(t(waiting ? 'Start treatment' : 'Resume treatment'), () => serve(guest.id), waiting && !stock)
-        if (waiting && !stock) title.textContent += ' · ' + t('Buy oils to begin.')
+        button(t(perfume ? (waiting ? 'Blend perfume' : 'Resume blend') : (waiting ? 'Start treatment' : 'Resume treatment')), () => serve(guest.id), waiting && !stock)
+        if (waiting && !stock) title.textContent += ' · ' + t(perfume ? 'Buy fragrance kits to begin.' : 'Buy oils to begin.')
       } else {
-        title.textContent = spa.nextArrival !== null ? t('Next guest at {time}', { time: clockText(spa.nextArrival) })
+        title.textContent = shop.nextArrival !== null ? t('Next guest at {time}', { time: clockText(shop.nextArrival) })
           : t('No more appointments today')
       }
       button(t('Supplies & team'), toggle)
@@ -168,7 +179,7 @@ export function visitSpa(game: Salon, active: () => boolean, leave: () => void) 
   panel.showModal()
   update()
   return {
-    update,
+    lot, update,
     get paused() { return managing },
     dispose() {
       disposed = true

@@ -11,7 +11,9 @@ import type { ShiftLength } from './shift-preference.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
 import type { Lesson } from '../content/study.ts'
-import type { Spa, SpaBill, SpaRole } from './spa.ts'
+import type { Perfume, PerfumeBill, Spa, SpaBill, SpaRole } from './spa.ts'
+import type { Blend, PerfumeLesson } from '../content/perfume.ts'
+import type { RentalLot } from '../town/layout.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
 export type Rank = 'junior' | 'senior'
@@ -107,9 +109,10 @@ export interface DayReport {
   unread: boolean
   loanUnread: boolean
   spa?: SpaDayReport | null
+  perfume?: PerfumeDayReport | null
 }
-export interface SpaDayReport {
-  receipts: SpaBill[]
+export interface SpaDayReport<B extends SpaBill = SpaBill> {
+  receipts: B[]
   missed: number
   spent: number
   earned: number
@@ -122,6 +125,7 @@ export interface SpaDayReport {
   level: number
   reputation: number
 }
+export type PerfumeDayReport = SpaDayReport<PerfumeBill>
 export interface State {
   ownerName: string // empty before setup
   look: Look | null // null until the owner is created, including on older saves
@@ -188,6 +192,9 @@ export interface State {
   spaLessons: Lesson[] // permanent passes from Library lessons
   spaPermit: boolean // issued once by City Hall after all three lessons
   spa: Spa | null
+  perfumeLessons: PerfumeLesson[]
+  perfumePermit: boolean
+  perfume: Perfume | null
 }
 export interface ShopItem { id: Item; name: string; price: number; level: number; description: string }
 // export const shop: ShopItem[] from salon.ts
@@ -241,13 +248,22 @@ export interface SalonGame {
   // Call on lesson completion. Invalid lesson/score input is 'failed' without a Stamina charge.
   studySpa(lesson: Lesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
   buySpaPermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
-  openSpa(): boolean
+  openSpa(lot?: RentalLot): boolean
   beginSpa(): boolean
   finishSpa(score: number): boolean
   collectSpa(): boolean
   stockSpa(): boolean
   hireSpa(role: SpaRole): boolean
   manageSpa(): boolean
+  studyPerfume(lesson: PerfumeLesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
+  buyPerfumePermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
+  openPerfume(lot: RentalLot): boolean
+  beginPerfume(): boolean
+  finishPerfume(blend: Blend): boolean
+  collectPerfume(): boolean
+  stockPerfume(): boolean
+  hirePerfume(role: SpaRole): boolean
+  managePerfume(): boolean
   // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
   buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
   // The staff uniform unlock (owner-wide): charges once and saves coins, spent and the unlock in one write; a failed write

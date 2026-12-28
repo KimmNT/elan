@@ -65,7 +65,7 @@ test('buying charges once and saves coins, spent and the unlock in one write, wi
   assert.equal(game.state.spent, spent + 150)
   assert.equal(game.state.uniformUnlock, true)
   const saved = JSON.parse(store.raw)
-  assert.equal(saved.version, 19)
+  assert.equal(saved.version, 20)
   assert.equal(saved.state.uniformUnlock, true)
   assert.equal(saved.state.stores[0].uniform, null)
   // A store with no saved pair wears the default pair.

@@ -159,7 +159,7 @@ test('old flat and nested saves keep progress and start without spa qualificatio
     assert.deepEqual(game.state.spaLessons, [])
     assert.equal(game.state.spaPermit, false)
     assert.equal(game.studySpa('area', 70), 'passed')
-    assert.equal(JSON.parse(disk.getItem()).version, 19)
+    assert.equal(JSON.parse(disk.getItem()).version, 20)
     assert.deepEqual(open(disk).state.spaLessons, ['area'])
     assert.deepEqual(open(disk).state.till, [2])
   }

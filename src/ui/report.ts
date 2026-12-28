@@ -3,6 +3,7 @@ import { balance } from '../content/salon.ts'
 import { daySummary } from '../game/report.ts'
 import { spaPhase } from '../game/spa.ts'
 import { review, t, tn } from '../i18n/index.ts'
+import { blendSummary } from '../perfume/blend-i18n.ts'
 import './report.css'
 
 const coins = (n: number) => t('{n} coins', { n })
@@ -12,7 +13,7 @@ const line = (label: string, amount: number, signed = false) =>
 
 /** Both the salon and town quote the live wallet. Only going to bed settles the bills. */
 export function reportBody(s: State) {
-  const { due, earned, spent, spa, opening, automaticLoan, afterBills } = daySummary(s)
+  const { due, earned, spent, spa, perfume, opening, automaticLoan, afterBills } = daySummary(s)
   const closed = s.phase === 'closed' && spaPhase(s) === 'closed'
   const { borrowed, repaid, debt } = s.studio
   return '<div class="day-money">' +
@@ -25,18 +26,24 @@ export function reportBody(s: State) {
     '<small>' + t('Bills are paid automatically when you go to bed.') + '</small>' +
     '<h2>' + t('Bills by store') + '</h2>' +
     '<details class="store-bill"><summary>' + t('élan · Nail salon') + '<b>' + coins(due.nailsTotal) + '</b></summary>' +
-    (spa ? line('Earned today', earned - spa.earned, true) + line('Spent today', -s.spent) : '') +
+    (spa || perfume ? line('Earned today', earned - (spa?.earned ?? 0) - (perfume?.earned ?? 0), true) + line('Spent today', -s.spent) : '') +
     line('Rent', due.rent) + line('Water bill', due.water) + line('Electricity', due.electricity) +
     line('Employee wages', due.wages) + line('Interest', due.interest) + '</details>' +
-    (spa ? '<details class="store-bill"><summary>' + t('Massage & Spa') + '<b>' + coins(spa.billsDue) + '</b></summary>' +
-      line('Earned today', spa.earned, true) + line('Spent today', -spa.spent) +
-      line('Rent', spa.rent) + line('Employee wages', spa.wages) +
-      '<p>' + t('Level {level} · {reputation} reputation', { level: spa.level, reputation: spa.reputation }) +
-      ' · ' + t('{n} missed', { n: spa.missed }) + '</p>' +
-      spa.receipts.map(b => '<p>' + b.name + ' · ' + coins(b.total) + ' · ' + '★'.repeat(b.stars) + '</p>').join('') +
-      '</details>' : '') +
+    storeBill('Massage & Spa', spa) + storeBill('Perfume Shop', perfume) +
     '<details><summary>' + t('Day details') + '</summary>' +
     (debt ? line('Loan balance', debt) : '') + dayDetails(s) + '</details></div>'
+}
+
+function storeBill(title: string, shop: ReturnType<typeof daySummary>['spa' | 'perfume']) {
+  if (!shop) return ''
+  return '<details class="store-bill"><summary>' + t(title) + '<b>' + coins(shop.billsDue) + '</b></summary>' +
+    line('Earned today', shop.earned, true) + line('Spent today', -shop.spent) +
+    line('Rent', shop.rent) + line('Employee wages', shop.wages) +
+    '<p>' + t('Level {level} · {reputation} reputation', { level: shop.level, reputation: shop.reputation }) +
+    ' · ' + t('{n} missed', { n: shop.missed }) + '</p>' +
+    shop.receipts.map(b => '<p>' + b.name + ' · ' + coins(b.total) + ' · ' + '★'.repeat(b.stars) +
+      ('blend' in b ? '<small>' + blendSummary(b.blend) + '</small>' : '') + '</p>').join('') +
+    '</details>'
 }
 
 function dayDetails(r: State) {

@@ -4,7 +4,7 @@ import { createWalk } from './walk.ts'
 import { floorHeight } from './paths.ts'
 import { townLook, type TownLook } from './events/calendar.ts'
 import { makeStreet, places, type Place } from './street.ts'
-import { rows, rowsCovering, type RowId } from './layout.ts'
+import { rows, rowsCovering, type RowId, type RentalBusiness, type RentalLot } from './layout.ts'
 import { placeAt } from './hits.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { Interior, Spot } from './interior.ts'
@@ -393,8 +393,8 @@ export function createMap(
       if (onFoot) ({ x: focus, z: depth } = walk.position)
       frame()
     },
-    preview(open: boolean) {
-      street.previewSpa(open)
+    setShop(lot: RentalLot, business?: RentalBusiness) {
+      street.setShop(lot, business)
       renderer.shadowMap.needsUpdate = dirty = true
     },
   }

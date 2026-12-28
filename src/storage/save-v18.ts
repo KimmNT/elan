@@ -71,5 +71,8 @@ export function readV18(value: unknown): State | null {
     spaLessons: [],
     spaPermit: false,
     spa: null,
+    perfumeLessons: [],
+    perfumePermit: false,
+    perfume: null,
   }
 }

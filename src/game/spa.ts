@@ -1,14 +1,19 @@
 import type { State, Team } from './api.ts'
 import { clockMinutes, midnight, opens, shiftEnd } from './clock.ts'
 import { canManage, hirePrices, initialTeam } from './team.ts'
-import { spaStore } from '../content/uniform.ts'
+import { perfumeStore, spaStore } from '../content/uniform.ts'
 import { balance } from '../content/salon.ts'
+import { requestFor, scoreBlend, validBlend, type Blend } from '../content/perfume.ts'
+import type { RentalLot } from '../town/layout.ts'
 
 export type SpaRole = 'technician' | 'greeter' | 'cashier'
 export const spaPrices = {
   lease: 250, rent: 30, service: 30, stock: 18,
   technician: hirePrices.junior, greeter: hirePrices.greeter, cashier: hirePrices.cashier,
 } as const
+export const perfumePrices = { ...spaPrices, service: 45, stock: 24 } as const
+export const servicePrices = { spa: spaPrices, perfume: perfumePrices }
+export type ServiceShopId = keyof typeof servicePrices
 
 export interface SpaBill {
   guestId: number
@@ -20,24 +25,26 @@ export interface SpaBill {
   total: number
 }
 
-export interface SpaGuest {
+export interface PerfumeBill extends SpaBill { blend: Blend }
+
+export interface ServiceGuest<B extends SpaBill> {
   id: number
   name: string
   stage: 'waiting' | 'treatment' | 'checkout'
   deadline: number | null
-  bill: SpaBill | null
+  bill: B | null
 }
 
-export interface Spa {
-  id: typeof spaStore
-  lot: 'shop'
+export interface ServiceShop<I extends ServiceShopId, B extends SpaBill> {
+  id: I
+  lot: RentalLot
   team: Team
   stock: number
   reputation: number
   level: number
-  guest: SpaGuest | null
-  receipts: SpaBill[]
-  history: Record<string, SpaBill[]>
+  guest: ServiceGuest<B> | null
+  receipts: B[]
+  history: Record<string, B[]>
   arrived: number
   nextArrival: number | null
   missed: number
@@ -46,164 +53,209 @@ export interface Spa {
   restockOrders: number
 }
 
-const guests = ['Alice', 'Ben', 'Clara', 'Daniel', 'Eva', 'Finn', 'Grace', 'Hugo']
+export type Spa = ServiceShop<typeof spaStore, SpaBill>
+export type SpaGuest = ServiceGuest<SpaBill>
+export type Perfume = ServiceShop<typeof perfumeStore, PerfumeBill>
+export type PerfumeGuest = ServiceGuest<PerfumeBill>
+const guestNames = {
+  spa: ['Alice', 'Ben', 'Clara', 'Daniel', 'Eva', 'Finn', 'Grace', 'Hugo'],
+  perfume: ['Amelia', 'Caleb', 'Chloe', 'Ethan', 'Isabel', 'Jack', 'Nora', 'Oliver'],
+}
 export const spaStockPack = 6
 const greeting = 8
 const treatment = 25
 const checkout = 12
-const delivery = Math.ceil(spaPrices.stock * 1.2)
 const beforeClose = (minutes: number) => minutes < shiftEnd - 1e-7
 
-export function freshSpa(minutes: number, day: number): Spa {
-  const spa: Spa = {
-    id: spaStore, lot: 'shop', team: initialTeam([]), stock: spaStockPack,
+export function freshShop<I extends ServiceShopId, B extends SpaBill>(
+  id: I, lot: RentalLot, minutes: number, day: number,
+): ServiceShop<I, B> {
+  const shop: ServiceShop<I, B> = {
+    id, lot, team: initialTeam([]), stock: spaStockPack,
     level: 1, reputation: 0, guest: null, receipts: [], history: {},
     arrived: 0, nextArrival: minutes < opens ? opens : null,
-    missed: 0, spent: spaPrices.lease, restockSpent: 0, restockOrders: 0,
+    missed: 0, spent: servicePrices[id].lease, restockSpent: 0, restockOrders: 0,
   }
-  if (minutes >= opens && minutes < shiftEnd) arriveSpa(spa, minutes, day)
-  return spa
+  if (minutes >= opens && minutes < shiftEnd) arriveShop(shop, minutes, day)
+  return shop
 }
 
-function arriveSpa(spa: Spa, minutes: number, day: number) {
-  const name = guests[(day % guests.length + spa.arrived) % guests.length]
-  const id = (day - 1) * guests.length + ++spa.arrived
-  spa.nextArrival = minutes + 60 < shiftEnd ? minutes + 60 : null
-  if (spa.guest) {
-    spa.missed++
+function arriveShop(shop: ServiceShop<ServiceShopId, SpaBill>, minutes: number, day: number) {
+  const guests = guestNames[shop.id]
+  const name = guests[(day % guests.length + shop.arrived) % guests.length]
+  const id = (day - 1) * guests.length + ++shop.arrived
+  shop.nextArrival = minutes + 60 < shiftEnd ? minutes + 60 : null
+  if (shop.guest) {
+    shop.missed++
     return
   }
-  spa.guest = { id, name, stage: 'waiting', deadline: Math.min(minutes + (spa.team.manager ? greeting : 45), shiftEnd), bill: null }
+  shop.guest = { id, name, stage: 'waiting', deadline: Math.min(minutes + (shop.team.manager ? greeting : 45), shiftEnd), bill: null }
 }
 
 export function spaPhase(s: State): 'morning' | 'open' | 'closing' | 'closed' {
   const minutes = clockMinutes(s)
-  if (!s.spa) return 'closed'
+  if (!s.spa && !s.perfume) return 'closed'
   if (minutes < opens) return 'morning'
   if (beforeClose(minutes)) return 'open'
-  return s.spa.guest ? 'closing' : 'closed'
+  return s.spa?.guest || s.perfume?.guest ? 'closing' : 'closed'
 }
 
-export function stockSpa(s: State, automatic = false) {
-  const spa = s.spa
-  const price = automatic ? delivery : spaPrices.stock
-  if (!spa || s.cash < price || (automatic && spa.restockOrders >= 2)) return false
-  spa.stock += spaStockPack
-  spa.spent += price
+type AnyShop = ServiceShop<ServiceShopId, SpaBill>
+
+export function stockShop(s: State, shop: AnyShop | null, automatic = false) {
+  if (!shop) return false
+  const price = automatic ? Math.ceil(servicePrices[shop.id].stock * 1.2) : servicePrices[shop.id].stock
+  if (s.cash < price || (automatic && shop.restockOrders >= 2)) return false
+  shop.stock += spaStockPack
+  shop.spent += price
   s.cash -= price
   if (automatic) {
-    spa.restockSpent += price
-    spa.restockOrders++
+    shop.restockSpent += price
+    shop.restockOrders++
   }
   return true
 }
 
-export function beginSpa(s: State, staff = false, minutes = clockMinutes(s)) {
-  const spa = s.spa
-  if (!spa || spa.guest?.stage !== 'waiting' || !beforeClose(minutes)) return false
-  if (staff && spa.stock < 2) stockSpa(s, true)
-  if (!spa.stock) return false
-  spa.stock--
-  spa.guest.stage = 'treatment'
-  spa.guest.deadline = staff ? Math.min(midnight, minutes + treatment) : null
+export function beginShop(s: State, shop: AnyShop | null, staff = false, minutes = clockMinutes(s)) {
+  if (!shop || shop.guest?.stage !== 'waiting' || !beforeClose(minutes)) return false
+  if (staff && shop.stock < 2) stockShop(s, shop, true)
+  if (!shop.stock) return false
+  shop.stock--
+  shop.guest.stage = 'treatment'
+  shop.guest.deadline = staff ? Math.min(midnight, minutes + treatment) : null
   return true
 }
 
-export function finishSpa(s: State, score: number, staff = false, minutes = clockMinutes(s)) {
-  const spa = s.spa
-  const guest = spa?.guest
-  if (!spa || guest?.stage !== 'treatment' || staff !== (guest.deadline !== null) ||
+function finishShop<I extends ServiceShopId, B extends SpaBill>(
+  shop: ServiceShop<I, B> | null, score: number, makeBill: (bill: SpaBill) => B, staff: boolean, minutes: number,
+) {
+  const guest = shop?.guest
+  if (!shop || guest?.stage !== 'treatment' || staff !== (guest.deadline !== null) ||
       !Number.isFinite(score) || score < 0 || score > 100 || (!staff && minutes >= midnight)) return false
-  guest.bill = {
-    guestId: guest.id, name: guest.name, score, staff, total: spaPrices.service,
+  guest.bill = makeBill({
+    guestId: guest.id, name: guest.name, score, staff, total: servicePrices[shop.id].service,
     stars: Math.max(1, Math.round(score / 20)), reputation: score >= 70 ? 2 : 1,
-  }
+  })
   guest.stage = 'checkout'
-  guest.deadline = spa.team.manager ? Math.min(midnight, minutes + checkout) : null
+  guest.deadline = shop.team.manager ? Math.min(midnight, minutes + checkout) : null
   return true
 }
 
-export function collectSpa(s: State) {
-  const spa = s.spa
-  if (!spa || spa.guest?.stage !== 'checkout' || !spa.guest.bill) return false
-  const bill = spa.guest.bill
-  spa.guest = null
-  spa.receipts.push(bill)
-  spa.history[bill.name] = [...(spa.history[bill.name] ?? []), bill].slice(-4)
+function spaResult(shop: Spa | null, score: number, staff: boolean, minutes: number) {
+  return finishShop(shop, score, bill => bill, staff, minutes)
+}
+
+function perfumeResult(shop: Perfume | null, blend: Blend, staff: boolean, minutes: number) {
+  if (!shop?.guest || !validBlend(blend)) return false
+  const { top, heart, base, drops, bottle, ribbon } = blend
+  return finishShop(shop, scoreBlend(shop.guest.id, blend),
+    bill => ({ ...bill, blend: { top, heart, base, drops: [drops[0], drops[1], drops[2]], bottle, ribbon } }), staff, minutes)
+}
+
+export function finishSpa(s: State, score: number) {
+  return spaResult(s.spa, score, false, clockMinutes(s))
+}
+
+export function finishPerfume(s: State, blend: Blend) {
+  return perfumeResult(s.perfume, blend, false, clockMinutes(s))
+}
+
+function finishStaff(shop: Spa | Perfume, at: number) {
+  if (shop.id === 'spa') return spaResult(shop, balance.staffQuality, true, at)
+  return !!shop.guest && perfumeResult(shop, requestFor(shop.guest.id), true, at)
+}
+
+export function collectShop<I extends ServiceShopId, B extends SpaBill>(s: State, shop: ServiceShop<I, B> | null) {
+  if (!shop || shop.guest?.stage !== 'checkout' || !shop.guest.bill) return false
+  const bill = shop.guest.bill
+  shop.guest = null
+  shop.receipts.push(bill)
+  shop.history[bill.name] = [...(shop.history[bill.name] ?? []), bill].slice(-4)
   s.cash += bill.total
-  spa.reputation += bill.reputation
-  spa.level = balance.thresholds.filter(n => n <= spa.reputation).length
+  shop.reputation += bill.reputation
+  shop.level = balance.thresholds.filter(n => n <= shop.reputation).length
   return true
 }
 
-export function hireSpa(s: State, role: SpaRole) {
-  const spa = s.spa
-  if (!spa || spa.level < 4 || !['technician', 'greeter', 'cashier'].includes(role) ||
-      (role === 'technician' ? spa.team.technicians.length > 0 : spa.team[role])) return false
-  const price = spaPrices[role]
+export function hireShop(s: State, shop: AnyShop | null, role: SpaRole) {
+  if (!shop || shop.level < 4 || !['technician', 'greeter', 'cashier'].includes(role) ||
+      (role === 'technician' ? shop.team.technicians.length > 0 : shop.team[role])) return false
+  const price = servicePrices[shop.id][role]
   if (s.cash < price) return false
-  if (role === 'technician') spa.team.technicians.push('junior')
-  else spa.team[role] = true
+  if (role === 'technician') shop.team.technicians.push('junior')
+  else shop.team[role] = true
   s.cash -= price
-  spa.spent += price
+  shop.spent += price
   return true
 }
 
-export function manageSpa(s: State) {
-  const spa = s.spa
-  if (!spa || spa.team.manager || !canManage(spa.team) || spa.guest?.stage === 'treatment') return false
-  spa.team.manager = true
-  const guest = spa.guest
+export function manageShop(s: State, shop: AnyShop | null) {
+  if (!shop || shop.team.manager || !canManage(shop.team) || shop.guest?.stage === 'treatment') return false
+  shop.team.manager = true
+  const guest = shop.guest
   const minutes = clockMinutes(s)
   if (guest?.stage === 'waiting') guest.deadline = Math.min(guest.deadline!, minutes + greeting)
   if (guest?.stage === 'checkout') guest.deadline = Math.min(midnight, minutes + checkout)
   return true
 }
 
-/** The shared clock steps to each spa deadline, including while the owner is away. */
-export function nextSpaEvent(spa: Spa | null) {
-  return Math.min(spa?.nextArrival ?? Infinity, spa?.guest?.deadline ?? Infinity)
+/** The shared clock steps to each shop deadline, including while the owner is away. */
+function nextShopEvent(shop: AnyShop | null) {
+  return Math.min(shop?.nextArrival ?? Infinity, shop?.guest?.deadline ?? Infinity)
 }
 
-export function advanceSpa(s: State) {
-  const spa = s.spa
-  if (!spa) return false
+export function nextServiceEvent(s: State) {
+  return Math.min(nextShopEvent(s.spa), nextShopEvent(s.perfume))
+}
+
+function advanceShop(s: State, shop: Spa | Perfume | null) {
+  if (!shop) return false
   const minutes = clockMinutes(s)
   const due = (deadline: number | null): deadline is number => deadline !== null && deadline <= minutes + 1e-7
-  const guest = spa.guest
+  const guest = shop.guest
   let changed = false
   if (guest && due(guest.deadline)) {
     const at = guest.deadline
     if (guest.stage === 'waiting') {
-      if (!spa.team.manager || !beginSpa(s, true, at)) {
-        spa.guest = null
-        spa.missed++
+      if (!shop.team.manager || !beginShop(s, shop, true, at)) {
+        shop.guest = null
+        shop.missed++
       }
-    } else if (guest.stage === 'treatment') finishSpa(s, balance.staffQuality, true, at)
-    else collectSpa(s)
+    } else if (guest.stage === 'treatment') finishStaff(shop, at)
+    else collectShop(s, shop)
     changed = true
   }
-  if (due(spa.nextArrival)) {
-    arriveSpa(spa, spa.nextArrival, s.day)
+  if (due(shop.nextArrival)) {
+    arriveShop(shop, shop.nextArrival, s.day)
     changed = true
   }
   return changed
 }
 
-export function closeSpaForNight(s: State) {
-  const spa = s.spa
-  if (!spa) return
-  const guest = spa.guest
-  if (guest?.stage === 'treatment' && guest.deadline !== null) finishSpa(s, balance.staffQuality, true, midnight)
-  collectSpa(s)
-  if (spa.guest) spa.missed++
-  spa.guest = null
-  spa.nextArrival = null
+export function advanceServiceShops(s: State) {
+  const spa = advanceShop(s, s.spa)
+  const perfume = advanceShop(s, s.perfume)
+  return spa || perfume
 }
 
-export function resetSpaDay(spa: Spa | null) {
-  if (!spa) return
-  Object.assign(spa, {
+function closeShopForNight(s: State, shop: Spa | Perfume | null) {
+  if (!shop) return
+  const guest = shop.guest
+  if (guest?.stage === 'treatment' && guest.deadline !== null) finishStaff(shop, midnight)
+  collectShop(s, shop)
+  if (shop.guest) shop.missed++
+  shop.guest = null
+  shop.nextArrival = null
+}
+
+export function closeServiceShopsForNight(s: State) {
+  closeShopForNight(s, s.spa)
+  closeShopForNight(s, s.perfume)
+}
+
+export function resetServiceDay(shop: AnyShop | null) {
+  if (!shop) return
+  Object.assign(shop, {
     guest: null, receipts: [], arrived: 0, nextArrival: opens, missed: 0,
     spent: 0, restockSpent: 0, restockOrders: 0,
   })

@@ -16,6 +16,12 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Spa permit** is the owner's City Hall approval to open Massage & Spa after passing all three Library lessons.
 
+**Perfume permit** is the owner's City Hall approval to open a Perfume Shop after passing the notes, drops and packaging lessons.
+
+**Fragrance kit** is one Perfume Shop order’s supply of notes, bottle and ribbon. Starting a blend uses one kit.
+
+**Blend** records the three chosen notes and their drop counts, bottle shape and ribbon colour. It follows the guest from the perfumer’s bench to checkout and the receipt.
+
 **Treatment** is one spa service. The guest requests an area, pressure and sequence of strokes. Starting a treatment uses one portion of oil.
 
 **Owned store** is a business the owner runs, starting with élan. A vacant **rental lot** or a storefront preview does not count as an owned store.

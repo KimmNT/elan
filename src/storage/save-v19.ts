@@ -1,14 +1,8 @@
 import { isLesson, lessons } from '../content/study.ts'
 import type { State } from '../game/api.ts'
 import { spaStore } from '../content/uniform.ts'
-import { readV18, saveV18 } from './save-v18.ts'
-import { readSpa } from './save-spa.ts'
-
-export function saveV19(s: State) {
-  const previous = saveV18(s)
-  const stores = s.spa ? [...previous.stores, { ...s.spa, uniform: s.uniforms[spaStore] ?? null }] : previous.stores
-  return { ...previous, stores, spaLessons: s.spaLessons, spaPermit: s.spaPermit }
-}
+import { readV18 } from './save-v18.ts'
+import { readServiceShop } from './save-spa.ts'
 
 export function readV19(value: unknown): State | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
@@ -19,8 +13,8 @@ export function readV19(value: unknown): State | null {
   state.spaLessons = Array.isArray(spaLessons) ? [...new Set(spaLessons.filter(isLesson))] : []
   state.spaPermit = spaPermit === true && lessons.every(lesson => state.spaLessons.includes(lesson))
   if (stores.length === 2) {
-    const shop = readSpa(stores[1], state.day)
-    if (!shop || !state.spaPermit || state.team?.manager !== true) return null
+    const shop = readServiceShop(stores[1], state.day, spaStore)
+    if (!shop || shop.lot !== 'shop' || !state.spaPermit || state.team?.manager !== true) return null
     const { uniform, ...spa } = shop
     state.spa = spa
     if (uniform != null) state.uniforms[spaStore] = uniform

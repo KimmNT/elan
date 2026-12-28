@@ -13,6 +13,8 @@ export type RowId = 'back' | 'middle' | 'front'
 // A lot identifies a door in town, independent of the business a player may choose there.
 export const rentalLots = ['shop', 'rentBack', 'rentNorth', 'rentEast', 'rentLaneWest'] as const
 export type RentalLot = typeof rentalLots[number]
+export type RentalBusiness = 'spa' | 'perfume'
+export const isRentalLot = (id: string): id is RentalLot => rentalLots.some(lot => lot === id)
 export type Place =
   | RentalLot
   | 'home' | 'gym' | 'decor'

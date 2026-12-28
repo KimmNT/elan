@@ -260,6 +260,12 @@ form a {
   margin-top: -5px;
   background: var(--milk);
 }
+#pins button.owned {
+  color: #60394b;
+  background: #fff1d6;
+  outline: 2px solid #b88b59;
+}
+#pins button.owned:focus-visible { outline: 3px solid #ef9352; }
 #time:hover {
   background: #ffedce;
 }

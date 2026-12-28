@@ -53,7 +53,7 @@ test('a lease requires the salon Manager and saves the first shop and 250 coins 
   assert.equal(loaded.state.cash, cash - 250)
   assert.deepEqual(loaded.state.spa, game.state.spa)
   const stored = JSON.parse(save.getItem())
-  assert.equal(stored.version, 19)
+  assert.equal(stored.version, 20)
   assert.deepEqual(stored.state.stores.map(({ id, lot }) => [id, lot]), [['nails', 'salon'], ['spa', 'shop']])
 })
 
@@ -224,7 +224,7 @@ test('spa uniform choices stay separate, and a damaged spa record cannot overwri
   assert.deepEqual(loaded.uniformFor('spa'), { uniform: 'purple', apron: 'butter' })
   assert.deepEqual(loaded.uniformFor('nails'), { uniform: 'royal', apron: 'butter' })
   const invalid = JSON.parse(save.getItem())
-  invalid.state.stores[1].lot = 'rentNorth'
+  invalid.state.stores[1].lot = 'salon'
   const bytes = JSON.stringify(invalid)
   save.setItem('elan.salon', bytes)
   const refused = load(save)

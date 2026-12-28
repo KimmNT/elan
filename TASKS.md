@@ -14,11 +14,11 @@
 
 ## Decisions (owner: "go with your suggestions for the open questions", December 25; prices are playtest values)
 
-- [x] D1. The five planned rental businesses are **Massage & Spa**, **Hair Salon**, **VIP Suite**, **Perfume Shop** and **Plant Nursery**. Players choose the business at any available For rent lot. Each store has its own tools, items and supply catalog on its computer (R7). The Nail supply store stays nail-only. Build Massage & Spa first, then the Hair Salon. Offer each choice only when its service is playable.
-  - [x] December 28. The fifth [rental lot](src/town/layout.ts) is west of Home. All five doors can be visited. The shop west of élan can be leased for Massage & Spa.
+- [x] D1. The five planned rental businesses are **Massage & Spa**, **Hair Salon**, **VIP Suite**, **Perfume Shop** and **Plant Nursery**. Players choose the business at any available For rent lot. Each store has its own tools, items and supply catalog on its computer (R7). The Nail supply store stays nail-only. The owner prioritized Perfume Shop after Massage & Spa on December 28. Hair Salon follows. Offer each choice only when its service is playable.
+  - [x] December 28. The fifth [rental lot](src/town/layout.ts) is west of Home. All five doors can be visited. All five accept a lease for Massage & Spa or Perfume Shop.
 - [x] D2. Study: **at the Library**, three short mini-games for the service (built like the three gym stations). Each passes at a score of 70% or more; a service is studied once all three have passed. Retries are free and unlimited (each try costs Stamina like a gym game, no coins). Passing is kept in the save.
 - [x] D3. Permit: **yes, from City Hall**, issued at once for 100 coins when the service is studied. No level or reputation gate beyond R1 and R2. It gives City Hall a purpose without adding a wait.
-- [x] D4. Rent a shop for 250 coins upfront and 30 coins daily on its own bill. The first lease will be offered at **the shop just west of élan**. Extend the same flow to the four other lots. A location does not dictate which service can open there.
+- [x] D4. Choose any vacant lot for 250 coins upfront and 30 coins daily on that store's own bill. Each business can open once.
 - [x] D5. Hiring in a new store: **at that store's own level 4**, using today's reputation thresholds (0, 3, 5, 8, 12, 20, 35) and hire prices. Its Manager mode needs the same three roles as today: a technician, a greeter and a cashier.
 - [x] D6. Shared or per store: **one shared wallet** (the owner's coins). **Per store**: level and reputation, Storage stock and restock rules, team, desks, décor, guests, bills. **Owner-wide**: look, stats, bag, pets, home, settings, studied services and permits, the music box and the uniform unlock. **Per store** also: the chosen uniform and apron colours.
 - [x] D7. Days and bills: **one clock for the whole town** (the salon clock already drives it). At bedtime each store's bills are paid exactly once for that day and listed per store on the closing report; a shortfall uses the existing automatic loan once for the total. A simulation tick never charges bills.
@@ -30,31 +30,32 @@ Follow [the approved expansion plan](https://github.com/KimmNT/elan/issues/2). C
 | Work | Depends on | Player check |
 | --- | --- | --- |
 | [#3 Manager requirement and save migration](https://github.com/KimmNT/elan/issues/3) | Complete on dev | Reload a v17 salon with an outstanding bill. Collect it once and keep the original team and uniforms. |
-| [#4 Parallel stores](https://github.com/KimmNT/elan/issues/4) | #3 · Implemented for two stores | Leave a staffed shop earning while away. Settle both shops once at bedtime. |
+| [#4 Parallel stores](https://github.com/KimmNT/elan/issues/4) | #3 · Implemented for three stores | Leave a staffed shop earning while away. Settle all shops once at bedtime. |
 | [#5 Library and City Hall](https://github.com/KimmNT/elan/issues/5) | #3 · Implemented on dev | Pass three spa lessons, reload and obtain one permit. |
 | [#6 Massage & Spa](https://github.com/KimmNT/elan/issues/6) | #4 and #5 · First playable on dev | Rent the first shop, serve a guest and build a team while élan keeps running. |
-| [#7 Hair Salon and all five doors](https://github.com/KimmNT/elan/issues/7) | #6 | Choose a vacant property, serve a hair appointment and return through the same door after reload. |
-| [#8 VIP Suite](https://github.com/KimmNT/elan/issues/8), [#9 Perfume Shop](https://github.com/KimmNT/elan/issues/9), [#10 Plant Nursery](https://github.com/KimmNT/elan/issues/10) | #7 | Try each service as the last opening. Verify six businesses, one wallet and a report for each. |
+| [#9 Perfume Shop](https://github.com/KimmNT/elan/issues/9) | #6 and the rental choices from #7 · Playable on dev | Match a request, package a bottle and verify the blend and one payment after reload. |
+| [#7 Hair Salon and all five doors](https://github.com/KimmNT/elan/issues/7) | #6 · Rental choices complete | Add the hair service and lessons. Verify its shop can open before or after the other services. |
+| [#8 VIP Suite](https://github.com/KimmNT/elan/issues/8), [#10 Plant Nursery](https://github.com/KimmNT/elan/issues/10) | #7 | Include Perfume Shop when testing each service as the last opening. Verify six businesses, one wallet and a report for each. |
 
 **Handoff for the next store**
 
 - Planning coordinates the shared [game state](src/game/api.ts). Keep a business identity separate from its [rental lot](src/town/layout.ts). The existing salon keeps its `nails` identity.
-- Engine should preserve the [version 19](src/storage/save-v19.ts) one-store and two-store saves. Keep [the flat fixtures](tests/fixtures/) for regression tests. Extend the reader, writer and [knownStores](src/content/uniform.ts) together before adding another business.
-- Gameplay and Art should coordinate the Hair Salon room and entry through each available door. The spa currently uses the fixed shop west of élan. Check the [spa tests](tests/spa.test.mjs) before changing that rule.
+- Engine should preserve [version 20](src/storage/save-v20.ts) saves with up to three businesses and older [fixtures](tests/fixtures/). Extend the reader, writer and [knownStores](src/content/uniform.ts) together.
+- Gameplay and Art should coordinate the Hair Salon room with the shared [rental visit](src/town/rental-visit.ts). Keep the [address checks](tests/perfume-shop.test.mjs) for all five doors.
 - UI/layout owns the bilingual opening screens. Playtest verifies migrations and stale tabs in disposable profiles.
 
 - [x] 1. The [Manager requirement](src/game/team.ts) checks every owned store. [Tests](tests/managers-ready.test.mjs) include a qualified second team with Manager mode still off. Check the other opening conditions in task 5.
 - [x] 2. [Save version 18](docs/adr/0001-store-progress.md) records élan in `stores[0]` and shares the wallet and clock. [Migration tests](tests/legacy-save.test.mjs) preserve confirmed orders, open bills, payments, staff, uniforms, décor and guest history through reloads and refused writes.
-- [x] 3. The [salon clock](src/game/salon.ts) advances nail and spa appointments, drains needs once and settles both bills at bedtime. The [parallel store tests](tests/spa.test.mjs) cover reload, midnight, stale writes and combined borrowing.
-- [x] 4. Study Massage & Spa at the Library and buy a permit at City Hall. See [lesson tests](tests/study.test.mjs).
-- [x] 5. The [first lease](src/spa/lease.ts) opens Massage & Spa at the shop west of élan. A repeated, stale or failed write cannot charge again. General service and property selection belongs to #7.
+- [x] 3. The [salon clock](src/game/salon.ts) advances nail, perfume and spa appointments, drains needs once and settles all bills at bedtime. The [parallel store tests](tests/spa.test.mjs) cover reload, midnight, stale writes and combined borrowing.
+- [x] 4. Study Massage & Spa or Perfume Shop at the Library and buy a permit at City Hall. See [lesson tests](tests/study.test.mjs).
+- [x] 5. [Leasing](src/town/lease.ts) offers the remaining playable businesses at any vacant property. A repeated, stale or failed write cannot charge again.
 - [ ] 6. Build each store in D1 with its own interior, guest flow, tools, computer catalog and hands-on service (R7). Players enter and leave through its door. Keep the camera inside (R5). Verify one guest visit from greeting to checkout with both mouse and touch.
   - [ ] VIP Suite. Define its signature service and Library lessons, then let the owner take a private booking, review the guest's requests and complete the appointment. Verify that checkout records the payment and review once in the suite's records.
-  - [ ] Perfume Shop. Prototype blending a fragrance to match a guest's preferences and packaging the finished bottle. Check that the order reaches checkout with the chosen blend.
+  - [x] Perfume Shop. [Blend](src/perfume/blend.ts) the requested scent, measure drops and wrap the bottle. Checkout and the daily report include the chosen blend.
   - [ ] Plant Nursery. Prototype growing a plant and potting it for a guest. Check that growth survives a reload and the sale removes the selected plant from nursery stock once.
-- [ ] 7. Per-store team and Manager mode (after D5). The new store opens with Manager mode off and hiring locked until its milestone (R3); then hiring, then Manager mode with the usual confirmation. Accept: tests; turning Manager on in store 2 clears only the Manager requirement for a third store, and every other eligibility check still applies.
-- [ ] 8. Town and HUD. Show which store the owner is in, mark owned stores on the street and map, and list stores with their status (for example on the computer). Vietnamese for every new line.
-- [ ] 9. Records. Landing page entry, guide, project log, glossary, first-playable; checks at desktop and tablet sizes.
+- [x] 7. Each playable rental has its own team, level 4 hiring and Manager mode. The [shop tests](tests/perfume-shop.test.mjs) verify opening a third store in either order.
+- [ ] 8. The street, map pins, bilingual visits and report show the current businesses. Add a combined view of all store statuses.
+- [x] 9. Updated the landing page, guide, project log, glossary and playable brief through Perfume Shop. Repeat the checks for each new business.
 
 **End-to-end acceptance.** From a store 1 save at level 4 with Manager mode on: study, open store 2, serve its guests personally while store 1 earns on its own, reach the hiring milestone, hire, turn on Manager mode there, and see the Manager requirement for a third store met (the rest of its eligibility still checked). Opening store 2 charges once even after a reload or a double click. Reloading at every step keeps progress, and a save from before version 16 still loads as store 1.
 

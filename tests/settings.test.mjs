@@ -18,7 +18,7 @@ test('Settings provides mounts for movement, sound and language in order', () =>
 
 test('workday length offers only the three requested durations and explains when changes apply', () => {
   assert.deepEqual(shiftChoices(), [
-    { value: '8', label: '8 minutes' }, { value: '12', label: '12 minutes' }, { value: '16', label: '16 minutes' },
+    { value: '4', label: '4 minutes' }, { value: '6', label: '6 minutes' }, { value: '8', label: '8 minutes' },
   ])
   const html = settingsBody(host())
   assert.match(html, /09:00–17:00/)

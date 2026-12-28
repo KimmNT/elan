@@ -19,9 +19,9 @@ function advance(game, realSeconds, minutes) {
 
 test('countdowns use real seconds and handle staff work crossing 17:00', () => {
   const state = { phase: 'open', elapsed: 90, duration: 120 }
-  assert.deepEqual([8,12,16].map(m => countdown(state, 30, m)), [120,180,240])
-  assert.equal(countdown(state, 32, 8), 127)
-  assert.equal(countdown({ ...state, phase: 'closing' }, 2, 16), 14)
+  assert.deepEqual([4,6,8].map(m => countdown(state, 30, m)), [60,90,120])
+  assert.equal(countdown(state, 32, 4), 64)
+  assert.equal(countdown({ ...state, phase: 'closing' }, 2, 8), 7)
 })
 
 function at(game, expected) {
@@ -29,7 +29,7 @@ function at(game, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-6, `expected ${expected} clock minutes, got ${actual}`)
 }
 
-for (const minutes of [8, 12, 16]) {
+for (const minutes of [4, 6, 8]) {
   const hour = minutes * 60 / 8
   test(`${minutes}-minute shift reaches opening, closing and midnight at 60 fps`, () => {
     const game = morning()
@@ -60,29 +60,29 @@ for (const minutes of [8, 12, 16]) {
 test('a single shift frame reaches closing even after splitting at fractional arrival times', () => {
   const game = morning()
   game.state.expected = 14
-  advance(game, 120, 8)
-  advance(game, 480, 8)
+  advance(game, 60, 4)
+  advance(game, 240, 4)
   assert.equal(game.state.phase, 'closed')
   at(game, shiftEnd)
 })
 
 test('a pace change preserves shift progress and early closing starts evening time immediately', () => {
   const game = morning()
-  advance(game, 180, 8)
+  advance(game, 90, 4)
   at(game, 600)
-  advance(game, 120, 16)
+  advance(game, 60, 8)
   at(game, 660)
   assert.ok(game.greet(game.state.guests[0].id))
   assert.ok(game.closeEarly())
   assert.equal(game.state.phase, 'closing')
   const elapsed = game.state.elapsed
-  advance(game, 90, 12)
+  advance(game, 45, 6)
   at(game, 720)
   assert.equal(game.state.elapsed, elapsed)
 })
 
 test('conversion uses the saved duration without editing it and ignores invalid frames', () => {
   const state = Object.freeze({ phase: 'open', elapsed: 90, duration: 180, morning: 0 })
-  assert.equal(simulationSeconds(state, 120, 8), 45)
-  for (const seconds of [0, -1, NaN, Infinity]) assert.equal(simulationSeconds(state, seconds, 8), 0)
+  assert.equal(simulationSeconds(state, 60, 4), 45)
+  for (const seconds of [0, -1, NaN, Infinity]) assert.equal(simulationSeconds(state, seconds, 4), 0)
 })

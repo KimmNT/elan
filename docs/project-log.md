@@ -17,6 +17,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-29 - New store review baseline
+
+- **Owner lesson and decision.** Compare the Perfume Shop with the Nail Salon during a visit. Orders work, but its small flat room, large persistent controls, separate top and bottom panels, and guided visit differ from the salon camera, lighting, floating HUD and contextual interactions. Use the Nail Salon as the visual and gameplay baseline for new stores and reuse shared UI and systems. See [new store review](stores-town.md#new-store-review) and [AGENTS.md](../AGENTS.md).
+- **Review check.** Inspect both stores side by side through arrival, service and checkout. Planning delegates implementation and corrections to specialists and reviews their work. Flag difficult work to the owner early, discuss options and await agreement before simplifying. No game change was made here. The visual gap remains.
+
 ## 2026-12-29 - Cleaner chore reduction
 
 - **Owner decision.** A hired cleaner prevents one in five plant wilts and one in five footprints over time, for 20% fewer chores overall. The rotation does not remove existing mess. Without a cleaner, chore generation is unchanged. Cleaner pay and four-second chore speed remain unchanged.

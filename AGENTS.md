@@ -18,9 +18,13 @@ Keep customer names in English across gameplay, the landing page, screenshots an
 
 ## Session responsibilities and UI
 
-The Planning session only plans, delegates and reviews work. Delegate implementation, integration edits, documentation, tests and fixes to the appropriate sessions. Review their work and send corrections back. Specialists implement their assigned work directly.
+The Planning session only plans, delegates and reviews work. Delegate implementation, integration edits, documentation, tests and fixes to existing specialist sessions with clear file ownership and acceptance checks. Review their work, send corrections back and keep the owner informed. Specialists implement their assigned work directly and flag difficulty to Planning immediately.
+
+As soon as a task looks difficult or threatens the agreed scope, quality or schedule, Planning explains the problem and its impact to the owner. Offer simpler options, explain the tradeoffs and recommend a path. Keep the owner updated as the situation changes. Get agreement before changing direction or reducing scope.
 
 For UI changes, use the shared [controls](src/ui/controls/index.ts) and [tokens](src/ui/controls/tokens.css). See [components.html](components.html). Extend shared components to fill gaps instead of creating screen-specific duplicates.
+
+Use the Nail Salon as the baseline for new stores' look and gameplay, including shared systems and UI. Compare each new store with the Nail Salon side by side for both visuals and gameplay. Follow the [new-store review](docs/stores-town.md#new-store-review).
 
 ## Agent skills
 

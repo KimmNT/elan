@@ -21,7 +21,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 
 **Expansion rules, updated December 28.** Prices are playtest values. See the [implementation tickets](../TASKS.md#implementation-in-order-tests-first-codex-review-before-each-commit).
 
-- **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
+- **Every store is a different kind of business** (owner, December 25). Each store keeps its own tools, items and supplies. Decorations can carry over. Two owner-approved exceptions are bought once for every store at the Décor store: the music box and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)). This rule governs which items carry over between stores. The same underlying game systems can serve each store’s own inventory and prices.
 - **Playable stores.** The nail salon, [Perfume Shop and Massage & Spa](../README.md#open-a-perfume-shop-or-spa) can run together. Hair Salon, VIP Suite and Plant Nursery are planned.
 - **Rental lots.** Each business can open once, at any of the [five lots](../src/town/layout.ts) that still show **For rent**. The sign and map pin change to match the tenant.
 - **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
@@ -41,6 +41,14 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.
+
+### New store review
+
+The Perfume Shop passed its functional tests. When the owner compared it with the Nail Salon, its visuals, interface and guided visit felt like a separate game. Use the Nail Salon as the reference for both how a new store looks and how it plays.
+
+- Reuse the shared camera, lighting, materials, HUD, movement, contextual labels and controls, guest and staff behavior, queues, checkout and relevant simulation. Use the existing UI controls and tokens. Give each store its own identity, service, tools and supplies. Follow the [project instructions](../AGENTS.md).
+- Plan a representative visit early, from arrival and greeting through service and checkout. Before accepting the store, compare screenshots captured in the playable Nail Salon and new store side by side and walk through the visit in each. Match viewport, input method, time of day and staffing so differences in presentation and guidance are easy to see.
+- Flag difficulty to Planning early. Planning discusses simpler options and their tradeoffs with the owner and gets agreement before changing scope or lowering the quality bar.
 
 ### Manager mode
 

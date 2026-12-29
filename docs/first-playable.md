@@ -10,7 +10,7 @@ On the first visit, enter a name and choose a female or male owner. Both have th
 
 Day one has three direct requests followed by a recommendation. A full shift takes 4 minutes by default. In the salon or town, choose **Settings → Workday length** to select 4, 6 or 8 minutes. The clock keeps its current time when you switch. Skip wait and Close early remain available. Menus, manual painting and the first welcome pause the clock. A saved order resumes at its desk with clean nails. The local save keeps confirmed orders, finished designs, bills and payments. Individual strokes reset on reload.
 
-The salon opens at 09:00. Every plant in the salon dries out once a day, each at its own hour, and the hours change daily; a dry plant droops and its label reads **Water plant**. Some guests leave muddy footprints at checkout, anywhere on the floor: up to eight, ten with the second room. Each dry plant costs 25% cleanliness and each footprint 15%. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Plants left dry at closing stay dry overnight. Open **Décor** and select **Tree** for a shared look or **Pet** to name the ginger cat and adopt companions with coins. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
+The salon opens at 09:00. Without a cleaner, every plant in the salon dries out once a day, each at its own hour, and the hours change daily; a dry plant droops and its label reads **Water plant**. Some guests leave muddy footprints at checkout, anywhere on the floor: up to eight, ten with the second room. Each dry plant costs 25% cleanliness and each footprint 15%. Click **Cleanliness** for a checklist, then walk to the plant or a mark on the floor and click its label. Plants left dry at closing stay dry overnight. A hired cleaner prevents one in five plant wilts and one in five footprints over time. Hiring does not remove existing mess. Open **Décor** and select **Tree** for a shared look or **Pet** to name the ginger cat and adopt companions with coins. Each gives a daily heart. Standing characters start a gesture after five seconds without moving.
 
 Click the computer on the checkout counter to buy supplies, check Storage, practice [28 specialties and Snow Paws](nail-recipes.md) or change Décor. Classic and gel share the five-nail brush. For any set, choose a swatch or mix a custom shade before adding details. For detailed orders, build each layer on the enlarged nail with the matching tool. The finished detail repeats across the set or the accent nails.
 
@@ -29,6 +29,8 @@ Every place has its own sound under the music. Listen for room air in the salon,
 ![Custom wall color, checkerboard tiles, blush leaves and a kitten](../landing/images/custom-salon.webp)
 
 Open **Perfume Shop** and **Massage & Spa** in either order. Enable Manager mode at each existing business, pass three Library lessons for the new service and buy its permit at City Hall. Choose any vacant shop's pin in **3D map** or **Illustrated**, then **View shop**. Confirm the lease, serve a guest and collect payment while the salon keeps running. The [other three businesses](stores-town.md#store-expansion) are planned.
+
+Walk with WASD or the arrows, or click or tap the floor. Select a label to approach, then select it again or press E nearby. Take the guest’s order, work at the scent bar or massage table and collect payment at the register. Measured perfume is saved for the separate Gift wrapping station. Visit the computer for supplies, a new finish, a larger supply cabinet or staff. Enable Manager mode to have staff take over.
 
 ## On the salon floor
 
@@ -73,6 +75,8 @@ Use untimed input. Pause the salon clock and waiting patience while the owner is
 - [x] Opening an older save keeps élan as the first owned store. Confirmed orders, the register queue, staff, uniform colours and the owner's purchases carry over. Existing leases keep their original addresses.
 - [x] Reloading a spa appointment preserves the request and oil already used. An unpaid bill survives reload until checkout. All stores settle together at bedtime.
 - [x] Each of five doors accepts either business. A perfume order uses one kit. The finished blend survives reload and appears in the shop’s report after payment.
+- [x] Check station routes, guest arrival, measured fragrance across reload, register payment, computer upgrades and Manager mode in Chrome. See the [project log](project-log.md) for language and input coverage.
+- [ ] Check the walkable shops in both languages on a physical tablet, including rotation during a visit.
 - [x] Reviews and seasonal décor affect the next day. A quiet day always leaves a way to recover.
 - [x] The player can save and reuse a design, buy an affordable upgrade and unlock gel. A technician and owner can work at different stations.
 - [x] The desktop build works on static hosting. The public landing page remains usable at phone and desktop widths.

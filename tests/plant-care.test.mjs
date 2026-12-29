@@ -4,6 +4,7 @@ import { Salon } from '../src/game/salon.ts'
 import { floorSpots, wiltShare } from '../src/content/home.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { canPaint } from '../src/content/recipes.ts'
+import { bills } from '../src/game/studio.ts'
 
 const december = () => Date.UTC(2026, 11, 16)
 function open(storage = null) {
@@ -209,4 +210,97 @@ test('footprints move through the day\'s order even when every mark is swept str
   while (game.state.phase === 'open') serve()
   assert.ok(marks.length >= 3, `only ${marks.length} marks`)
   assert.equal(new Set(marks).size, marks.length, `marks ${marks} repeat a spot`)
+})
+
+function fundedSalon() {
+  const store = localStore(JSON.stringify({ version: 1, cash: 5000, reputation: 8, owned: [], designs: [] }))
+  const game = open(store)
+  assert.ok(game.closeEarly())
+  assert.ok(game.nextDay())
+  return { game, store }
+}
+
+function payGuest(game, id) {
+  assert.ok(game.greet(id))
+  const guest = game.state.guests.find(g => g.id === id)
+  let choice = guest.offers.findIndex(offer => canPaint(offer.design, game.state))
+  if (choice < 0) {
+    assert.ok(game.chooseStyle(id, 'minimal'))
+    choice = 0
+  }
+  assert.ok(game.start(id, choice))
+  assert.ok(game.finish(id, 95))
+  assert.ok(game.checkout(id))
+}
+
+function fiveWorkdays(cleaner, reopen) {
+  let { game, store } = fundedSalon()
+  if (cleaner) assert.ok(game.hire('cleaner'))
+  const workdays = []
+  for (let day = 0; day < 5; day++) {
+    const plants = new Set()
+    const marks = []
+    while (game.state.phase === 'open') {
+      const guest = game.state.guests.find(g => g.location === 'entrance')
+      if (guest && marks.length < 5) {
+        payGuest(game, guest.id)
+        marks.push(game.state.dirt.length)
+        for (const spot of [...game.state.dirt]) assert.ok(game.care('dirt' + spot))
+        if (reopen && marks.length === 2) game = open(store)
+      }
+      game.tick(0.25)
+      for (const pot of [...game.state.dry]) {
+        plants.add(pot)
+        assert.ok(game.care(pot))
+      }
+    }
+    assert.equal(game.state.phase, 'closed')
+    workdays.push({ plants: [...plants].sort(), marks })
+    assert.ok(game.nextDay())
+  }
+  return workdays
+}
+
+test('a hired cleaner reduces new plant care and footprint chores by 20% over five days, including after reload', () => {
+  const baseline = fiveWorkdays(false, false)
+  for (const day of baseline) {
+    assert.deepEqual(day.plants, [...starter].sort())
+    assert.deepEqual(day.marks, [1, 0, 1, 0, 1])
+  }
+  const staffed = fiveWorkdays(true, false)
+  assert.deepEqual({
+    plants: staffed.reduce((total, day) => total + day.plants.length, 0),
+    footprints: staffed.flatMap(day => day.marks).reduce((total, marks) => total + marks, 0),
+  }, { plants: 32, footprints: 12 })
+  assert.ok(new Set(staffed.map(day => day.plants.join(','))).size > 1, 'the spared plants rotate')
+  assert.ok(new Set(staffed.map(day => day.marks.join(','))).size > 1, 'the spared footprint opportunities rotate')
+  assert.deepEqual(fiveWorkdays(true, true), staffed)
+})
+
+test('hiring preserves outstanding chores across reload, with four seconds per chore and five coins in daily wages', () => {
+  const { game, store } = fundedSalon()
+  const [guest] = game.state.guests
+  payGuest(game, guest.id)
+  const [spot] = game.state.dirt
+  assert.notEqual(spot, undefined)
+  for (let frame = 0; !game.state.dry.length && frame < 4 * game.state.duration; frame++) game.tick(0.25)
+  const [plant] = game.state.dry
+  assert.ok(plant)
+  const wages = bills(game.state).wages
+  assert.ok(game.hire('cleaner'))
+  assert.ok(game.closeEarly())
+  const loaded = open(store)
+  assert.deepEqual(loaded.state.dry, [plant])
+  assert.deepEqual(loaded.state.dirt, [spot])
+  assert.equal(bills(loaded.state).wages, wages + 5)
+  loaded.tick(3.75)
+  assert.ok(loaded.state.dry.includes(plant))
+  const resumed = open(store)
+  resumed.tick(0.25)
+  assert.equal(resumed.state.dry.includes(plant), false)
+  resumed.tick(3.75)
+  assert.ok(resumed.state.dirt.includes(spot))
+  resumed.tick(0.25)
+  assert.equal(resumed.state.dirt.includes(spot), false)
+  assert.equal(resumed.state.phase, 'closed')
 })

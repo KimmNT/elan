@@ -29,12 +29,18 @@ export function requestFor(guestId: number): Blend {
   }
 }
 
-export function validBlend(value: unknown): value is Blend {
+export type Formula = Omit<Blend, 'bottle' | 'ribbon'>
+
+export function validFormula(value: unknown): value is Formula {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const { top, heart, base, drops, bottle, ribbon } = value as Blend
+  const { top, heart, base, drops } = value as Formula
   return tops.includes(top) && hearts.includes(heart) && bases.includes(base) &&
-    bottles.includes(bottle) && ribbons.includes(ribbon) && Array.isArray(drops) && drops.length === 3 &&
+    Array.isArray(drops) && drops.length === 3 &&
     [drops[0], drops[1], drops[2]].every(n => Number.isInteger(n) && n >= 1 && n <= 4)
+}
+
+export function validBlend(value: unknown): value is Blend {
+  return validFormula(value) && bottles.includes((value as Blend).bottle) && ribbons.includes((value as Blend).ribbon)
 }
 
 /** Each note earns 18 points, each exact measure 10, and each packaging choice 8. */

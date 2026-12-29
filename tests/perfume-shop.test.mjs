@@ -73,6 +73,64 @@ const actions = {
   perfume: { open: 'openPerfume', begin: 'beginPerfume', finish: 'finishPerfume', collect: 'collectPerfume',
     hire: 'hirePerfume', manage: 'managePerfume' },
 }
+test('carry the measured formula to wrapping through reload, with one kit and one payment', () => {
+  const disk = storage()
+  const game = prepare(disk)
+  qualifyPerfume(game)
+  assert.ok(game.openPerfume('shop'))
+  const order = requestFor(game.state.perfume.guest.id)
+  const formula = { top: 'pear', heart: order.heart, base: order.base, drops: [4, 2, 1] }
+  assert.equal(game.measurePerfume(formula), false)
+  assert.ok(game.beginPerfume())
+  assert.equal(game.measurePerfume({ ...formula, drops: [0, 2, 1] }), false)
+  const unmeasured = disk.getItem()
+  disk.fail = true
+  assert.equal(game.measurePerfume(formula), false)
+  assert.equal(game.state.perfume.guest.formula, undefined)
+  assert.equal(disk.getItem(), unmeasured)
+  disk.fail = false
+  assert.ok(game.measurePerfume(formula))
+  const atTable = load(disk)
+  assert.deepEqual(atTable.state.perfume.guest.formula, formula)
+  assert.equal(atTable.state.perfume.stock, 5)
+  assert.equal(atTable.measurePerfume(formula), false)
+  assert.equal(atTable.finishPerfume(order), false)
+  const packed = { ...order, ...formula }
+  const measured = disk.getItem()
+  disk.fail = true
+  assert.equal(atTable.finishPerfume(packed), false)
+  assert.deepEqual(atTable.state.perfume.guest.formula, formula)
+  assert.equal(disk.getItem(), measured)
+  disk.fail = false
+  assert.ok(atTable.finishPerfume(packed))
+  const atTill = load(disk)
+  assert.equal(atTill.state.perfume.guest.formula, undefined)
+  assert.ok(atTill.collectPerfume())
+  assert.equal(atTill.collectPerfume(), false)
+  assert.deepEqual(atTill.state.perfume.receipts[0].blend, packed)
+  assert.equal(atTill.state.perfume.stock, 5)
+})
+
+test('the midnight cutoff refuses another measurement and settles the unfinished appointment once', () => {
+  const disk = storage()
+  const game = prepare(disk)
+  qualifyPerfume(game)
+  assert.ok(game.openPerfume('shop'))
+  assert.ok(game.beginPerfume())
+  const order = requestFor(game.state.perfume.guest.id)
+  game.tick(1000)
+  assert.equal(game.bedtimeDue, true)
+  const cutoff = disk.getItem()
+  assert.equal(game.measurePerfume(order), false)
+  assert.equal(disk.getItem(), cutoff)
+  assert.equal(game.sleep(), 'slept')
+  const morning = load(disk)
+  assert.equal(morning.state.perfume.guest, null)
+  assert.equal(morning.state.perfume.stock, 5)
+  assert.equal(morning.state.report.perfume.receipts.length, 0)
+  assert.equal(morning.state.report.perfume.missed, 8)
+})
+
 test('each vacant door can host either service and keeps its address after reload', () => {
   for (const id of ['spa', 'perfume']) {
     for (const lot of rentalLots) {
@@ -99,6 +157,36 @@ function serve(game, id) {
   assert.ok(game[action.finish](result))
   assert.ok(game[action.collect]())
 }
+for (const id of ['perfume', 'spa']) {
+  test(id + ' computer saves room finishes and an optional supply cabinet for that shop', () => {
+    const disk = storage()
+    const game = prepare(disk)
+    if (id === 'spa') qualifySpa(game)
+    else qualifyPerfume(game)
+    assert.equal(game.furnishShop(id, 'cabinet'), false)
+    assert.ok(game[actions[id].open]('shop'))
+    const cash = game.state.cash
+    assert.ok(game.furnishShop(id, 'lagoon'))
+    const furnished = disk.getItem()
+    disk.fail = true
+    assert.equal(game.furnishShop(id, 'honey'), false)
+    assert.equal(game.state[id].finish, 'lagoon')
+    assert.equal(game.furnishShop(id, 'cabinet'), false)
+    assert.equal(game.state.cash, cash)
+    assert.equal(disk.getItem(), furnished)
+    disk.fail = false
+    assert.ok(game.furnishShop(id, 'cabinet'))
+    const reopened = load(disk)
+    assert.equal(reopened.state[id].finish, 'lagoon')
+    assert.equal(reopened.furnishShop(id, 'cabinet'), false)
+    assert.equal(reopened.state.cash, cash - 75)
+    assert.equal(reopened.state[id].spent, 325)
+    assert.ok(id === 'spa' ? reopened.stockSpa() : reopened.stockPerfume())
+    assert.equal(reopened.state[id].stock, 14)
+    assert.ok(reopened.furnishShop(id, 'original'))
+    assert.equal(load(disk).state[id].finish, 'original')
+  })
+}
 for (const [first, second] of [['spa', 'perfume'], ['perfume', 'spa']]) {
   test(`${first} can open before ${second}, and all three stores have one bedtime settlement`, () => {
     const disk = storage()
@@ -113,9 +201,20 @@ for (const [first, second] of [['spa', 'perfume'], ['perfume', 'spa']]) {
     }
     for (const role of ['technician', 'greeter', 'cashier']) assert.ok(game[actions[first].hire](role))
     assert.ok(game[actions[first].manage]())
+    assert.ok(game.furnishShop(first, 'cabinet'))
     assert.equal(game[actions[second].open]('rentBack'), false)
     assert.ok(game[actions[second].open]('rentEast'))
     serve(game, second)
+    if (first === 'perfume') {
+      game.tick(17)
+      const inProgress = load(disk)
+      const guest = inProgress.state.perfume.guest
+      const request = requestFor(guest.id)
+      assert.equal(guest.stage, 'treatment')
+      assert.notEqual(guest.deadline, null)
+      assert.equal(inProgress.measurePerfume(request), false)
+      assert.equal(inProgress.finishPerfume(request), false)
+    }
     const away = load(disk)
     assert.equal(away.state[first].lot, 'rentBack')
     assert.equal(away.state[second].lot, 'rentEast')
@@ -124,6 +223,9 @@ for (const [first, second] of [['spa', 'perfume'], ['perfume', 'spa']]) {
     assert.equal(away.state[first].receipts.length, 8)
     assert.equal(away.state[second].receipts.length, 1)
     assert.equal(away.state[first].restockOrders, 1)
+    assert.equal(away.state[first].restockSpent, first === 'perfume' ? 29 : 22)
+    assert.equal(away.state[first].stock, 6)
+    assert.equal(away.state[second].stock, 5)
     for (const bill of away.state.perfume.receipts) assert.deepEqual(bill.blend, requestFor(bill.guestId))
     const summary = daySummary(away.state)
     assert.equal(summary.due[first].total, 58)

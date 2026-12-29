@@ -1,15 +1,7 @@
 import * as THREE from 'three'
-import type { Look } from '../content/wardrobe.ts'
-import { Person } from '../world/people.ts'
 
-type Stage = 'idle' | 'waiting' | 'service' | 'checkout'
-
-/** A self-contained boutique; the caller supplies the renderer. */
-export function createPerfumeRoom(look?: Look) {
-  const scene = new THREE.Scene()
-  scene.background = new THREE.Color('#e9ddd3')
-  const camera = new THREE.OrthographicCamera(-5, 5, 4, -4, .1, 80)
-  camera.position.set(7, 9, 11); camera.lookAt(0, 1, 0)
+/** Store-specific fixtures. The shared floor owns lighting, actors and navigation. */
+export function createPerfumeRoom(scene: THREE.Group) {
   const materials = new Map<string, THREE.MeshStandardMaterial>()
   const finish = (color: string, metal = false, glow = false) => {
     const key = `${color}:${metal}:${glow}`
@@ -33,22 +25,6 @@ export function createPerfumeRoom(look?: Look) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), finish(color))
     mesh.position.set(x, y, z); mesh.scale.set(w, h, d); scene.add(mesh); return mesh
   }
-  scene.add(new THREE.HemisphereLight('#fff3e2', '#a18b83', 2.1))
-  const daylight = new THREE.DirectionalLight('#ffe5cc', 2.2); daylight.position.set(-5, 8, 5); scene.add(daylight)
-  for (const x of [-2.4, 2.3]) { const light = new THREE.PointLight('#ffd5a5', 2.3, 5); light.position.set(x, 2.8, -2.2); scene.add(light) }
-  // Cutaway room, warm herringbone-inspired boards and a layered oval rug.
-  box(0, -.12, 0, 8, .24, 6, '#b59279')
-  for (let x = -3.8; x < 4; x += .52) box(x, .005, 0, .012, .01, 6, '#9f7c68')
-  box(0, 1.75, -3, 8, 3.5, .16, '#cbb4b7')
-  box(-4, 1.75, 0, .16, 3.5, 6, '#dbccc2')
-  box(0, .43, -2.89, 8, .86, .08, '#6b4c46')
-  box(-3.9, .43, 0, .08, .86, 6, '#6b4c46')
-  box(0, .88, -2.84, 8, .055, .08, '#c3a16a', true)
-  const rug = (radiusX: number, radiusZ: number, y: number, color: string) => {
-    const mesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), finish(color))
-    mesh.rotation.x = -Math.PI / 2; mesh.scale.set(radiusX, radiusZ, 1); mesh.position.set(-.6, y, .9); scene.add(mesh)
-  }
-  rug(2.1, 1.2, .02, '#9b7279'); rug(1.98, 1.08, .025, '#e5d2c2'); rug(1.84, .96, .03, '#b68e91')
   // Two bespoke walnut cabinets with brass-edged, softly lit mauve niches.
   const bottleColors = ['#b26379', '#a97296', '#ce9d66', '#77968e', '#806b9d', '#d6a29b', '#b87b5c']
   const bottle = (x: number, y: number, z: number, i: number, size = 1) => {
@@ -64,6 +40,7 @@ export function createPerfumeRoom(look?: Look) {
     for (const y of [.83, 1.48, 2.13, 2.8]) {
       box(center, y, -2.25, 2.18, .075, .45, '#805b4d')
       box(center, y + .04, -2.025, 2.18, .025, .025, '#d1a66a', true)
+      if (y > .83) box(center, y - .055, -2.18, 1.95, .018, .035, '#f7d4a2', false, true)
       if (y < 2.8) for (let i = 0; i < 6; i++) bottle(center - .88 + i * .35, y + .05, -2.2, i + Math.round(y * 10))
     }
     // Slim flutes in the cabinet base.
@@ -88,7 +65,9 @@ export function createPerfumeRoom(look?: Look) {
   for (let x = -1.95; x < .2; x += .11) cylinder(x, .49, .14, .026, .026, .91, '#8e6555')
   box(-.9, 1.02, -.35, 2.45, .12, 1.08, '#dfc5ac')
   box(-.9, 1.09, -.35, 1.55, .035, .55, '#ae877a')
+  for (const x of [-1.97,.17]) cylinder(x, 1.12, -.35, .055, .055, .04, '#cba66c', true)
   for (let i = 0; i < 5; i++) bottle(-1.55 + i * .29, 1.11, -.35, i + 1, 1.12)
+  const wrapStart = scene.children.length
   box(2.55, .55, .25, 1.65, 1.1, 1.05, '#765047')
   for (let x = 1.82; x < 3.35; x += .12) cylinder(x, .53, .79, .028, .028, 1, '#926958')
   box(2.55, 1.13, .25, 1.78, .12, 1.18, '#d7b69d')
@@ -96,57 +75,26 @@ export function createPerfumeRoom(look?: Look) {
   box(2.15, 1.36, .22, .08, .025, .37, '#ead8bc')
   box(2.73, 1.23, .07, .48, .1, .38, '#eee2ce')
   box(3.03, 1.25, .42, .23, .16, .2, '#b78385')
-  // Planters and flower branches frame the cabinetry.
-  for (const [x,z] of [[-3.4,1.5],[3.4,-1.1]]) {
-    cylinder(x,.24,z,.23,.18,.48,'#b88673')
-    for (let i=0; i<7; i++) {
-      const a=i*Math.PI*2/7
-      const leaf=oval(x+Math.cos(a)*.22,.75+(i%3)*.11,z+Math.sin(a)*.22,.13,.31,.065,i%2?'#8c9b7d':'#697f68')
-      leaf.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5)
-    }
+  // A separate wrapping station with paper, ribbon spools and a gift bag.
+  box(2.73, 1.295, .07, .07, .025, .39, '#c69c69', true)
+  for (const [x,color] of [[2.9,'#cba587'],[3.13,'#b7878e']] as const) {
+    cylinder(x, 1.24, -.14, .09, .09, .12, color)
+    cylinder(x, 1.31, -.14, .045, .045, .025, '#dfc29a', true)
   }
+  box(2.1, 1.31, -.04, .27, .3, .16, '#e7cbb7')
+  box(2.1, 1.31, .048, .04, .3, .015, '#b99069', true)
   cylinder(3.08,1.33,.0,.09,.07,.3,'#e9d6c4')
   for (let i=0;i<3;i++) {
     const stem=box(3.08+(i-1)*.05,1.59,0,.012,.34,.012,'#798a6d'); stem.rotation.z=(i-1)*.25
     oval(3.08+(i-1)*.1,1.76,0,.07,.06,.06,'#d6a1a0')
   }
-  const owner = new Person(scene, 2, 'player', look)
-  const attendant = new Person(scene, 4, 'staff', undefined, 0xb9949c)
-  attendant.dress({ clothes: 0xe8ded4, apron: 0xa5808b })
-  let guest: Person | undefined, guestName: string | undefined
-  let disposed = false
-  function resize(width: number, height: number) {
-    if (!(width > 0 && height > 0)) return
-    const aspect = width / height, halfHeight = Math.max(4.5, 5.8 / aspect)
-    camera.left = -halfHeight * aspect; camera.right = halfHeight * aspect
-    camera.top = halfHeight; camera.bottom = -halfHeight; camera.updateProjectionMatrix()
+  for (const mesh of scene.children.slice(wrapStart)) {
+    mesh.position.x += .65
+    mesh.position.z -= 1.05
   }
-  function setStage(stage: Stage, staffed: boolean, name?: string) {
-    if (disposed) return
-    attendant.root.visible = staffed
-    attendant.root.position.set(-.9, 0, -1.25); attendant.root.rotation.y = 0
-    owner.root.position.set(staffed ? -2.8 : -.9, 0, staffed ? 1.1 : -1.25)
-    owner.root.rotation.y = staffed ? .7 : 0
-    owner.pose(0, false, false, undefined, !staffed && stage === 'service')
-    attendant.pose(0, false, false, undefined, stage === 'service')
-    if (guestName !== name) {
-      guest?.dispose(); guestName = name
-      guest = name ? new Person(scene, name.charCodeAt(0) - 65, 'guest', undefined, undefined,
-        ['Ben', 'Daniel', 'Finn', 'Hugo'].includes(name)) : undefined
-    }
-    if (!guest) return
-    guest.root.visible = stage !== 'idle'
-    guest.root.position.set(stage === 'checkout' ? 2.2 : stage === 'waiting' ? -2 : -.8, 0,
-      stage === 'checkout' ? 1.35 : stage === 'waiting' ? 1.65 : .65)
-    guest.root.rotation.y = Math.PI
-  }
-  function dispose() {
-    if (disposed) return
-    disposed = true
-    guest?.dispose(); owner.dispose(); attendant.dispose()
+
+  return () => {
     scene.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose() })
     materials.forEach(mat => mat.dispose())
   }
-  resize(16, 9); setStage('idle', false)
-  return { scene, camera, resize, setStage, dispose }
 }

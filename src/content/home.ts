@@ -46,6 +46,11 @@ export function wiltShare(day: number, id: Pot) {
   return 0.08 + 0.78 * (order.indexOf(id) + 0.5) / potIds.length
 }
 
+/** Spare one in five opportunities, rotating the spared ordinal each day. Ordinals start at zero. */
+export function cleanerSpares(day: number, ordinal: number) {
+  return (day + ordinal) % 5 === 0
+}
+
 /** The floor's dirty spots: eight over the salon, two more once the wing is open. */
 export function floorSpots(stations: number) {
   return Array.from({ length: stations >= 3 ? 10 : 8 }, (_, i) => i)

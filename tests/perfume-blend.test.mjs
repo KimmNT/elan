@@ -3,6 +3,17 @@ import { test } from 'node:test'
 import { requestFor, scoreBlend, validBlend } from '../src/content/perfume.ts'
 import { createBlendBench } from '../src/perfume/blend-bench.ts'
 
+test('the wrapping table opens with the carried formula and only needs packaging', () => {
+  const formula = { top: 'pear', heart: 'rose', base: 'vanilla', drops: [1, 3, 2] }
+  const table = createBlendBench(formula)
+  assert.equal(table.stage, 'packaging')
+  assert.equal(table.back(), false)
+  table.chooseBottle('square')
+  table.chooseRibbon('gold')
+  assert.ok(table.wrap())
+  assert.deepEqual(table.finish(), { ...formula, bottle: 'square', ribbon: 'gold' })
+})
+
 function withNotes() {
   const bench = createBlendBench()
   bench.chooseNote('top', 'pear')

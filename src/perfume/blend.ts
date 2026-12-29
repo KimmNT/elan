@@ -1,4 +1,4 @@
-import { bases, bottles, hearts, perfumeLessons, requestFor, ribbons, tops, type Blend, type PerfumeLesson } from '../content/perfume.ts'
+import { bases, bottles, hearts, perfumeLessons, requestFor, ribbons, tops, type Blend, type Formula, type PerfumeLesson } from '../content/perfume.ts'
 import { perfumeIllustration } from './blend-art.ts'
 import { createBlendBench, layers } from './blend-bench.ts'
 import { blendText as t } from './blend-i18n.ts'
@@ -14,11 +14,12 @@ const pipette = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 </svg>`
 
 /** Mounts the workshop for one appointment. Teardown is silent and safe to call again. */
-export function startBlend(host: HTMLElement, onFinish: (blend: Blend) => void, onCancel: () => void, guestId: number): () => void {
+export function startBlend(host: HTMLElement, onFinish: (blend: Blend) => void, onCancel: () => void,
+  guestId: number, onMeasure: (formula: Formula) => void, formula?: Formula): () => void {
   mounted.get(host)?.()
   const doc = host.ownerDocument
   const previousFocus = doc.activeElement
-  const bench = createBlendBench()
+  const bench = createBlendBench(formula)
   const request = requestFor(guestId)
   const id = `perfume-bench-${++nextBench}`
   const panel = doc.createElement('div')
@@ -27,7 +28,7 @@ export function startBlend(host: HTMLElement, onFinish: (blend: Blend) => void, 
   panel.setAttribute('aria-labelledby', id + '-title')
   panel.innerHTML = `
     <div class="blend-heading">
-      <h2 id="${id}-title" tabindex="-1">${t('bench')}</h2>
+      <h2 id="${id}-title" tabindex="-1">${t(formula ? 'table' : 'bench')}</h2>
       <button type="button" data-cancel>${t('cancel')}</button>
     </div>
     <div class="blend-layout">
@@ -101,7 +102,7 @@ export function startBlend(host: HTMLElement, onFinish: (blend: Blend) => void, 
       if (index === stageIndex) step.setAttribute('aria-current', 'step')
       else step.removeAttribute('aria-current')
     })
-    back.hidden = stage === 'notes'
+    back.hidden = stage !== 'drops'
     wrap.hidden = stage !== 'packaging'
     wrap.setAttribute('aria-disabled', String(!packaging.bottle || !packaging.ribbon || packaging.wrapped))
     primary.textContent = t(stage === 'notes' ? 'measure' : stage === 'drops' ? 'packageBlend' : 'finish')
@@ -198,7 +199,12 @@ export function startBlend(host: HTMLElement, onFinish: (blend: Blend) => void, 
 
   primary.onclick = () => {
     if (!live()) return
-    if (bench.stage !== 'packaging') {
+    if (bench.stage === 'drops' && bench.canContinue) {
+      const { top, heart, base } = bench.notes
+      if (!top || !heart || !base) return
+      cleanup()
+      onMeasure({ top, heart, base, drops: [...bench.drops] })
+    } else if (bench.stage !== 'packaging') {
       if (bench.next()) show(bench.stage, true)
     } else {
       const blend = bench.finish()

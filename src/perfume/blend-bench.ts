@@ -1,12 +1,12 @@
-import type { Blend, PerfumeLesson } from '../content/perfume.ts'
+import type { Blend, Formula, PerfumeLesson } from '../content/perfume.ts'
 
 export const layers = ['top', 'heart', 'base'] as const
 export type Layer = typeof layers[number]
 
-export function createBlendBench() {
-  let stage: PerfumeLesson = 'notes'
-  const notes: Partial<Pick<Blend, Layer>> = {}
-  const drops: Blend['drops'] = [0, 0, 0]
+export function createBlendBench(formula?: Formula) {
+  let stage: PerfumeLesson = formula ? 'packaging' : 'notes'
+  const notes: Partial<Pick<Blend, Layer>> = formula ? { top: formula.top, heart: formula.heart, base: formula.base } : {}
+  const drops: Blend['drops'] = formula ? [...formula.drops] : [0, 0, 0]
   let bottle: Blend['bottle'] | undefined
   let ribbon: Blend['ribbon'] | undefined
   let wrapped = false
@@ -46,7 +46,7 @@ export function createBlendBench() {
       return true
     },
     back() {
-      if (finished || stage === 'notes') return false
+      if (formula || finished || stage === 'notes') return false
       wrapped = false
       stage = stage === 'packaging' ? 'drops' : 'notes'
       return true

@@ -22,6 +22,10 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Blend** records the three chosen notes and their drop counts, bottle shape and ribbon colour. It follows the guest from the perfumer’s bench to checkout and the receipt.
 
+**Shop cabinet** is a 75-coin upgrade in a Perfume Shop or spa that increases each supply pack from six to eight.
+
+**Shop finish** is the Original, Lagoon or Honey look selected at the shop computer.
+
 **Treatment** is one spa service. The guest requests an area, pressure and sequence of strokes. Starting a treatment uses one portion of oil.
 
 **Owned store** is a business the owner runs, starting with élan. A vacant **rental lot** or a storefront preview does not count as an owned store.
@@ -52,7 +56,7 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Cashier** is the employee who collects guest payments in **checkout** order.
 
-**Cleaner** is the employee who waters wilting plants (the one dry longest first) and then sweeps footprints to maintain **cleanliness**.
+**Cleaner** is the employee who waters wilting plants (the one dry longest first) and then sweeps footprints to maintain **cleanliness**. A hired cleaner prevents one in five plant wilts and one in five footprints over time. Existing mess remains. Pay and the four-second chore time stay the same.
 
 **Manager mode** lets the **owner** leave routine visits to a **greeter**, at least one **technician** and a **cashier**, including recommendations and requests for unavailable supplies. Once confirmed, it stays on and unlocks automatic restocking.
 

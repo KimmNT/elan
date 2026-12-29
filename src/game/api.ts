@@ -11,8 +11,8 @@ import type { ShiftLength } from './shift-preference.ts'
 import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
 import type { Lesson } from '../content/study.ts'
-import type { Perfume, PerfumeBill, Spa, SpaBill, SpaRole } from './spa.ts'
-import type { Blend, PerfumeLesson } from '../content/perfume.ts'
+import type { Perfume, PerfumeBill, ServiceShopId, ShopFinish, Spa, SpaBill, SpaRole } from './spa.ts'
+import type { Blend, Formula, PerfumeLesson } from '../content/perfume.ts'
 import type { RentalLot } from '../town/layout.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
@@ -259,11 +259,13 @@ export interface SalonGame {
   buyPerfumePermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
   openPerfume(lot: RentalLot): boolean
   beginPerfume(): boolean
+  measurePerfume(formula: Formula): boolean
   finishPerfume(blend: Blend): boolean
   collectPerfume(): boolean
   stockPerfume(): boolean
   hirePerfume(role: SpaRole): boolean
   managePerfume(): boolean
+  furnishShop(id: ServiceShopId, item: ShopFinish | 'cabinet'): boolean
   // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.
   buyMusicBox(): 'bought' | 'owned' | 'coins' | 'unsaved'
   // The staff uniform unlock (owner-wide): charges once and saves coins, spent and the unlock in one write; a failed write

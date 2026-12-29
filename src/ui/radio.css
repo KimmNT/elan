@@ -1,0 +1,34 @@
+/* Small, tactile music-box player shared by the salon and town. */
+.settings-body .radio-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: .65em .8em; margin: .8em 0;
+  padding: .75em; border: 1px solid #c9cdb7; border-radius: var(--ui-radius);
+  background: #edf0e3; color: #354b3a; box-shadow: var(--ui-shadow);
+}
+.radio-art {
+  display: grid; place-items: center; width: 3em; aspect-ratio: 1;
+  border: 1px solid #b79d62; border-radius: 12px;
+  background: linear-gradient(145deg, #fae5ac, #cba96a); color: #354b3a;
+}
+.radio-art svg { width: 1.65em; height: 1.65em; stroke-width: 1.65 }
+.radio-details { display: grid; min-width: 0; gap: .1em }
+.radio-heading { color: #52634d; font-size: .76em; font-weight: 800 }
+.radio-title { overflow-wrap: anywhere; font-size: 1em; line-height: 1.2 }
+.radio-track, .radio-hint { color: #62665b; font-size: .78em; line-height: 1.35 }
+.radio-actions { display: flex; align-items: center; gap: .3em }
+.settings-body .radio-actions button {
+  display: grid; place-items: center; padding: 0;
+  width: var(--ui-hit); min-width: var(--ui-hit); height: var(--ui-hit);
+  min-height: var(--ui-hit); border: 1px solid #a9b39d;
+  border-radius: 50%; color: #405945; background: #fffdf7;
+}
+.radio-actions button svg { width: 1.05em; height: 1.05em }
+.settings-body .radio-actions .radio-play { color: #fffdf7; background: #405945; border-color: #405945 }
+.settings-body .radio-actions button:disabled { opacity: .48; cursor: default }
+.settings-body .radio-actions button:focus-visible { outline: var(--ui-focus); outline-offset: 2px }
+.radio-hint { grid-column: 2 / -1 }
+@media (max-width: 480px) {
+  .settings-body .radio-card { grid-template-columns: auto minmax(0, 1fr) }
+  .radio-actions { grid-column: 2; justify-content: start }
+  .radio-hint { grid-column: 1 / -1 }
+}

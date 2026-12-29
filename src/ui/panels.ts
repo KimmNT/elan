@@ -42,7 +42,7 @@ function panel(label:string, title:string, body:string, actions:Action[], style=
   dialog.scrollTop=0
 }
 
-export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean, effect: Player['effect']) {
+export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, movement:(mouse?:boolean)=>boolean, effect: Player['effect'], radio: Player['radio']) {
   const back = () => dialog.close()
   const dismiss:Action = ['Back to salon',back]
   const saved = (design:Design) => game.state.lookbook.some(d=>d.id===design.id)
@@ -213,7 +213,7 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
   }
   // The game's settings (shared with the town), opened from the gear in the top-right corner, not the salon menu.
   function settings() {
-    const host={movement,touch:touch.matches,musicBox:()=>game.state.musicBox,season:()=>game.state.season,save:()=>{game.save()}}
+    const host={movement,touch:touch.matches,radio,musicBox:()=>game.state.musicBox,season:()=>game.state.season,save:()=>{game.save()}}
     panel(t('élan'),t('Settings'),settingsBody(host),[['Resume',back,'primary']])
     bindSettings(dialog,host)
   }

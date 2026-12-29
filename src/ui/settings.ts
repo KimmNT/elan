@@ -1,5 +1,7 @@
 import { Keyboard, Mouse, Music, Leaf, AudioLines } from 'lucide'
 import { musicSeasonPicker } from './music-season.ts'
+import { mountRadio } from './radio.ts'
+import type { RadioControls } from '../audio/radio.ts'
 import { soundOptions, type Layer } from '../audio/prefs.ts'
 import { shiftLengths, shiftPreference } from '../game/shift-preference.ts'
 import { availableSeasons, chooseMusicSource, musicSource } from '../audio/seasonal.ts'
@@ -15,6 +17,7 @@ export type SettingsHost = {
   town?: boolean
   townDecorations?(): HTMLElement
   musicBox(): boolean
+  radio?: RadioControls
   season(): string
   save(): void
 }
@@ -33,11 +36,12 @@ export function settingsBody(host: SettingsHost) {
     '<p class="settings-hint" data-settings-shift-unsaved role="status" hidden></p>' +
     '<h3>' + t('Sound') + ' <span data-settings-help></span></h3>' +
     '<div class="settings-sound" data-settings-sound></div>' +
-    (host.musicBox() ? '<div data-settings-season></div>' : availableSeasons.length ?
+    (host.musicBox() ? (host.radio ? '<div data-settings-radio></div>' : '') + '<div data-settings-season></div>' :
+      '<p class="settings-hint">' + t('The Music box at Décor unlocks élan Radio and music season controls.') + '</p>' +
+      (availableSeasons.length ?
       '<div class="settings-music" data-settings-music></div>' +
-      '<p class="settings-hint">' + t('Keep the YouTube player visible while its music plays.') + '</p>' +
-      '<p class="settings-hint">' + t('The Music box at Décor lets you save a music season or follow the calendar.') + '</p>' :
-      '<p class="settings-hint">' + t('Seasonal music is coming later.') + '</p>') +
+      '<p class="settings-hint">' + t('Keep the YouTube player visible while its music plays.') + '</p>' :
+      '<p class="settings-hint">' + t('Seasonal music is coming later.') + '</p>')) +
     '<p class="settings-hint" data-settings-unsaved role="status" hidden></p>' +
     '<div class="settings-language" data-settings-language></div>' +
     '<p class="settings-hint">' + t('The game reloads in the new language. Your progress is saved first.') + '</p>' +
@@ -105,6 +109,8 @@ export function bindSettings(root: ParentNode, host: SettingsHost) {
     note.textContent = saved ? '' : t('Sound settings could not be saved and will last only on this page.')
     note.hidden = saved
   }
+  const radio = body.querySelector<HTMLElement>('[data-settings-radio]')
+  if (radio && host.musicBox() && host.radio) mountRadio(radio, host.radio)
   const box = body.querySelector('[data-settings-season]')
   if (box) box.replaceChildren(musicSeasonPicker(t, host.season(), musicSource(true), availableSeasons, changeMusic))
   const source = body.querySelector('[data-settings-music]')

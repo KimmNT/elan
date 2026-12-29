@@ -4,6 +4,32 @@ import { orderFor, enter, next, remember, emptyQueues } from '../src/audio/playl
 
 const five = ['a', 'b', 'c', 'd', 'e']
 
+test('the radio station migrates the last track, offset and its queue from an older place playlist', () => {
+  const old = {
+    last: { track: 'c', offset: 42.5 },
+    places: {
+      salon: { order: ['a', 'b', 'c', 'd', 'e'], index: 2, track: 'c', offset: 10 },
+      decor: { order: ['e', 'c', 'a', 'd', 'b'], index: 1, track: 'c', offset: 42.5 },
+    },
+  }
+  const station = enter(old, 'radio', five)
+  assert.equal(station.track, 'c')
+  assert.equal(station.offset, 42.5)
+  assert.deepEqual(station.queues.places.radio.order, ['e', 'c', 'a', 'd', 'b'])
+  assert.deepEqual(Object.keys(station.queues.places), ['radio'])
+  assert.equal(next(station.queues, 'radio', five).track, 'a')
+})
+
+test('the station restores the last offset even if only the legacy last-song record survived', () => {
+  const station = enter({ last: { track: 'd', offset: 17 }, places: {} }, 'radio', five)
+  assert.equal(station.track, 'd')
+  assert.equal(station.offset, 17)
+  const reload = enter(remember(station.queues, 'radio', 'd', 35), 'radio', five)
+  assert.equal(reload.track, 'd')
+  assert.equal(reload.offset, 35)
+  assert.deepEqual(reload.queues.places.radio.order, station.queues.places.radio.order)
+})
+
 test('each place has its own fixed order of the shared list', () => {
   const salon = orderFor('salon', five), cafe = orderFor('cafe', five), decor = orderFor('decor', five)
   for (const order of [salon, cafe, decor]) assert.deepEqual([...order].sort(), five)
@@ -25,6 +51,27 @@ test('a full cycle in one place plays every track once', () => {
   }
   assert.deepEqual([...heard].sort(), five)
   assert.equal(next(q, 'cafe', five).track, heard[0]) // then the cycle starts again
+})
+
+test('Previous wraps to the last track and Next returns to the first at zero offset', () => {
+  const first = enter(emptyQueues(), 'salon', five)
+  const last = next(remember(first.queues, 'salon', first.track, 42), 'salon', five, -1)
+  assert.equal(last.track, first.queues.places.salon.order.at(-1))
+  assert.equal(last.offset, 0)
+  const back = next(last.queues, 'salon', five, 1)
+  assert.equal(back.track, first.track)
+  assert.equal(back.offset, 0)
+})
+
+test('switching down to the free piano removes locked songs and keeps that choice on unlock', () => {
+  let step = enter(emptyQueues(), 'salon', five)
+  if (step.track === 'a') step = next(step.queues, 'salon', five)
+  const reset = enter(step.queues, 'salon', ['a'])
+  assert.equal(reset.track, 'a')
+  assert.equal(reset.offset, 0)
+  const unlocked = enter(reset.queues, 'salon', five)
+  assert.equal(unlocked.track, 'a')
+  assert.deepEqual([...unlocked.queues.places.salon.order].sort(), five)
 })
 
 test('coming back to a place resumes its song where it was', () => {

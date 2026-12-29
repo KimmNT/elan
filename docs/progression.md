@@ -79,8 +79,8 @@ From day two, one guest may ask for missing supplies. The owner can restock, off
 
 | Service | Base coins | Happy guest tip | Reputation stars | Junior seconds at the default pace |
 | --- | ---: | ---: | ---: | ---: |
-| Classic polish | 20 | 5 | 1 | 52 |
-| Gel manicure | 35 | 10 | 2 | 68 |
+| Classic polish | 20 | 5 | 1 | 26 |
+| Gel manicure | 35 | 10 | 2 | 34 |
 | Pedicure, future lounge | 50 | 10 | 3 | Planned |
 
 Plain is included. Requested glitter earns 10 extra coins. Requested daisies or hearts earn 15. Pay the art fee only when the delivered accent matches the request. Award the tip for a review of at least four stars. A direct order also requires a full match. An optional accent on a color-only request earns no art fee and still allows the color tip. Award the base revenue and reputation stars at checkout. Matching seasonal designs and weekly trending sets earn a single 10-coin premium. The [guest feedback rules](gameplay.md#feedback) determine review stars independently of reputation.
@@ -95,7 +95,7 @@ For example, a correctly completed gel manicure with daisies earns 35 + 15 + 10 
 
 ## From technician to manager
 
-At level 4 hire one technician per owned desk, up to four. At the default 8-minute pace during business hours, a junior delivers 90% technique in 52 seconds for classic or 68 for gel. A senior delivers 98% in 40 or 52 seconds. Faster tools reduce these times to 36 or 44 for juniors and 28 or 36 for seniors. The 12-minute setting multiplies those times by 1.5 and the 16-minute setting doubles them. Promote a specific idle junior for 150 coins. An idle technician takes a stocked direct request even while another guest is waiting to pay. The owner can choose a recommendation and assign it to any idle technician. Manual work already started stays with the owner.
+At level 4 hire one technician per owned desk, up to four. At the default 4-minute pace during business hours, a junior delivers 90% technique in 26 seconds for classic or 34 for gel. A senior delivers 98% in 20 or 26 seconds. Faster tools reduce these times to 18 or 22 for juniors and 14 or 18 for seniors. The 6-minute setting multiplies those times by 1.5 and the 8-minute setting doubles them. Promote a specific idle junior for 150 coins. An idle technician takes a stocked direct request even while another guest is waiting to pay. The owner can choose a recommendation and assign it to any idle technician. Manual work already started stays with the owner.
 
 Hire one greeter to welcome arrivals, one cashier to collect in register order and one cleaner to sweep and water the tall plant. These employees work automatically. With a technician, greeter and cashier, turn on **Manager mode** to let staff recommend favorites and substitute a stocked specialty when a request needs missing supplies or the salon has fewer than 5 units left. A swapped direct request is billed against what the guest asked for, so it loses the art fee, any seasonal or trending premium and the tip, and the review names the missing shade. The closing report lists each swap. Manager mode asks for confirmation and stays on permanently. It also adds the computer's **Restock** tab: with Auto-restock on, staff reorder polish and art that falls under each item's rule (default 2 sets) at 20% over shop price, within a daily limit (default 150 coins), and skip orders the salon can't afford. Turning Auto-restock on or changing a rule orders anything already under its rule at once. Staff keep their jobs. The owner controls opening the next day.
 

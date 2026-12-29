@@ -1,13 +1,24 @@
-/** Music and place sounds. The music box is bought once at the Décor store; it lets players pin a music season or follow the calendar. */
+/** The Music box unlocks élan Radio and music season choices across the owner's stores. */
 export const musicBoxPrice = 120 // playtest value (owner's "go", December 25): the second desk's price, under a technician
 
 // Files and their provenance: public/assets/audio/. The build uses a relative base (--base=./); tests run outside Vite.
 const base = import.meta.env?.BASE_URL ?? '/'
 const audio = (name: string) => base + 'assets/audio/' + name + '.mp3'
 
-/** The shared playlist, curated by the developers (no player editor). Every place plays it in its own order. */
-export const tracks: { id: string; src: string }[] = [
-  { id: 'by-the-window', src: audio('by-the-window') },
+// Vite discovers files at build time. Only the URLs are loaded eagerly, never the recordings.
+// Keep each filename as the queue ID so a new build's hashed URL won't reset the player's place.
+const songs = import.meta.env?.BASE_URL
+  ? import.meta.glob<string>('../../music/*.{mp3,MP3,m4a,M4A,ogg,OGG,wav,WAV}', {
+      eager: true, query: '?url&no-inline', import: 'default',
+    })
+  : {}
+
+export const tracks = [
+  { id: 'by-the-window', title: 'By the Window', src: audio('by-the-window') },
+  ...Object.entries(songs).map(([path, src]) => {
+    const name = path.slice(path.lastIndexOf('/') + 1)
+    return { id: 'radio/' + name, title: name.slice(0, name.lastIndexOf('.')).trim() || name, src }
+  }),
 ]
 export const trackSrc = (id: string) => tracks.find(t => t.id === id)?.src
 

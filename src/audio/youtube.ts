@@ -68,7 +68,7 @@ export function openVideos(place: string, ids: string[], volume: number, active:
   prompt.textContent = t('Press play in YouTube to start.')
   const piano = document.createElement('button')
   piano.type = 'button'
-  piano.textContent = t('Back to piano')
+  piano.textContent = t('Back to local music')
   piano.onclick = () => chooseMusicSource('piano')
   dock.append(mount, prompt, piano)
   document.body.append(dock)
@@ -84,7 +84,7 @@ export function openVideos(place: string, ids: string[], volume: number, active:
     const notice = document.createElement('div')
     notice.className = 'seasonal-notice'
     notice.role = 'status'
-    notice.textContent = t('YouTube unavailable. Playing piano.')
+    notice.textContent = t('YouTube unavailable. Playing local music.')
     document.body.append(notice)
     setTimeout(() => notice.remove(), 4500)
   }

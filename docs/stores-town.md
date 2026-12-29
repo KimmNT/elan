@@ -144,7 +144,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 **Decided December 23 (built)**
 
 - A warning at 23:30; at 00:00 the owner walks home automatically (on the street) or fades to bed (inside a room). A set being painted at the owner's desk holds the clock at 23:59 until it is finished.
-- Since December 28, **Settings → Workday length** offers 8, 12 and 16 minutes for 09:00–17:00. One game hour lasts 60, 90 or 120 seconds of active play respectively. A change affects future time only.
+- Since December 28, **Settings → Workday length** offers 4 (default), 6 and 8 minutes for 09:00–17:00. One game hour lasts 30, 45 or 60 seconds of active play respectively. A change affects future time only.
 - Unpaid bills no longer block anything: bedtime borrows 500 coins at a time, and the waking report says how much.
 - The day report waits on the street ("Your day report is waiting") and shows on waking as "Yesterday at élan" if it was not read. Hunger and thirst fall at half rate outside the shift.
 

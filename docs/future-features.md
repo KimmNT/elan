@@ -6,17 +6,17 @@ The game saves in this browser. Piano and place sounds are playable. Seasonal pl
 
 ### One playlist for every store
 
-**Updated December 26.** Piano is free after the first input. Developers add authorized, embeddable HTTPS video URLs to [the seasonal lists](../src/content/seasonal.ts), one per entry. Every populated list is freely available. The Music box adds five choices in the salon and town. Automatic follows the calendar. Everyday keeps the piano. Christmas, Halloween and Rainy season stay selected year-round. A missing or unavailable list leaves piano playing without erasing the choice. No player URL field.
+**Updated December 28.** Piano is free after the first input. The Music box unlocks élan Radio in salon and town Settings. The build collects licensed local songs from the [music folder](../music/README.md). The owner can pause, resume and step through one radio queue shared by the salon and town. Developers add authorized, embeddable HTTPS video URLs to [the seasonal lists](../src/content/seasonal.ts), one per entry. Every populated list is freely available. The Music box adds five choices in the salon and town. Automatic follows the calendar. Everyday selects élan Radio. Christmas, Halloween and Rainy season stay selected year-round. A missing or unavailable list falls back to the local music without erasing the choice. No player URL field.
 
-For the selected source, every player-owned store and every other business in town uses the same tracks in a different order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café and the gym. A new business uses the shared playlist automatically.
+For the local radio, every player-owned store and other business in town shares the currently playing track and the same order. This includes élan, future player shops, Nail supply, Fashion, Décor, the restaurant, the café, the gym, the street and home. A new business inherits the same station automatically.
 
 **Controls.** Offer the source choice in Sound settings alongside separate on/off switches for music, place sounds and effects. Stop the previous source before starting another. Muting music leaves the salon sounds available.
 
-**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). Players can switch back to piano below the video. If all entries fail, the game resumes piano.
+**YouTube playback.** A YouTube player must remain visible while playing. Pause playback when the player is hidden, including when leaving the page. Keep the video and audio together, as required by [YouTube’s developer policies](https://developers.google.com/youtube/terms/developer-policies). Players can switch back to local music below the video. If all entries fail, the game resumes local music.
 
-**Playback.** Each location shuffles the list and remembers its position in the tab. Only the place the player visits should be audible, even while staff run other stores. Avoid replaying the song the player just heard on entering a different store when another track is available.
+**Playback.** Keep the radio’s order, current track, position and controls shared across locations. Moving through a doorway on the same town page changes the ambience without resetting the song. Keep the radio position in browser storage, apart from the salon save, so loading the salon or town page resumes at the saved point. The new page may need time to load the track or a gesture before playback starts. The active location provides its own ambience, even while staff run other stores.
 
-**Playtest.** With several tracks, compare a full cycle at élan, the café and Décor. Each should play every track once in a different sequence. With a single preview track, every location can play it without waiting for a different order.
+**Playtest.** With multiple cleared tracks, start listening on the street and open the café, Décor and home in succession. Verify the title, order and playback position continue without restarting at each doorway. Repeat in the opposite direction and after Previous, Next and Pause. Visit the salon and return to town to check restoration across page loads. Repeat with the free starter piano, a one-track station, and music switched off.
 
 ### Sound preview
 

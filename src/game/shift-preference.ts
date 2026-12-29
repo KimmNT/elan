@@ -1,14 +1,18 @@
 /** Working minutes per 09:00–17:00 shift. The choice belongs to this browser, outside the salon save. */
-export const shiftLengths = [8, 12, 16] as const
+export const shiftLengths = [4, 6, 8] as const
 export type ShiftLength = typeof shiftLengths[number]
-const key = 'elan.shiftMinutes'
+const key = 'elan.shiftMinutes.v2'
+const legacyKey = 'elan.shiftMinutes'
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
 function read(store: Store | null): ShiftLength {
   try {
     const value = store?.getItem(key)
-    return shiftLengths.find(minutes => String(minutes) === value) ?? 8
-  } catch { return 8 }
+    if (value != null) return shiftLengths.find(minutes => String(minutes) === value) ?? 4
+    // Convert the previous 8/12/16-minute choices into their equivalent speed tiers.
+    const legacy = store?.getItem(legacyKey)
+    return shiftLengths.find(minutes => String(minutes * 2) === legacy) ?? 4
+  } catch { return 4 }
 }
 
 export function shiftControls(store: Store | null) {
@@ -35,6 +39,6 @@ function browserStorage() {
 export const shiftPreference = shiftControls(browserStorage())
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) shiftPreference.refresh()
+    if (event.key === key || event.key === legacyKey || event.key === null) shiftPreference.refresh()
   })
 }

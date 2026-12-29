@@ -79,7 +79,7 @@ function lose() {
   sound?.stop()
 }
 const claim = game && playHere(lose)
-// The street's or the room's music, sound bed and effects. The demo town, with no salon, is silent.
+// One station for the whole trip, with separate room sounds. The standalone demo is silent.
 // It starts on the street; a reload inside a room switches it there as the room opens (enterStore).
 const sound = game ? createPlayer('street', {
   owns: () => !away && !!claim?.stillHere(),
@@ -139,6 +139,11 @@ function refresh() {
     use.focus({ preventScroll: true })
   }
 }
+// The town header is a second way back to the salon. Only pass sound to this tab.
+if (trip) find<HTMLAnchorElement>('header a').addEventListener('click', event => {
+  if (bedLocked() || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  sound?.prepareTravel()
+})
 function showStatus() {
   if (!trip) return
   const [text, values] = trip.status()
@@ -375,7 +380,10 @@ function loanNote() {
  * 'sleeping': the frame loop stops, and the runner commits once (a failed write waits for the player's Retry).
  */
 const sleep = sleeper(() => game!, check, {
-  wake: () => location.assign('./town.html?from=salon&at=home&wake'),
+  wake: () => {
+    sound?.prepareTravel()
+    location.assign('./town.html?from=salon&at=home&wake')
+  },
   retry: showRetry,
   reload: () => location.reload(),
 })
@@ -761,6 +769,7 @@ settingsButton.append(createElement(Settings))
 const decorations = townDecorations(look => map?.setLook(look))
 const settingsHost: SettingsHost = {
   townDecorations: decorations.control,
+  radio: sound?.radio,
   season: () => game?.state.season ?? '',
   musicBox: () => !!game?.state.musicBox,
   movement(mouse) {
@@ -1005,6 +1014,7 @@ function visit(key: Place | null) {
     if (!trip) return enterSalon()
     refresh()
     keep()
+    sound?.prepareTravel()
     return location.assign(trip!.home())
   }
   if (key && canEnter(key)) {

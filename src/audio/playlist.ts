@@ -1,13 +1,14 @@
 /**
- * One shared playlist, a different order in every place (docs/future-features.md, "One playlist for every store").
- * Each place keeps its own queue: its order, the song it was on and how far in. The queues live apart from the salon
- * save (src/audio/player.ts keeps them in localStorage), so they never need a save version. All of it is pure.
+ * The radio has one continuous station queue. Older saves held separate queues for each place, so we keep
+ * the stored shape and migrate the last track and position on first tuning in. Playback data lives outside the
+ * salon save and needs no salon save version.
  */
 export interface PlaceQueue { order: string[]; index: number; track: string; offset: number }
 export interface Queues { last: { track: string; offset: number } | null; places: Record<string, PlaceQueue> }
 export interface Step { queues: Queues; track: string | null; offset: number }
 
 export const emptyQueues = (): Queues => ({ last: null, places: {} })
+export const stationQueue = 'radio'
 
 // A small seeded generator: the same place always shuffles the same way.
 function seeded(text: string) {
@@ -61,14 +62,30 @@ function settle(q: Queues, place: string, order: string[], index: number, offset
   return { queues: q, track, offset }
 }
 
+/** Recover the queue of the last song actually heard, preferring the record saved at that exact position. */
+function migrateStation(q: Queues, ids: readonly string[]) {
+  let saved: PlaceQueue | undefined = q.places[stationQueue]
+  if (!saved) {
+    const legacy = Object.values(q.places), last = q.last
+    if (last) {
+      const matching = legacy.filter(queue => queue.track === last.track)
+      const previous = matching.find(queue => queue.offset === last.offset) ?? matching[0]
+      saved = { order: previous?.order ?? [], index: 0, ...last }
+    } else {
+      saved = legacy.find(queue => ids.includes(queue.track))
+    }
+  }
+  q.places = saved ? { [stationQueue]: saved } : {}
+}
+
 /**
- * The owner walks into a place. A place that was on a song still in the list resumes it where it was. Otherwise it
- * starts its next song from the top, but never the song just heard elsewhere when there is another; with one song,
- * that song simply carries on from where it was heard.
+ * Tune in to a queue. Resume a saved song if it is still in the list, otherwise move on from a removed song.
+ * The station always uses the same ID, so location changes have no influence on the order.
  */
 export function enter(queues: unknown, place: string, ids: readonly string[]): Step {
   const q = clean(queues)
   if (!ids.length) return { queues: q, track: null, offset: 0 }
+  if (place === stationQueue) migrateStation(q, ids)
   const saved = q.places[place]
   const order = reconcile(place, saved?.order, ids)
   // One song: it simply keeps running from where it was last heard, whichever place that was.
@@ -83,13 +100,13 @@ export function enter(queues: unknown, place: string, ids: readonly string[]): S
   return settle(q, place, order, index, 0)
 }
 
-/** The place's song ended: the next one in its order, round again after the last. */
-export function next(queues: unknown, place: string, ids: readonly string[]): Step {
+/** Advance to the next or previous song, wrapping at either end of the order. */
+export function next(queues: unknown, place: string, ids: readonly string[], direction: 1 | -1 = 1): Step {
   const q = clean(queues)
   const saved = q.places[place]
   if (!saved || !ids.includes(saved.track)) return enter(q, place, ids)
   const order = reconcile(place, saved.order, ids)
-  return settle(q, place, order, (order.indexOf(saved.track) + 1) % order.length, 0)
+  return settle(q, place, order, (order.indexOf(saved.track) + direction + order.length) % order.length, 0)
 }
 
 /** How far into its song a place is, kept as the owner leaves or the page hides. */

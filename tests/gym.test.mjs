@@ -14,7 +14,7 @@ const gymText = [
   'Press Space (or tap) each time the rope reaches the bottom. Taps off the beat break your rhythm.',
   'Press Space (or tap) as fast as you can for 10 seconds.',
   'OK', 'Good', 'Great!',
-  'Training needs at least 25 Stamina. Sleep in your bed to refill it.', 'Your Strength is at its best: level 10.', 'It’s too late to train now.',
+  'Training needs at least 25 Stamina. Try an energy drink from the café or sleep at home.', 'Your Strength is at its best: level 10.', 'It’s too late to train now.',
   'Each game costs 15 Stamina.', 'Start', 'Back to the gym', 'Hold to lift', 'Jump', 'Punch', 'Stop',
   'Stopped. That one did not count.', 'Stopped while you were away. That one did not count.', 'Try again', 'Again',
   'Lift {n} of {total}', 'Beat {n} of {total}', '{n} seconds left',

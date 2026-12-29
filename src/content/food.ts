@@ -13,6 +13,7 @@ export type Food = {
   price: number
   hunger: number
   thirst: number
+  stamina?: number
   verb: 'Eat' | 'Drink'
   /** Two colours for the small drawn icon: the dish or cup, and what is in it. */
   colors: [string, string]
@@ -25,6 +26,7 @@ export const foods: Food[] = [
   { id: 'tea', name: 'Iced tea', place: 'cafe', price: 3, hunger: 0, thirst: 45, verb: 'Drink', colors: ['#dfeef0', '#c98a3f'] },
   { id: 'coffee', name: 'Coffee', place: 'cafe', price: 4, hunger: 0, thirst: 40, verb: 'Drink', colors: ['#f2ece2', '#6b4632'] },
   { id: 'smoothie', name: 'Fruit smoothie', place: 'cafe', price: 5, hunger: 10, thirst: 50, verb: 'Drink', colors: ['#f4e3ea', '#e17f97'] },
+  { id: 'energy', name: 'Energy drink', place: 'cafe', price: 8, hunger: 0, thirst: 10, stamina: 40, verb: 'Drink', colors: ['#17babb', '#ffcb57'] },
   { id: 'croissant', name: 'Croissant', place: 'cafe', price: 3, hunger: 20, thirst: 0, verb: 'Eat', colors: ['#f0d9a8', '#cf9447'] },
 ]
 

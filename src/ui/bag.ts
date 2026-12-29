@@ -23,16 +23,30 @@ export type BagHost = {
   release: () => void
 }
 
-/** A food's picture (cup or bowl in its two colours), shared with the town menus. */
+/** A food's picture in its two colours, shared with the town menus. */
 export const foodIcon = (food: Food) => {
   const [dish, inside] = food.colors
-  // A cup for drinks, a bowl for meals: drawn in the house style, no emoji.
-  const shape = food.verb === 'Drink'
+  // A can, cup or bowl in the house style.
+  const shape = food.id === 'energy'
+    ? `<rect x="9" y="4" width="14" height="24" rx="3" fill="${dish}" stroke="#214b49" stroke-width="1.2"/>` +
+      '<ellipse cx="16" cy="5.5" rx="6.5" ry="2" fill="#e4e5d9" stroke="#214b49" stroke-width=".8"/>' +
+      '<path d="M14.3 5.2h3.8M12 8.7h8M12 25h8" fill="none" stroke="#d5f0e7" stroke-width="1.1" stroke-linecap="round"/>' +
+      `<path d="m17.7 10.2-6 8h4.1l-1.4 5.4 6-8h-4.1z" fill="${inside}" stroke="#987331" stroke-width=".55" stroke-linejoin="round"/>`
+    : food.verb === 'Drink'
     ? `<path d="M9 8h14l-2 17a3 3 0 0 1-3 2.6h-4A3 3 0 0 1 11 25z" fill="${dish}" stroke="#4a3b30" stroke-width="1.3"/>` +
       `<path d="M10.2 13h11.6l-1.4 11.6a2 2 0 0 1-2 1.6h-4.8a2 2 0 0 1-2-1.6z" fill="${inside}"/>`
     : `<ellipse cx="16" cy="15" rx="11" ry="3.6" fill="${inside}" stroke="#4a3b30" stroke-width="1.3"/>` +
       `<path d="M5 15.5a11 9 0 0 0 22 0" fill="${dish}" stroke="#4a3b30" stroke-width="1.3"/>`
   return `<svg viewBox="0 0 32 32" aria-hidden="true">${shape}</svg>`
+}
+
+/** The same localized restoration text for the bag and the café or restaurant menu. */
+export function foodEffects(food: Food) {
+  return [
+    food.hunger > 0 && t('Hunger +{n}', { n: food.hunger }),
+    food.thirst > 0 && t('Thirst +{n}', { n: food.thirst }),
+    !!food.stamina && t('Stamina +{n}', { n: food.stamina }),
+  ].filter(Boolean).join(' · ')
 }
 
 /** Every stat is a ring (statRings decides what each shows); an icon in the middle, plus Strength's level as a corner badge. */
@@ -188,9 +202,8 @@ export function createBag(host: BagHost) {
       detail.replaceChildren(Object.assign(document.createElement('p'), { textContent: bag.length ? t('Choose an item') : t('Your bag is empty. Buy food at the restaurant and drinks at the café.') }))
       return
     }
-    const restores = [food.hunger && t('Hunger +{n}', { n: String(food.hunger) }), food.thirst && t('Thirst +{n}', { n: String(food.thirst) })].filter(Boolean).join(' · ')
     const name = Object.assign(document.createElement('strong'), { textContent: t(food.name) })
-    const gain = Object.assign(document.createElement('span'), { textContent: restores })
+    const gain = Object.assign(document.createElement('span'), { textContent: foodEffects(food) })
     const use = Object.assign(document.createElement('button'), { type: 'button', className: 'primary', textContent: t(food.verb) })
     const drop = Object.assign(document.createElement('button'), { type: 'button', textContent: t('Drop') })
     use.onclick = () => act(() => host.game()?.useItem(selected))

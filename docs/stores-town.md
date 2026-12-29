@@ -21,7 +21,7 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 
 **Expansion rules, updated December 28.** Prices are playtest values. See the [implementation tickets](../TASKS.md#implementation-in-order-tests-first-codex-review-before-each-commit).
 
-- **Every store is a different kind of business** (owner, December 25). It has its own tools, items and supplies and reuses nothing from the other stores except decorations. Two owner-approved exceptions are bought once for every store at the Décor store: the music box, and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)).
+- **Every store is a different kind of business** (owner, December 25). Each store keeps its own tools, items and supplies. Decorations can carry over. Two owner-approved exceptions are bought once for every store at the Décor store: the music box and the staff uniform unlock. Each store still picks its own uniform and apron colours, so all its staff are easy to spot in a crowd (see [TASKS.md](../TASKS.md#staff-uniforms-owner-decision-december-25-build-after-music-and-sound)). This rule governs which items carry over between stores. The same underlying game systems can serve each store’s own inventory and prices.
 - **Playable stores.** The nail salon, [Perfume Shop and Massage & Spa](../README.md#open-a-perfume-shop-or-spa) can run together. Hair Salon, VIP Suite and Plant Nursery are planned.
 - **Rental lots.** Each business can open once, at any of the [five lots](../src/town/layout.ts) that still show **For rent**. The sign and map pin change to match the tenant.
 - **VIP Suite** (added December 28). A standalone business for private appointments. Guests have specific requests, with larger tips and a greater impact on the suite's reputation. The exact service and Library lessons are still open. The [level 5 VIP appointments](gameplay.md#planned-regulars-staff-and-new-business) are a separate idea for the nail salon.
@@ -41,6 +41,14 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - The owner stands in one store at a time. Staff run the others in parallel, each with its own guests, team, bills and reputation.
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.
+
+### New store review
+
+The Perfume Shop passed its functional tests. When the owner compared it with the Nail Salon, its visuals, interface and guided visit felt like a separate game. Use the Nail Salon as the reference for both how a new store looks and how it plays.
+
+- Reuse the shared camera, lighting, materials, HUD, movement, contextual labels and controls, guest and staff behavior, queues, checkout and relevant simulation. Use the existing UI controls and tokens. Give each store its own identity, service, tools and supplies. Follow the [project instructions](../AGENTS.md).
+- Plan a representative visit early, from arrival and greeting through service and checkout. Before accepting the store, compare screenshots captured in the playable Nail Salon and new store side by side and walk through the visit in each. Match viewport, input method, time of day and staffing so differences in presentation and guidance are easy to see.
+- Flag difficulty to Planning early. Planning discusses simpler options and their tradeoffs with the owner and gets agreement before changing scope or lowering the quality bar.
 
 ### Manager mode
 
@@ -133,7 +141,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 **Stamina and Strength (decided December 24; Stamina and the gym built)**
 
-- **Stamina** is today's energy. **Walking** drains it (on the salon floor, on the street and in every room), and so does each game at the gym. Standing, painting, eating and time passing cost nothing. Only sleeping in the bed refills it, to full.
+- **Stamina** is today's energy. **Walking** drains it (on the salon floor, on the street and in every room), and so do gym games and Library lesson attempts. Standing, painting, eating and time passing cost nothing. Sleeping in the bed refills it to full. An **Energy drink** restores 40 Stamina, capped at the owner's current Strength-based maximum.
 - Below 25 the owner is tired: they **walk slower** and **frown**, like low hunger or thirst.
 - **Strength** is how fit the owner is over time. It sets the size of the Stamina tank (100 at level 1, plus 20 per level), while every metre costs the same, so a stronger owner walks further before getting tired.
 - Strength grows at the **gym** on the lane. Three short games (weight bench, jump rope, punching bag) each cost 15 Stamina and end OK, Good or Great, which fills 5, 10 or 15% of the Strength ring at level 1, less at each later level. A full ring is a level; the current Stamina rises by 20 at once. Strength tops out at level 10. The clock stops during a game. Coach Marcus at the desk explains the rules. Strength changes how the owner feels and moves, never the business (guests, staff, prices).
@@ -152,6 +160,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 ### Hunger, thirst and the stats bar
 
 - The owner has **hunger** and **thirst**. They are restored by food and drinks bought with coins at the restaurant and café, which also gives coins a regular use.
+- Since December 29, the café also sells an **Energy drink** for 8 coins. Each can takes one bag slot. Choosing **Drink** uses the can, restores 40 Stamina and 10 thirst up to their limits, and leaves hunger unchanged. The purchase counts toward the day's spending.
 - Low hunger or thirst makes the owner **walk slower** and show an **unhappy face**.
 - **Rates (built December 23, playtest values).** Both fall only with shift seconds (Skip wait counts, nothing after 17:00): thirst from full to low (25) in 2.5 shifts, hunger in 3.5. Each low stat multiplies walking speed by 0.8 (0.64 with both). Prices and what each item restores are in the [Phase 4 design](superpowers/specs/2026-12-23-hunger-thirst-bag-design.md#the-menus).
 

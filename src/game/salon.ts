@@ -733,6 +733,7 @@ export class Salon implements SalonGame {
     return this.keepOrUndo(() => {
       s.hunger = Math.min(100, s.hunger + food.hunger)
       s.thirst = Math.min(100, s.thirst + food.thirst)
+      if (food.stamina) s.stamina = Math.min(staminaMax(s.strength), s.stamina + food.stamina)
       s.bag.splice(slot, 1)
     })
   }
@@ -937,7 +938,7 @@ export class Salon implements SalonGame {
   /** Food changes save at once; when the save fails (storage full, a newer save elsewhere) the change is undone. */
   private keepOrUndo(change: () => void) {
     const s = this.state
-    const before = { cash: s.cash, spent: s.spent, hunger: s.hunger, thirst: s.thirst, bag: [...s.bag] }
+    const before = { cash: s.cash, spent: s.spent, hunger: s.hunger, thirst: s.thirst, stamina: s.stamina, bag: [...s.bag] }
     change()
     if (this.save()) return true
     Object.assign(s, before)

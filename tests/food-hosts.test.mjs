@@ -40,6 +40,8 @@ test('everything the hosts and Lily say, every menu item and the room replies ha
     'Enter the restaurant',
     'Enter the café',
     'Your bag is full',
+    'Energy drink', 'Hunger +{n}', 'Thirst +{n}', 'Stamina +{n}',
+    'You need {cost} Stamina. Try an energy drink from the café or sleep at home.',
     'Not enough coins',
     '{item} is in your bag',
     'Walk out of your salon in élan to buy here.',

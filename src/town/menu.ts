@@ -1,7 +1,7 @@
 import type { SalonGame } from '../game/api.ts'
 import { bagSize, foods, type FoodPlace } from '../content/food.ts'
 import { t } from '../i18n/index.ts'
-import { foodIcon } from '../ui/bag.ts'
+import { foodEffects, foodIcon } from '../ui/bag.ts'
 
 /**
  * Phase 4: the restaurant's or café's menu, opened from the host's "See the menu". It lies over the room like the
@@ -37,12 +37,9 @@ export function createMenu(game: () => SalonGame | null, onClose: () => void) {
         .filter(food => food.place === place)
         .map(food => {
           const item = document.createElement('li')
-          const restores = [food.hunger && t('Hunger +{n}', { n: String(food.hunger) }), food.thirst && t('Thirst +{n}', { n: String(food.thirst) })]
-            .filter(Boolean)
-            .join(' · ')
           item.innerHTML = foodIcon(food)
           const text = document.createElement('div')
-          text.append(Object.assign(document.createElement('strong'), { textContent: t(food.name) }), Object.assign(document.createElement('span'), { textContent: restores }))
+          text.append(Object.assign(document.createElement('strong'), { textContent: t(food.name) }), Object.assign(document.createElement('span'), { textContent: foodEffects(food) }))
           const price = Object.assign(document.createElement('b'), { textContent: t('{n} coins', { n: String(food.price) }) })
           item.append(text, price)
           if (salon) {

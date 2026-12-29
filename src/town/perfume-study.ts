@@ -44,7 +44,7 @@ export function createPerfumeStudy(ui: UI) {
       list.append(item)
     }
     body.append(list)
-    if (game.state.stamina < lessonCost) body.append(status(t('You need {cost} Stamina. Sleep at home to refill it.', { cost: lessonCost })))
+    if (game.state.stamina < lessonCost) body.append(status(t('You need {cost} Stamina. Try an energy drink from the café or sleep at home.', { cost: lessonCost })))
   }
   function cityhall(message = '') {
     const body = page('Perfume permit at City Hall', progress())
@@ -79,7 +79,7 @@ export function createPerfumeStudy(ui: UI) {
       if (!valid()) return
       const body = page(titles[lesson], stamina() + ' · ' + progress())
       const scoreNode = el('strong', t('Score: {score}%', { score })); scoreNode.className = 'study-score'; body.append(scoreNode)
-      const messages = { passed: 'Lesson passed!', failed: 'Keep practising. You need {score}% to pass.', tired: 'You need {cost} Stamina. Sleep at home to refill it.', done: 'You have already passed this lesson.', unsaved: 'The result could not be saved. Please try again.' }
+      const messages = { passed: 'Lesson passed!', failed: 'Keep practising. You need {score}% to pass.', tired: 'You need {cost} Stamina. Try an energy drink from the café or sleep at home.', done: 'You have already passed this lesson.', unsaved: 'The result could not be saved. Please try again.' }
       body.append(status(t(messages[result], { score: passScore, cost: lessonCost })))
       body.append(actions(...(result !== 'passed' && result !== 'done' && game.state.stamina >= lessonCost ? [button('Try again', () => begin(lesson), { primary: true })] : []), button('Back to lessons', library)))
     }

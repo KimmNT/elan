@@ -54,18 +54,50 @@ test('buying an iced tea from 30 cash leaves 27 cash, 3 spent and one tea after 
   assert.deepEqual(again.state.bag, ['tea'])
 })
 
+test('buying an energy drink saves one can but recovering stamina requires drinking it from the bag', () => {
+  const store = storage()
+  const game = open(store)
+  game.walk(1000)
+  game.state.hunger = 55
+  game.state.thirst = 70
+  assert.equal(game.state.stamina, 20)
+  assert.equal(walkFactor(game.state), 0.8)
+  assert.ok(unhappy(game.state))
+  assert.ok(game.buyFood('energy'))
+  const bought = open(store)
+  assert.equal(bought.state.cash, 22)
+  assert.equal(bought.state.spent, 8)
+  assert.equal(bought.state.stamina, 20)
+  assert.equal(bought.state.thirst, 70)
+  assert.equal(bought.state.hunger, 55)
+  assert.deepEqual(bought.state.bag, ['energy'])
+  assert.ok(bought.useItem(0))
+  const consumed = open(store)
+  assert.equal(consumed.state.stamina, 60)
+  assert.equal(consumed.state.thirst, 80)
+  assert.equal(consumed.state.hunger, 55)
+  assert.equal(consumed.state.cash, 22)
+  assert.equal(consumed.state.spent, 8)
+  assert.deepEqual(consumed.state.bag, [])
+  assert.equal(consumed.useItem(0), false)
+  assert.equal(walkFactor(consumed.state), 1)
+  assert.equal(unhappy(consumed.state), false)
+})
+
 test('buying refuses an unknown item, too few coins and a full bag', () => {
   const game = open()
   const s = game.state
   assert.equal(game.buyFood('pizza'), false)
   s.cash = 7
   assert.equal(game.buyFood('noodles'), false)
+  assert.equal(game.buyFood('energy'), false)
   assert.ok(game.buyFood('rice'))
   assert.equal(s.cash, 0)
   s.cash = 100
   while (s.bag.length < 12) assert.ok(game.buyFood('tea'))
   const cash = s.cash
   assert.equal(game.buyFood('tea'), false)
+  assert.equal(game.buyFood('energy'), false)
   assert.equal(s.cash, cash)
   assert.equal(s.bag.length, 12)
 })
@@ -79,9 +111,11 @@ test('eating raises the stats up to 100 and frees the slot; dropping frees it wi
   assert.ok(game.buyFood('coffee'))
   s.hunger = 30
   s.thirst = 95
+  s.stamina = 28
   assert.ok(game.useItem(0))
   assert.equal(s.hunger, 90)
   assert.equal(s.thirst, 100)
+  assert.equal(s.stamina, 28)
   assert.deepEqual(s.bag, ['coffee'])
   assert.deepEqual(open(store).state.bag, ['coffee'])
   assert.equal(open(store).state.hunger, 90)
@@ -91,6 +125,28 @@ test('eating raises the stats up to 100 and frees the slot; dropping frees it wi
   assert.ok(game.dropItem(0))
   assert.deepEqual(open(store).state.bag, [])
   assert.equal(open(store).state.thirst, 100)
+  assert.equal(open(store).state.stamina, 28)
+})
+
+test('an energy drink caps stamina at the higher Strength level and thirst at 100', () => {
+  const store = storage()
+  const game = open(store)
+  game.state.strength = 5
+  game.state.strengthProgress = 0.5
+  game.state.stamina = 165
+  game.state.thirst = 96
+  assert.ok(game.buyFood('energy'))
+  assert.ok(game.buyFood('coffee'))
+  assert.ok(game.useItem(0))
+  assert.equal(game.state.stamina, 180)
+  assert.equal(game.state.thirst, 100)
+  game.walk(125)
+  assert.ok(game.useItem(0))
+  const restored = open(store)
+  assert.equal(restored.state.stamina, 170)
+  assert.equal(restored.state.strength, 5)
+  assert.equal(restored.state.strengthProgress, 0.5)
+  assert.deepEqual(restored.state.bag, [])
 })
 
 test('each low stat slows the owner to 0.8, both to 0.64, and makes them unhappy', () => {
@@ -132,4 +188,24 @@ test('a purchase, a meal or a drop that cannot be saved is undone and reported',
   assert.equal(game.useItem(0), false)
   assert.equal(game.dropItem(0), false)
   assert.equal(JSON.stringify(game.state), before)
+})
+
+test('failed energy drink consumption rolls back stamina, thirst and the can; a retry saves once', () => {
+  const store = storage()
+  const game = open(store)
+  game.walk(1000)
+  game.state.thirst = 65
+  assert.ok(game.buyFood('energy'))
+  const before = JSON.stringify(game.state)
+  const persisted = store.getItem()
+  const setItem = store.setItem
+  store.setItem = () => { throw new Error('QuotaExceededError') }
+  assert.equal(game.useItem(0), false)
+  assert.equal(JSON.stringify(game.state), before)
+  assert.equal(store.getItem(), persisted)
+  store.setItem = setItem
+  assert.ok(game.useItem(0))
+  assert.equal(open(store).state.stamina, 60)
+  assert.equal(open(store).state.thirst, 75)
+  assert.deepEqual(open(store).state.bag, [])
 })

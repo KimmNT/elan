@@ -181,7 +181,7 @@ export interface State {
   hunger: number // 0–100, falls with the shift clock; below 25 the owner walks slower
   thirst: number // 0–100, as hunger
   bag: string[] // food ids, one per slot, at most 12
-  stamina: number // 0 to staminaMax(strength); walking and gym games drain it, sleep refills it; below 25 the owner walks slower
+  stamina: number // 0 to staminaMax(strength); walking and gym games drain it, sleep and energy drinks restore it; below 25 the owner walks slower
   strength: number // whole level, 1 to 10; sets the stamina tank (the gym raises it)
   strengthProgress: number // 0–1 toward the next Strength level
   musicBox: boolean // bought once at the Décor store: manual or automatic music season (version 16)
@@ -237,7 +237,7 @@ export interface SalonGame {
   // Phase 4. Each saves at once, so a town trip before Manager mode keeps it. buyFood refuses without coins or a free
   // slot; the town menu is its only caller.
   buyFood(id: string): boolean
-  useItem(slot: number): boolean // eat or drink: raises hunger and thirst, capped at 100
+  useItem(slot: number): boolean // eat or drink: raises hunger and thirst up to 100, stamina up to staminaMax(strength) when provided
   dropItem(slot: number): boolean
   // The owner walked `metres` (salon floor, street or a room): Stamina falls by staminaPerMetre each, never below 0.
   // Kept by the next autosave, not written at once.

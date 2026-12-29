@@ -8,7 +8,7 @@ import type { Pet } from '../content/home.ts'
 import { createFollowers } from '../world/follow.ts'
 import { walkingPet } from '../world/pets.ts'
 import type { Store } from '../ui/shop.ts'
-import type { FoodPlace } from '../content/food.ts'
+import { foods, type FoodPlace } from '../content/food.ts'
 import type { Station } from '../content/gym.ts'
 import { t } from '../i18n/index.ts'
 
@@ -592,10 +592,11 @@ function dining(scene: T.Scene, store: FoodPlace, blocks: Block[]) {
       c.fillStyle = '#eef0e6'
       c.font = '600 16px serif'
       c.textAlign = 'left'
-      for (const [i, [drink, price]] of [['Iced tea', '3'], ['Coffee', '4'], ['Smoothie', '5'], ['Croissant', '3']].entries()) {
-        c.fillText(t(drink), 26, 28 + i * 24)
+      for (const [i, food] of foods.filter(item => item.place === 'cafe').entries()) {
+        const y = 22 + i * 21
+        c.fillText(t(food.id === 'smoothie' ? 'Smoothie' : food.name), 26, y, 174)
         c.textAlign = 'right'
-        c.fillText(price, 230, 28 + i * 24)
+        c.fillText(String(food.price), 230, y)
         c.textAlign = 'left'
       }
     })

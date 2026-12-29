@@ -41,7 +41,7 @@ export const studyVi: Record<string, string> = {
   'All lessons passed. Visit City Hall to buy your spa permit.': 'Đã hoàn thành cả ba bài học. Đến tòa thị chính để mua giấy phép spa.',
   'Passed': 'Đã đạt',
   'Study': 'Học',
-  'You need {cost} Stamina. Sleep at home to refill it.': 'Bạn cần {cost} Thể lực. Hãy ngủ ở nhà để hồi lại.',
+  'You need {cost} Stamina. Try an energy drink from the café or sleep at home.': 'Bạn cần {cost} Thể lực. Hãy uống nước tăng lực mua ở quán cà phê hoặc ngủ ở nhà để hồi phục.',
   'Spa permit at City Hall': 'Giấy phép spa tại tòa thị chính',
   'Your wallet: {n} coins': 'Ví của bạn: {n} xu',
   'Visit the Library and pass all three lessons first.': 'Hãy đến thư viện và vượt qua cả ba bài học trước.',

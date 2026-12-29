@@ -123,7 +123,7 @@ export function createStudy() {
         list.append(item)
       }
       body.append(list)
-      if (game.state.stamina < lessonCost) body.append(status(t('You need {cost} Stamina. Sleep at home to refill it.', { cost: lessonCost })))
+      if (game.state.stamina < lessonCost) body.append(status(t('You need {cost} Stamina. Try an energy drink from the café or sleep at home.', { cost: lessonCost })))
     }
     function cityhall(message = '') {
       const body = page('Spa permit at City Hall', progress())
@@ -172,7 +172,7 @@ export function createStudy() {
         const messages = {
           passed: 'Lesson passed!',
           failed: 'Keep practising. You need {score}% to pass.',
-          tired: 'You need {cost} Stamina. Sleep at home to refill it.',
+          tired: 'You need {cost} Stamina. Try an energy drink from the café or sleep at home.',
           done: 'You have already passed this lesson.',
           unsaved: 'The result could not be saved. Please try again.',
         }

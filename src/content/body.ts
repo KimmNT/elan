@@ -1,7 +1,7 @@
 /**
  * The owner's body: Stamina (today's energy) and Strength (fitness over time). They change how the owner feels and
- * moves, never the business. Walking and gym games drain Stamina, only sleep refills it, and Strength sets the size of the tank,
- * so the same walk leaves a stronger owner further from tired.
+ * moves, never the business. Walking, gym games and Library lessons drain Stamina. Sleep refills it, and an energy drink restores
+ * 40 points. Strength sets the size of the tank, so the same walk leaves a stronger owner further from tired.
  */
 export type Body = { stamina: number; strength: number; strengthProgress: number }
 

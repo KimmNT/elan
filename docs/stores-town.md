@@ -141,7 +141,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 
 **Stamina and Strength (decided December 24; Stamina and the gym built)**
 
-- **Stamina** is today's energy. **Walking** drains it (on the salon floor, on the street and in every room), and so does each game at the gym. Standing, painting, eating and time passing cost nothing. Only sleeping in the bed refills it, to full.
+- **Stamina** is today's energy. **Walking** drains it (on the salon floor, on the street and in every room), and so do gym games and Library lesson attempts. Standing, painting, eating and time passing cost nothing. Sleeping in the bed refills it to full. An **Energy drink** restores 40 Stamina, capped at the owner's current Strength-based maximum.
 - Below 25 the owner is tired: they **walk slower** and **frown**, like low hunger or thirst.
 - **Strength** is how fit the owner is over time. It sets the size of the Stamina tank (100 at level 1, plus 20 per level), while every metre costs the same, so a stronger owner walks further before getting tired.
 - Strength grows at the **gym** on the lane. Three short games (weight bench, jump rope, punching bag) each cost 15 Stamina and end OK, Good or Great, which fills 5, 10 or 15% of the Strength ring at level 1, less at each later level. A full ring is a level; the current Stamina rises by 20 at once. Strength tops out at level 10. The clock stops during a game. Coach Marcus at the desk explains the rules. Strength changes how the owner feels and moves, never the business (guests, staff, prices).
@@ -160,6 +160,7 @@ A bottle or pack costs **double today's unlock price**, so materials take about 
 ### Hunger, thirst and the stats bar
 
 - The owner has **hunger** and **thirst**. They are restored by food and drinks bought with coins at the restaurant and café, which also gives coins a regular use.
+- Since December 29, the café also sells an **Energy drink** for 8 coins. Each can takes one bag slot. Choosing **Drink** uses the can, restores 40 Stamina and 10 thirst up to their limits, and leaves hunger unchanged. The purchase counts toward the day's spending.
 - Low hunger or thirst makes the owner **walk slower** and show an **unhappy face**.
 - **Rates (built December 23, playtest values).** Both fall only with shift seconds (Skip wait counts, nothing after 17:00): thirst from full to low (25) in 2.5 shifts, hunger in 3.5. Each low stat multiplies walking speed by 0.8 (0.64 with both). Prices and what each item restores are in the [Phase 4 design](superpowers/specs/2026-12-23-hunger-thirst-bag-design.md#the-menus).
 

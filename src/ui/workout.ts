@@ -19,7 +19,7 @@ const how: Record<Station, string> = {
 const icons = { bench: Dumbbell, rope: Activity, bag: Hand }
 const results: Record<Result, string> = { ok: 'OK', good: 'Good', great: 'Great!' }
 const refusals: Record<Exclude<Refusal, null>, string> = {
-  tired: 'Training needs at least 25 Stamina. Sleep in your bed to refill it.',
+  tired: 'Training needs at least 25 Stamina. Try an energy drink from the café or sleep at home.',
   top: 'Your Strength is at its best: level 10.',
   late: 'It’s too late to train now.',
 }

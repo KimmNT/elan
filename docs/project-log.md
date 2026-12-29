@@ -17,6 +17,13 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-29 - Cleaner chore reduction
+
+- **Owner decision.** A hired cleaner prevents one in five plant wilts and one in five footprints over time, for 20% fewer chores overall. The rotation does not remove existing mess. Without a cleaner, chore generation is unchanged. Cleaner pay and four-second chore speed remain unchanged.
+- **Regression checks.** Compare repeated plant wilts and footprint opportunities with and without a cleaner, including reload and day changes. Verify the rotation skips one in five of each, existing dry plants and footprints remain on hiring, and the cleaner still waters and sweeps in four seconds at the existing pay. Check small and expanded salons and hiring midway through a day. Verify the landing page at phone and desktop widths.
+- **Focused tests.** All 14 [plant-care tests](../tests/plant-care.test.mjs) passed. Across five days, the starter salon had 40 plant wilts and 15 footprints without a cleaner, compared with 32 and 12 with one. The spared opportunities rotated and matched after reload. Hiring preserved existing mess, daily wages rose by 5 coins, and each chore still took four seconds.
+- **Landing check.** Disposable headless Chrome against the current Vite source showed the new update at 390 x 844 and 1440 x 900. All 24 images loaded, with no horizontal overflow or page errors.
+
 ## 2026-12-29 - Planning and shared UI controls
 
 - **Owner decision.** Planning plans, delegates work to specialist sessions and reviews their changes; implementation and corrections belong to specialists. Follow [AGENTS.md](../AGENTS.md) and the [Codex session roles](../README.md#codex-sessions). Always use the existing [shared UI controls](../src/ui/controls/index.ts) and tokens; extend shared components when a control is missing.

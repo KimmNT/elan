@@ -9,7 +9,7 @@ import type { CareTarget, DayReport, Guest, Item, Offer, RestockRule, Role, Salo
 import { collection, invoice, quote } from './orders.ts'
 import { applyFinish, bills, borrow, freshStudio, petPrice, repay, resetDaily, settleDay } from './studio.ts'
 import { browserStore, load, persist, sharedStore, type Store } from '../storage/progress.ts'
-import { floorSpots, isPet, isPot, potIds, visiblePot, pets, validName, wiltShare, type Pet, type PlantStyle, type Pot } from '../content/home.ts'
+import { cleanerSpares, floorSpots, isPet, isPot, potIds, visiblePot, pets, validName, wiltShare, type Pet, type PlantStyle, type Pot } from '../content/home.ts'
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, managersReady, nextArrival, stationCount } from './team.ts'
 import * as spa from './spa.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
@@ -1002,10 +1002,12 @@ export class Salon implements SalonGame {
     return wiltShare(this.state.day, id) * this.state.duration
   }
 
-  /** Plants still to wilt today: shown, not wilting yet, and not watered since they wilted today. */
+  /** Plants that are shown and still scheduled to wilt today. */
   private thirsty() {
     const s = this.state
-    return potIds.filter(id => visiblePot(id, stationCount(s), s.decorOn) && !s.dry.includes(id) && !s.watered.includes(id))
+    // Use the full pot list so adding a desk or showing the display never shifts the spared slots.
+    return potIds.filter((id, ordinal) => visiblePot(id, stationCount(s), s.decorOn)
+      && !s.dry.includes(id) && !s.watered.includes(id) && !(s.team.cleaner && cleanerSpares(s.day, ordinal)))
   }
 
   private nextWilt() {
@@ -1214,11 +1216,11 @@ export class Salon implements SalonGame {
     s.helperTime.cashier = 0
     s.guests = s.guests.filter(g => g !== guest)
     s.receipts.push(guest.bill)
-    if (s.receipts.length % 2 === 1) {
-      // The day's order of spots over the floor; each mark moves one step on from the last (skipping marks still
-      // there), so the floor fills up in a spread even when every mark is swept straight away.
+    const paid = s.receipts.length
+    const mark = Math.floor((paid - 1) / 2)
+    if (paid % 2 === 1 && !(s.team.cleaner && cleanerSpares(s.day, mark))) {
+      // Each opportunity advances through the day's order of spots, skipping spots that are still dirty.
       const order = floorSpots(stationCount(s)).sort((a, b) => mix(s.day * 53 + a) - mix(s.day * 53 + b))
-      const mark = (s.receipts.length - 1) / 2
       const spot = order.map((_, i) => order[(mark + i) % order.length]).find(index => !s.dirt.includes(index))
       if (spot !== undefined) s.dirt.push(spot)
     }

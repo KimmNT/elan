@@ -10,6 +10,10 @@ Read the [project log](docs/project-log.md) when starting a session. Record each
 
 Commit and push all development to `dev`. Never commit or push to `main`, and never merge a release yourself. Codex merges `dev` into `main` only after the owner explicitly approves that release (workflow set December 24, 2026).
 
+### Radio music
+
+[music/](music/README.md) is the owner's designated public distribution folder. Include every owner-cleared new or changed MP3, M4A, OGG or WAV file placed directly in that folder in each development commit and push to `dev`. Stage the individual cleared tracks by path. Before committing and pushing, check that none remains untracked or unstaged. After committing and pushing, repeat the check and verify that the tracks are included in the pushed history. Preserve recordings as supplied. Use normal Git tracking and keep this rule in the project.
+
 ## Game updates
 
 Update the public landing page in [index.html](index.html) with every game update, in the same change. Add a dated, player-facing entry at the top of the Updates section, keeping earlier entries below it. Keep the development status, features, interactive lookbook, artwork and links accurate for the current build. Distinguish work in progress from features players can use. Check the page at phone and desktop widths before handing off the update.

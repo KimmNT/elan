@@ -3,7 +3,7 @@ import { clockMinutes, midnight, opens, shiftEnd } from './clock.ts'
 import { canManage, hirePrices, initialTeam } from './team.ts'
 import { perfumeStore, spaStore } from '../content/uniform.ts'
 import { balance } from '../content/salon.ts'
-import { requestFor, scoreBlend, validBlend, type Blend } from '../content/perfume.ts'
+import { requestFor, scoreBlend, validBlend, validFormula, type Blend, type Formula } from '../content/perfume.ts'
 import type { RentalLot } from '../town/layout.ts'
 
 export type SpaRole = 'technician' | 'greeter' | 'cashier'
@@ -14,6 +14,9 @@ export const spaPrices = {
 export const perfumePrices = { ...spaPrices, service: 45, stock: 24 } as const
 export const servicePrices = { spa: spaPrices, perfume: perfumePrices }
 export type ServiceShopId = keyof typeof servicePrices
+export const finishes = ['original', 'lagoon', 'honey'] as const
+export type ShopFinish = typeof finishes[number]
+export const cabinetPrice = 75
 
 export interface SpaBill {
   guestId: number
@@ -33,11 +36,14 @@ export interface ServiceGuest<B extends SpaBill> {
   stage: 'waiting' | 'treatment' | 'checkout'
   deadline: number | null
   bill: B | null
+  formula?: Formula
 }
 
 export interface ServiceShop<I extends ServiceShopId, B extends SpaBill> {
   id: I
   lot: RentalLot
+  finish?: ShopFinish
+  cabinet?: boolean
   team: Team
   stock: number
   reputation: number
@@ -102,11 +108,27 @@ export function spaPhase(s: State): 'morning' | 'open' | 'closing' | 'closed' {
 
 type AnyShop = ServiceShop<ServiceShopId, SpaBill>
 
+export function furnishShop(s: State, shop: AnyShop | null, item: ShopFinish | 'cabinet') {
+  if (!shop) return false
+  if (item === 'cabinet') {
+    if (shop.cabinet || s.cash < cabinetPrice) return false
+    shop.cabinet = true
+    shop.spent += cabinetPrice
+    s.cash -= cabinetPrice
+  } else {
+    if (!finishes.includes(item)) return false
+    shop.finish = item
+  }
+  return true
+}
+
+export const packSize = (shop: AnyShop) => spaStockPack + (shop.cabinet ? 2 : 0)
+
 export function stockShop(s: State, shop: AnyShop | null, automatic = false) {
   if (!shop) return false
   const price = automatic ? Math.ceil(servicePrices[shop.id].stock * 1.2) : servicePrices[shop.id].stock
   if (s.cash < price || (automatic && shop.restockOrders >= 2)) return false
-  shop.stock += spaStockPack
+  shop.stock += packSize(shop)
   shop.spent += price
   s.cash -= price
   if (automatic) {
@@ -156,8 +178,24 @@ export function finishSpa(s: State, score: number) {
   return spaResult(s.spa, score, false, clockMinutes(s))
 }
 
+export function measurePerfume(s: State, formula: Formula) {
+  const guest = s.perfume?.guest
+  if (guest?.stage !== 'treatment' || guest.deadline !== null || guest.formula ||
+      clockMinutes(s) >= midnight || !validFormula(formula)) return false
+  const { top, heart, base, drops } = formula
+  guest.formula = { top, heart, base, drops: [...drops] }
+  return true
+}
+
 export function finishPerfume(s: State, blend: Blend) {
-  return perfumeResult(s.perfume, blend, false, clockMinutes(s))
+  const guest = s.perfume?.guest
+  if (!guest || !validBlend(blend)) return false
+  const f = guest.formula
+  if (f && (f.top !== blend.top || f.heart !== blend.heart || f.base !== blend.base ||
+    f.drops.some((n, i) => n !== blend.drops[i]))) return false
+  if (!perfumeResult(s.perfume, blend, false, clockMinutes(s))) return false
+  delete guest.formula
+  return true
 }
 
 function finishStaff(shop: Spa | Perfume, at: number) {

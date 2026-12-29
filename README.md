@@ -34,17 +34,13 @@ The **Staff uniform** (150 coins, bought once at the Décor store) dresses every
 
 Turn on Manager mode at every store you own and walk outside from élan. Choose your next business at the Library and pass three lessons with at least 70% each. Each completed attempt costs 15 Stamina. Select the same business at City Hall for a 100-coin permit. Visit any vacant **For rent** pin, select **View shop** and confirm the lease. It costs 250 coins upfront and 30 daily. The standalone town demo only previews storefronts.
 
-#### Perfume Shop
+#### Working on the shop floor
 
-Study notes, drops and packaging. Select **Blend perfume** to start with one fragrance kit. Match the three notes, use the pipettes to add the requested drops and choose a bottle and ribbon. Select **Wrap gift**, **Finish blend**, then **Collect payment**. A reload during blending keeps the request and the kit already used. The bench starts over. Once finished, the exact blend stays on the bill and receipt.
+Move with WASD or the arrow keys, or click or tap the floor. Select a label once to walk over, then again to interact. You can also press E nearby. Greet the guest, take their order, walk to the service station and meet them at the register to collect payment.
 
-#### Massage & Spa
+At the scent bar, choose the notes and measure the drops. Your blend is saved so you can pick up at **Gift wrapping** after reloading. Choose a bottle and ribbon and wrap the gift. In the spa, match the requested area and pressure and follow the treatment strokes.
 
-Study the area, pressure and stroke lessons. Select **Start treatment**, match the guest's request and trace the dots or use the point controls. Finish and collect payment.
-
-#### Supplies and hiring
-
-Open **Supplies & team** for fragrance kits or spa oils. At the new shop’s level 4, hire a perfumer or spa technician, a greeter and a cashier to enable Manager mode. All stores share one clock and wallet. Open **Bills & report** in town for separate totals.
+Visit the computer for supplies, Original, Lagoon and Honey finishes, or a 75-coin cabinet that increases supply packs from six to eight. At shop level 4, hire a perfumer or spa technician, greeter and cashier to enable Manager mode. All stores share one clock and wallet. Open **Bills & report** in town for separate totals. Hair Salon is planned.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build the pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 

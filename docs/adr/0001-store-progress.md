@@ -12,4 +12,8 @@ The original salon is the `nails` business on the `salon` lot. Older versions st
 
 [Version 20](../../src/storage/save-v20.ts) adds independent perfumery lessons and a permit. After the salon, the save can contain a spa, a perfume shop or both. Match a business by ID and its door by rental lot. Reject duplicate businesses and occupied lots on load and before charging. A v19 spa retains its original address and pending bill. The perfume bill records the blend the player made, including any differences from the guest’s request.
 
+## December 29, 2026 · Shop visits
+
+Version 20 accepts optional shop finishes and supply cabinets. A missing finish uses the original colors and a missing cabinet keeps the six-unit pack. The [save reader](../../src/storage/save-spa.ts) accepts a measured formula only during a manual perfume order. Taking the order consumes one kit, measuring saves the formula, and wrapping moves the blend to the bill. The owner, guest and team resume from the saved order stage. Walking routes are temporary.
+
 The [shared clock](../../src/game/salon.ts) advances to the earliest event across all stores. This drains the owner's hunger and thirst once. Every store can change the wallet. Bedtime settles the combined bill and borrows for the shortfall. [Spa tests](../../tests/spa.test.mjs) and [perfume tests](../../tests/perfume-shop.test.mjs) cover interrupted writes, either opening order and repeat settlement.

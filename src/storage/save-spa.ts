@@ -1,10 +1,10 @@
 import { balance } from '../content/salon.ts'
 import { type UniformPair } from '../content/uniform.ts'
 import { opens, shiftEnd, midnight } from '../game/clock.ts'
-import { servicePrices, type Perfume, type ServiceShopId, type Spa, type SpaBill, type SpaGuest } from '../game/spa.ts'
+import { finishes, servicePrices, type Perfume, type ServiceShopId, type Spa, type SpaBill, type SpaGuest } from '../game/spa.ts'
 import { canManage } from '../game/team.ts'
 import type { SpaDayReport, Team } from '../game/api.ts'
-import { validBlend } from '../content/perfume.ts'
+import { validBlend, validFormula } from '../content/perfume.ts'
 import { rentalLots } from '../town/layout.ts'
 
 const count = (n: number) => Number.isSafeInteger(n) && n >= 0
@@ -40,6 +40,8 @@ export function validSpaReport(report: SpaDayReport, id: ServiceShopId = 'spa') 
 function validGuest(guest: SpaGuest, id: ServiceShopId) {
   if (!record(guest) || !count(guest.id) || guest.id === 0 || !name(guest.name) ||
       !(guest.deadline === null || minute(guest.deadline))) return false
+  if (guest.formula !== undefined && (id !== 'perfume' || guest.stage !== 'treatment' || guest.deadline !== null ||
+    !validFormula(guest.formula))) return false
   if (guest.stage === 'waiting') return guest.bill === null && guest.deadline !== null && guest.deadline <= shiftEnd
   if (guest.stage === 'treatment') return guest.bill === null
   return guest.stage === 'checkout' && validBill(guest.bill!, id) &&
@@ -52,8 +54,10 @@ export function readServiceShop<I extends ServiceShopId>(raw: unknown, day: numb
   if (!record(raw)) return null
   const spa = raw as (I extends 'spa' ? Spa : Perfume) & { uniform: UniformPair | null }
   const keys = ['id', 'lot', 'team', 'stock', 'level', 'reputation', 'guest', 'receipts', 'history',
-    'arrived', 'nextArrival', 'missed', 'spent', 'restockSpent', 'restockOrders', 'uniform']
+    'arrived', 'nextArrival', 'missed', 'spent', 'restockSpent', 'restockOrders', 'uniform', 'finish', 'cabinet']
   if (Object.keys(spa).some(key => !keys.includes(key)) ||
+      (spa.finish !== undefined && !finishes.includes(spa.finish)) ||
+      (spa.cabinet !== undefined && typeof spa.cabinet !== 'boolean') ||
       spa.id !== id || !rentalLots.includes(spa.lot) || !validTeam(spa.team) ||
       ![spa.stock, spa.reputation, spa.arrived, spa.missed, spa.spent, spa.restockSpent, spa.restockOrders].every(count) ||
       spa.level !== balance.thresholds.filter(n => n <= spa.reputation).length ||

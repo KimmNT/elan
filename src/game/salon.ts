@@ -16,7 +16,7 @@ import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
 import { lessons, lessonCost, passScore, permitCost, type Lesson } from '../content/study.ts'
-import { perfumeLessons, type Blend, type PerfumeLesson } from '../content/perfume.ts'
+import { perfumeLessons, type Blend, type Formula, type PerfumeLesson } from '../content/perfume.ts'
 import { rentalLots, type RentalLot } from '../town/layout.ts'
 import { musicBoxPrice } from '../content/sound.ts'
 import { apronReadable, defaultUniform, isKnownStore, perfumeStore, spaStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
@@ -849,11 +849,15 @@ export class Salon implements SalonGame {
   manageSpa() { return this.manageServiceShop('spa') }
 
   beginPerfume() { return this.beginServiceShop('perfume') }
+  measurePerfume(formula: Formula) { return this.saveShopAction('perfume', s => spa.measurePerfume(s, formula)) }
   finishPerfume(blend: Blend) { return this.saveShopAction('perfume', s => spa.finishPerfume(s, blend)) }
   collectPerfume() { return this.saveShopAction('perfume', s => spa.collectShop(s, s.perfume)) }
   stockPerfume() { return this.stockServiceShop('perfume') }
   hirePerfume(role: spa.SpaRole) { return this.hireServiceShop('perfume', role) }
   managePerfume() { return this.manageServiceShop('perfume') }
+  furnishShop(id: spa.ServiceShopId, item: spa.ShopFinish | 'cabinet') {
+    return (id === 'spa' || id === 'perfume') && this.saveShopAction(id, s => spa.furnishShop(s, s[id], item))
+  }
 
   private beginServiceShop(id: spa.ServiceShopId) { return this.saveShopAction(id, s => spa.beginShop(s, s[id])) }
   private stockServiceShop(id: spa.ServiceShopId) { return this.saveShopAction(id, s => spa.stockShop(s, s[id])) }

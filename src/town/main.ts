@@ -416,7 +416,7 @@ if (trip) {
     bar: needsBar,
     game: () => (away ? null : game),
     // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
-    allowed: () => !away && !dawn && !bedLocked() && !roomBusy() && !current && !dialog.open && mode === 'walk',
+    allowed: () => !away && !dawn && !business && !bedLocked() && !roomBusy() && !current && !dialog.open && mode === 'walk',
     release: () => {
       map?.walk.stop()
       map?.room?.stop()

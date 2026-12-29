@@ -37,6 +37,8 @@ Follow [the approved expansion plan](https://github.com/KimmNT/elan/issues/2). C
 | [#7 Hair Salon and all five doors](https://github.com/KimmNT/elan/issues/7) | #6 · Rental choices complete | Add the hair service and lessons. Verify its shop can open before or after the other services. |
 | [#8 VIP Suite](https://github.com/KimmNT/elan/issues/8), [#10 Plant Nursery](https://github.com/KimmNT/elan/issues/10) | #7 | Include Perfume Shop when testing each service as the last opening. Verify six businesses, one wallet and a report for each. |
 
+**Walkable Perfume Shop and Massage & Spa (December 29).** Both shops share floor navigation, guest routes, nearby station controls and staff movement. Perfume saves the blend between measuring and wrapping. The computer offers supplies, hiring, three finishes and a supply cabinet. See [shop controls](docs/stores-town.md#store-expansion) and the [project log](docs/project-log.md) for browser coverage. Physical tablet testing remains open.
+
 **Handoff for the next store**
 
 - Planning coordinates the shared [game state](src/game/api.ts). Keep a business identity separate from its [rental lot](src/town/layout.ts). The existing salon keeps its `nails` identity.

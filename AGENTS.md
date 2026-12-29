@@ -16,6 +16,12 @@ Update the public landing page in [index.html](index.html) with every game updat
 
 Keep customer names in English across gameplay, the landing page, screenshots and examples. Preserve existing orders, bills and history when changing saved customer names. Keep the playable camera inside the salon.
 
+## Session responsibilities and UI
+
+The Planning session only plans, delegates and reviews work. Delegate implementation, integration edits, documentation, tests and fixes to the appropriate sessions. Review their work and send corrections back. Specialists implement their assigned work directly.
+
+For UI changes, use the shared [controls](src/ui/controls/index.ts) and [tokens](src/ui/controls/tokens.css). See [components.html](components.html). Extend shared components to fill gaps instead of creating screen-specific duplicates.
+
 ## Agent skills
 
 Project skills live in [`.agents/skills/`](.agents/skills/). The selected workflows and their helpers come from [Matt Pocock's skills at 4cf254e](https://github.com/mattpocock/skills/tree/4cf254eb8ad1036500595515332f8b3030c25cce/skills). Their [MIT license](.agents/skills/LICENSE) covers those files.

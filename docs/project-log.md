@@ -17,6 +17,10 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-29 - Planning and shared UI controls
+
+- **Owner decision.** Planning plans, delegates work to specialist sessions and reviews their changes; implementation and corrections belong to specialists. Follow [AGENTS.md](../AGENTS.md) and the [Codex session roles](../README.md#codex-sessions). Always use the existing [shared UI controls](../src/ui/controls/index.ts) and tokens; extend shared components when a control is missing.
+
 ## 2026-12-29 · Walkable Perfume Shop and Massage & Spa
 
 - **Owner report.** Enter a leased [Perfume Shop #9](https://github.com/KimmNT/elan/issues/9) or [spa #6](https://github.com/KimmNT/elan/issues/6) from town. The old view posed the characters at each order stage and let the owner work from anywhere. Both rooms felt like still images.

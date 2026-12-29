@@ -62,14 +62,14 @@ Start with **élan-planning**. Reserve Astra for Planning to keep usage down. Wh
 
 | Role | Session | Model | Effort | Responsibility |
 | --- | --- | --- | --- | --- |
-| Planning | élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments, review and integration |
+| Planning | élan-planning | `gpt-6.3-astra` | High | Game design, architecture, assignments and review |
 | Engine | élan-complex-implementation | `gpt-6.2-sol` | High | Simulation, progression, storage, migrations, domain tests and complex rendering or animation |
 | Gameplay | élan-implementation | `gpt-6.2-sol` | Medium | Gameplay mechanics, model integration, movement, interaction targets and routine implementation |
 | UI/Layout | élan-UI/layout | `gpt-6.1-terra` | Medium | Reusable controls, responsive layouts, keyboard and touch accessibility, English and Vietnamese UI, and approved screen migrations |
 | Art | élan-art-direction | `gpt-6.1-terra` | Medium | 3D characters, clothing, accessories, furniture, props, materials, lighting and the [art direction guide](docs/art-direction.md) |
 | Playtest | élan-visual-verification | `gpt-6.1-terra` | Low | Independent browser playtests, screenshots, visual checks and reproduction steps |
 
-Planning coordinates shared types and assigns each file to one session before editing. It delegates coding, test runs, landing page updates and project log entries to the specialists, then reviews and integrates their work. For visual changes, Art designs the asset and Gameplay integrates it. Send Playtest the Vite URL and reference images for an independent check. Record findings and fixes in the [project log](docs/project-log.md).
+Planning coordinates shared types and assigns each file to one session before editing. It delegates implementation, integration edits, documentation, tests and fixes to specialists, reviews their work and sends corrections back. Specialists implement their assignments directly. For UI changes, use the shared [controls](src/ui/controls/index.ts) and [tokens](src/ui/controls/tokens.css), previewed in [components.html](components.html). Extend shared components for gaps instead of duplicating them per screen. For visual changes, Art designs the asset and Gameplay integrates it. Send Playtest the Vite URL and reference images for an independent check. Record findings and fixes in the [project log](docs/project-log.md).
 
 To set up the art session on another machine, use its row above and send this opening message.
 

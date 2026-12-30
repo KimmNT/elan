@@ -53,7 +53,7 @@ test('a lease requires the salon Manager and saves the first shop and 250 coins 
   assert.equal(loaded.state.cash, cash - 250)
   assert.deepEqual(loaded.state.spa, game.state.spa)
   const stored = JSON.parse(save.getItem())
-  assert.equal(stored.version, 20)
+  assert.equal(stored.version, 21)
   assert.deepEqual(stored.state.stores.map(({ id, lot }) => [id, lot]), [['nails', 'salon'], ['spa', 'shop']])
 })
 

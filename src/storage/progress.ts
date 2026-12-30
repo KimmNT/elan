@@ -14,7 +14,8 @@ import { knownStores, perfumeStore, repairUniform, spaStore } from '../content/u
 import { withBody } from '../content/body.ts'
 import { readV18 } from './save-v18.ts'
 import { readV19 } from './save-v19.ts'
-import { readV20, saveV20 } from './save-v20.ts'
+import { readV20 } from './save-v20.ts'
+import { readV21, saveV21 } from './save-v21.ts'
 import { validSpaReport } from './save-spa.ts'
 
 export type Store = Pick<Storage, 'getItem' | 'setItem'>
@@ -282,8 +283,9 @@ function loadSave(store: Store | null, initial: State): State {
     const save = JSON.parse(raw)
     if (save?.version >= 18) {
       if (store) unreadable.add(store)
-      if (save.version !== 18 && save.version !== 19 && save.version !== 20) return initial
-      const state = save.version === 20 ? readV20(save.state) : save.version === 19 ? readV19(save.state) : readV18(save.state)
+      if (![18, 19, 20, 21].includes(save.version)) return initial
+      const state = save.version === 21 ? readV21(save.state) : save.version === 20 ? readV20(save.state) :
+        save.version === 19 ? readV19(save.state) : readV18(save.state)
       if (!state || !valid(withRestock(state, save.version))) return initial
       restoreWardrobe(state)
       if (store) unreadable.delete(store)
@@ -374,7 +376,7 @@ export function sharedStore(store: Store | null) {
 export function persist(store: Store | null, state: State) {
   if (!store || unreadable.has(store)) return false
   try {
-    store.setItem(key, JSON.stringify({ version: 20, state: saveV20(state) }))
+    store.setItem(key, JSON.stringify({ version: 21, state: saveV21(state) }))
     return true
   } catch { return false }
 }

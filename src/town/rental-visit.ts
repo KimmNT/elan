@@ -1,5 +1,5 @@
 import { shopFloor } from './shop-floor.ts'
-import type { Station } from './shop-layout.ts'
+import { greetingStations, mixingStations, type Station } from './shop-layout.ts'
 import type { Salon } from '../game/salon.ts'
 import { clockMinutes, clockText } from '../game/clock.ts'
 import { canManage } from '../game/team.ts'
@@ -8,53 +8,29 @@ import { t } from '../i18n/index.ts'
 import { createTreatment } from '../spa/treatment-session.ts'
 import { startTreatment } from '../spa/treatment.ts'
 import { requestFor } from '../content/perfume.ts'
-import { startBlend } from '../perfume/blend.ts'
-import { blendSummary } from '../perfume/blend-i18n.ts'
+import { isPot } from '../content/home.ts'
+import type { CareTarget } from '../game/api.ts'
+import type { Perfume, PerfumeBill } from '../game/perfume.ts'
+import { startMix, startMixWrap, type MixWrapOptions } from '../perfume/blend-mix.ts'
+import { blendSummary, blendText, mixBlendSummary, mixFeedbackText, mixSummary } from '../perfume/blend-i18n.ts'
+import { perfumeComputer } from '../perfume/computer.ts'
 import type { RentalBusiness, RentalLot } from './layout.ts'
 import { storeHud, storeMovementHint } from '../ui/store-hud.ts'
 import { button as sharedButton, confirmDialog } from '../ui/controls/index.ts'
 import '../spa/visit.css'
 
-type BusinessUI = {
-  name: string
-  singleStock: string
-  pluralStock: string
-  buyStock: string
-  technician: string
-  arriving: string
-  request(id: number): string
-  stock(game: Salon): boolean
-  hire(game: Salon, role: SpaRole): boolean
-  manage(game: Salon): boolean
-  collect(game: Salon): boolean
-  start(game: Salon, host: HTMLElement, id: number, finish: (action: () => boolean, message?: string) => void, resume: () => void): () => void
-  begin(game: Salon): boolean
-}
-// Every business explicitly supplies its own actions and service presentation.
-const businessUI: Record<RentalBusiness, BusinessUI> = {
-  perfume: {
-    name: 'Perfume Shop', singleStock: '1 fragrance kit in stock', pluralStock: '{n} fragrance kits in stock',
-    buyStock: 'Buy {n} fragrance kits', technician: 'Perfumer', arriving: '{name} is browsing',
-    request: id => blendSummary(requestFor(id)), stock: game => game.stockPerfume(),
-    hire: (game, role) => game.hirePerfume(role), manage: game => game.managePerfume(),
-    collect: game => game.collectPerfume(), begin: game => game.beginPerfume(),
-    start: (game, host, id, finish, resume) => startBlend(host, blend => finish(() => game.finishPerfume(blend)), resume, id,
-      formula => finish(() => game.measurePerfume(formula), t('Blend saved. Take it to the wrapping table.')), game.state.perfume?.guest?.formula),
-  },
-  spa: {
-    name: 'Massage & Spa', singleStock: 'Oil for 1 treatment', pluralStock: '{n} treatments in stock',
-    buyStock: 'Buy oils for {n} treatments', technician: 'Technician', arriving: '{name} is coming in',
-    request: id => { const request = createTreatment(id).request; return [request.area, request.pressure, ...request.strokes].map(key => t(key)).join(' · ') },
-    stock: game => game.stockSpa(), hire: (game, role) => game.hireSpa(role), manage: game => game.manageSpa(),
-    collect: game => game.collectSpa(), begin: game => game.beginSpa(),
-    start: (game, host, id, finish, resume) => startTreatment(host, score => finish(() => game.finishSpa(score)), resume, id),
-  },
+function perfumeFeedback(bill: PerfumeBill) {
+  return bill.feedback ? mixFeedbackText(bill.feedback) : bill.score === 100 ? mixFeedbackText('perfect') : `★ ${bill.stars}/5`
 }
 
 /** A shop visit shares the town's clock, wallet and active-tab claim. */
 export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalLot, active: () => boolean, leave: () => void,
   host: { mount(root: HTMLElement, bar: HTMLElement): void; settings(button: HTMLButtonElement): void; busy(): boolean }) {
-  const business = businessUI[service]
+  const perfume = service === 'perfume'
+  const perfumeShop = () => {
+    const shop = game.state.perfume
+    return shop && 'orders' in shop ? shop as Perfume : null
+  }
   const prices = servicePrices[service]
   const panel = document.createElement('dialog')
   panel.className = 'spa-visit'
@@ -67,6 +43,7 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
         <h2 id="spa-name"></h2>
         <div class="spa-next" aria-live="polite"></div>
         <div class="spa-actions"></div>
+        <div class="spa-computer-panel" hidden></div>
         <div class="spa-result" role="status"></div>
       </div>
     </div>
@@ -76,18 +53,25 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
   scene.tabIndex = -1
   const result = find('.spa-result')
   const next = find('.spa-next'), actions = find('.spa-actions')
+  const computerHost = find('.spa-computer-panel')
   const coins = (n: number) => t('{n} coins', { n })
-  find('#spa-name').textContent = t(business.name)
+  find('#spa-name').textContent = t(perfume ? 'Perfume Shop' : 'Massage & Spa')
   let menu: 'shop' | 'computer' | 'consult' | 'menu' = 'shop'
   const desk = find('.spa-desk')
   const hud = storeHud(floor, { settings: button => { room.stop(); host.settings(button) }, menu: () => show('menu') })
   let treatment: (() => void) | undefined
+  let closeComputer: (() => void) | undefined
+  let consultation: number | undefined
   let last = ''
   let disposed = false
   const walking = () => !disposed && menu === 'shop' && !treatment && panel.open && active() && !host.busy()
   const focusScene = () => { if (walking()) scene.focus({ preventScroll: true }) }
   const room = shopFloor(scene,game,service,walking,interact)
-  scene.querySelectorAll('.shop-pin').forEach(pin => pin.classList.add('pin', 'glass'))
+  function guestWithId(id: number | undefined) {
+    if (perfume) return perfumeShop()?.orders.find(order => order.id === id)
+    const guest = game.state.spa?.guest
+    return guest?.id === id ? guest : undefined
+  }
   function act(action: () => boolean, success = '') {
     if (disposed || !active()) return false
     const saved = action()
@@ -96,24 +80,61 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     if (menu === 'shop' && result.textContent) hud.task.textContent = result.textContent
     return saved
   }
-  function serve(id: number) {
-    const guest = game.state[service]?.guest
-    if (!walking() || guest?.id !== id || guest.stage !== 'treatment') return
+  function workshop(mount: (resume: () => void) => () => void) {
+    if (!walking()) return
     room.stop()
     floor.hidden = true
     work.hidden = false
     function resume() {
+      treatment?.()
       treatment = undefined
       work.hidden = true
       floor.hidden = false
       update()
       focusScene()
     }
-    function finish(action: () => boolean, message = '') {
-      if (game.state[service]?.guest?.id === id) act(action, message)
-      resume()
+    treatment = mount(resume)
+  }
+  function serve(id: number,station: Station) {
+    if (!perfume) {
+      if (guestWithId(id)?.stage !== 'treatment') return
+      workshop(resume => startTreatment(work,score => { if (guestWithId(id)) act(() => game.finishSpa(score)); resume() },resume,id))
+      return
     }
-    treatment = business.start(game, work, id, finish, resume)
+    const order = perfumeShop()?.orders.find(candidate => candidate.id === id)
+    if (!order || order.technician !== null) return
+    function complete(action: () => boolean, resume: () => void, message = '') {
+      if (!active() || disposed || !guestWithId(id) || !action()) return false
+      resume()
+      if (message) { result.textContent = message; hud.task.textContent = message }
+      return true
+    }
+    if (station === 'wrap') {
+      if (!order.formula || perfumeShop()?.wrapQueue[0] !== id) return
+      const formula = order.formula
+      workshop(resume => {
+        const request = requestFor(id)
+        const options: MixWrapOptions = {
+          formula, requested:request, cancel:resume,
+          finish:blend => complete(() => game.wrapPerfume(id,blend.bottle,blend.ribbon),resume),
+        }
+        return startMixWrap(work,options)
+      })
+    } else if (order.stage === 'mixing' && order.desk !== null && mixingStations[order.desk] === station) {
+      workshop(resume => startMix(work, {
+        recipe:order.recipe, pours:order.pours, held:order.held, cancel:resume,
+        stock:ingredient => {
+          const shop = perfumeShop()
+          const current = shop?.orders.find(candidate => candidate.id === id)
+          return (shop?.units[ingredient] ?? 0)+(current?.prepaid?.[ingredient] ?? 0)
+        },
+        pick:ingredient => active() && game.pickPerfumeDrop(id,ingredient),
+        dispense:() => active() && game.dispensePerfume(id),
+        discard:() => active() && game.discardPerfumePickup(id),
+        restart:() => active() && game.discardPerfumeMix(id),
+        finish:() => complete(() => game.queuePerfumeWrap(id),resume,t('Blend saved. Take it to the wrapping table.')),
+      }))
+    }
   }
   function button(label: string, run: () => void, disabled = false) {
     const b = sharedButton(label, () => {
@@ -127,49 +148,76 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
   }
   function show(nextMenu: typeof menu) {
     room.stop()
+    closeComputer?.()
+    closeComputer = undefined
     menu = nextMenu
+    if (nextMenu !== 'consult') consultation = undefined
     desk.classList.toggle('computer',menu === 'computer')
     desk.classList.toggle('consult',menu === 'consult')
     desk.hidden = menu === 'shop'
     scene.inert = hud.hud.inert = menu !== 'shop'
+    const customComputer = perfume && menu === 'computer'
+    computerHost.hidden = !customComputer
+    next.hidden = actions.hidden = customComputer
     result.textContent = ''
     update()
-    if (menu === 'shop') focusScene()
+    if (customComputer) closeComputer = perfumeComputer(game,computerHost,() => show('shop'),active)
+    else if (menu === 'shop') focusScene()
     else actions.querySelector<HTMLButtonElement>('button:enabled')?.focus({ preventScroll: true })
   }
-  function interact(station: Station) {
+  function interact(station: Station, guestId?: number) {
     if (!walking()) return
     result.textContent = ''
     if (station === 'door') return leave()
     if (station === 'computer') return show('computer')
+    if (perfume && (station.startsWith('dirt') || isPot(station))) {
+      if (room.target(station)?.ready && act(() => game.carePerfume(station as CareTarget))) {
+        const value = perfumeShop()?.cleanliness ?? 100
+        const message = isPot(station) ? t('Plants watered') : t('Floor swept · {n}% clean',{n:value})
+        result.textContent = hud.task.textContent = message
+      }
+      return
+    }
     const shop = game.state[service]!
-    const { guest } = shop
-    if (!guest || shop.team.manager || room.current !== station) {
+    const guest = guestWithId(guestId)
+    const target = room.target(station)
+    if (!guest || !target || target.guestId !== guest.id) {
       result.textContent = t(shop.team.manager ? 'Your team is serving guests.' :
         guest?.stage === 'waiting' ? (shop.stock ? 'Meet your guest first.' : 'Out of stock') : 'No order here yet.')
       hud.task.textContent = result.textContent
       return
     }
-    if (!room.ready) {
+    if (!target.ready) {
       result.textContent = t('Waiting for {name}', { name: guest.name })
       hud.task.textContent = result.textContent
       return
     }
-    if (station === 'guest') return show('consult')
+    if (greetingStations.some(key=>key === station)) {
+      consultation = guest.id
+      return show('consult')
+    }
     if (station === 'till') {
-      act(() => business.collect(game), t('Paid by {name}', { name: guest.name }))
+      const bill = perfume ? perfumeShop()?.orders.find(order => order.id === guest.id)?.bill : undefined
+      const payment = t('Paid by {name}', { name: guest.name })
+      const message = bill ? `${payment} · ${coins(bill.total)} · ${perfumeFeedback(bill)}` : payment
+      act(() => perfume ? game.collectPerfume(guest.id) : game.collectSpa(),message)
       return
     }
-    serve(guest.id)
+    serve(guest.id,station)
   }
   function update() {
     if (disposed) return
     room.update(menu !== 'shop' || !!treatment || host.busy())
     const s = game.state, shop = s[service]
     if (!shop || treatment) return
-    const { guest, team, stock, level, reputation, receipts } = shop
+    const { team, stock, level, reputation, receipts } = shop
+    const perfumeStore = perfumeShop()
+    const target = room.current && room.target(room.current)
+    const guest = menu === 'consult' ? guestWithId(consultation) : perfume
+      ? guestWithId(target?.guestId) ?? perfumeStore?.orders[0] : shop.guest
     const now = clockText(clockMinutes(s))
     hud.update(t('Day {n}', { n: s.day }), now, t(s.phase === 'morning' ? 'Opens at 09:00' : s.phase === 'open' ? 'Open until 17:00' : s.phase === 'closing' ? 'Finishing visits' : 'After hours'), t('Level {level} · {reputation} reputation', { level, reputation }), coins(s.cash))
+    if (perfume && menu === 'computer') return
     const key = [guest?.id, guest?.stage, shop.nextArrival, stock, level, reputation, receipts.length,
       team.manager, team.greeter, team.cashier, team.technicians.length, menu, s.phase, s.cash, shop.finish, shop.cabinet, !!guest?.formula,
       room.ready, room.current, room.current && room.near(room.current), room.near('door'), room.near('computer')].join('/')
@@ -181,7 +229,8 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     const title = document.createElement('h3')
     const detail = document.createElement('div')
     next.append(title, detail)
-    const stockText = stock === 1 ? t(business.singleStock) : t(business.pluralStock, { n: stock })
+    const stockText = perfume ? `${t('Cleanliness')} · ${perfumeStore?.cleanliness ?? 100}%` :
+      stock === 1 ? t('Oil for 1 treatment') : t('{n} treatments in stock', { n: stock })
     if (menu === 'menu') {
       title.textContent = t('Salon menu and pause')
       detail.textContent = storeMovementHint()
@@ -191,20 +240,20 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     } else if (menu === 'computer') {
       title.textContent = t('Supplies & team')
       detail.textContent = stockText + ' · ' + (level < 4 ? t('Hiring unlocks at shop level 4.') : t('Team'))
-      button(t(business.buyStock, { n: packSize(shop) }) + ' · ' + coins(prices.stock),
-        () => act(() => business.stock(game)), s.cash < prices.stock)
+      button(t('Buy oils for {n} treatments', { n: packSize(shop) }) + ' · ' + coins(prices.stock),
+        () => act(() => game.stockSpa()), s.cash < prices.stock)
       const roles: [SpaRole, string, boolean][] = [
-        ['technician', business.technician, !!team.technicians.length], ['greeter', 'Greeter', team.greeter],
+        ['technician', 'Technician', !!team.technicians.length], ['greeter', 'Greeter', team.greeter],
         ['cashier', 'Cashier', team.cashier],
       ]
       if (level >= 4) for (const [role, label, hired] of roles) {
-        button(t(label) + (hired ? ' ✓' : ' · ' + coins(prices[role])), () => act(() => business.hire(game, role)),
+        button(t(label) + (hired ? ' ✓' : ' · ' + coins(prices[role])), () => act(() => game.hireSpa(role)),
           hired || s.cash < prices[role])
       }
       if (team.manager) detail.textContent += ' · ' + t('Manager mode') + ' ✓'
       else if (canManage(team) && guest?.stage !== 'treatment') {
         button(t('Enable Manager mode'), () => {
-          confirmDialog({ title: t('Enable Manager mode'), message: t('Let this team serve guests and restock supplies automatically?'), cancel: t('Back'), confirm: t('Enable Manager mode'), accept: () => act(() => business.manage(game)) })
+          confirmDialog({ title: t('Enable Manager mode'), message: t('Let this team serve guests and restock supplies automatically?'), cancel: t('Back'), confirm: t('Enable Manager mode'), accept: () => act(() => game.manageSpa()) })
         })
       }
       const upgrade = t('Supply cabinet') + (shop.cabinet ? ' ✓' : ' · ' + coins(cabinetPrice))
@@ -219,13 +268,22 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
         button(t(names[finish]) + (selected ? ' ✓' : ''), () => act(() => game.furnishShop(service,finish)), selected)
       }
       button(t('Back to shop'), () => show('shop'))
-    } else if (guest && menu === 'consult') {
-      title.textContent = t('Order for {name}', { name: guest.name })
-      detail.textContent = business.request(guest.id)
-      button(t('Take order'), () => {
-        if (game.state[service]?.guest?.id !== guest.id) return
-        if (act(() => business.begin(game))) show('shop')
-      }, !stock)
+    } else if (menu === 'consult') {
+      if (guest?.stage === 'waiting') {
+        title.textContent = t('Order for {name}', { name: guest.name })
+        if (perfume) {
+          const order = perfumeStore?.orders.find(order => order.id === guest.id)
+          const pack = requestFor(guest.id)
+          if (order) detail.textContent = `${mixSummary(order.recipe)} · ${blendText('bottle')}: ${blendText(pack.bottle)} · ${blendText('ribbon')}: ${blendText(pack.ribbon)}`
+        } else {
+          const request = createTreatment(guest.id).request
+          detail.textContent = [request.area,request.pressure,...request.strokes].map(key=>t(key)).join(' · ')
+        }
+        button(t('Take order'), () => {
+          if (guestWithId(guest.id)?.stage !== 'waiting') return
+          if (act(() => perfume ? game.beginPerfume(guest.id) : game.beginSpa())) show('shop')
+        }, !perfume && !stock)
+      } else title.textContent = t('No order here yet.')
       button(t('Back'), () => show('shop'))
     } else {
       const waiting = guest?.stage === 'waiting'
@@ -234,9 +292,11 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
         !guest ? (shop.nextArrival !== null ? t('Next guest at {time}', { time: clockText(shop.nextArrival) }) :
           t('No more appointments today')) :
         waiting ? (room.ready ? t('Meet {name}', {name:guest.name}) :
-          t(business.arriving, {name: guest.name})) :
+          t(perfume ? '{name} is browsing' : '{name} is coming in', {name:guest.name})) :
           request + (guest.bill ? ' · ' + '★'.repeat(guest.bill.stars) : '')
-      detail.textContent = stockText + ' · ' + (guest?.bill && 'blend' in guest.bill ? blendSummary(guest.bill.blend) :
+      const perfumeBill = perfume && guest ? perfumeStore?.orders.find(order=>order.id === guest.id)?.bill : null
+      detail.textContent = stockText + ' · ' + (perfume && perfumeBill
+        ? 'mix' in perfumeBill ? mixBlendSummary(perfumeBill.mix) : blendSummary(perfumeBill.blend) :
         t('Walk or tap a label, then tap again or press E.'))
       hud.task.textContent = title.textContent
     }
@@ -258,6 +318,7 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     dispose() {
       disposed = true
       treatment?.()
+      closeComputer?.()
       panel.close()
       panel.remove()
       room.dispose()

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Pipette, Ribbon } from 'lucide'
 import type { Salon } from '../game/salon.ts'
+import type { Perfume } from '../game/perfume.ts'
 import { clockMinutes, shiftLight } from '../game/clock.ts'
 import { t } from '../i18n/index.ts'
 import { icon } from '../ui/controls/index.ts'
@@ -11,8 +12,9 @@ import { createClickGate, createTap, keepPath, type PathOrigin } from '../world/
 import type { RentalBusiness } from './layout.ts'
 import type { Point } from './paths.ts'
 import { shopActors } from './shop-actors.ts'
+import { perfumeShopActors } from './shop-perfume-actors.ts'
 import { shopFurniture } from './shop-furniture.ts'
-import { shopLayout, shopTask, fitShopPrompt, distance, point, type PromptBox, type Spot, type Station } from './shop-layout.ts'
+import { shopLayout, shopTask, fitShopPrompt, distance, point, type PromptBox, type ShopTarget, type Spot, type Station } from './shop-layout.ts'
 
 const directions: Record<string, readonly [right: number, up: number]> = {
   KeyW: [0,1], KeyS: [0,-1], KeyA: [-1,0], KeyD: [1,0],
@@ -23,23 +25,32 @@ function mouseMovement() {
   try { return localStorage.getItem(movementKey) === 'mouse' } catch { return false }
 }
 
+function perfumeState(game: Salon): Perfume | null {
+  const shop = game.state.perfume
+  return shop && 'orders' in shop ? shop as Perfume : null
+}
+
 /** One renderer and input surface per visit. The town supplies the clock and holds input during panels. */
 export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, allowed: () => boolean,
-  interact: (station: Station) => void) {
+  interact: (station: Station, guestId?: number) => void) {
   const scene = new T.Scene()
   const camera = new T.OrthographicCamera()
   const renderer = indoorRenderer()
   const canvas = renderer.domElement
   host.tabIndex = -1
   host.append(canvas)
-  const layout = shopLayout(id)
-  const { stations } = layout
+  let deskCount = id === 'perfume' ? perfumeState(game)?.desks ?? 1 : 1
+  let layout = shopLayout(id,deskCount)
   const room = shopFurniture(scene,id)
-  const actors = shopActors(scene,game,id,layout)
+  const perfumeActors = id === 'perfume' ? perfumeShopActors(scene,game,() => layout) : undefined
+  const spaActors = id === 'spa' ? shopActors(scene,game,id,layout) : undefined
+  const actors = perfumeActors ?? spaActors!
+  if (perfumeActors) room.setDesks(layout.mixing.map(desk => desk.centre))
   const { owner } = actors
   const keys = new Set<string>()
   const markers = new Map<Station, { button: HTMLButtonElement; label: HTMLSpanElement }>()
-  const spots = Object.entries(stations) as [Station,Spot][]
+  let spots = Object.entries(layout.stations) as [Station,Spot][]
+  let targets = new Map<Station,ShopTarget>()
   const ray = new T.Raycaster()
   const ground = new T.Plane(new T.Vector3(0,1,0),0)
   const destination = new T.Mesh(new T.RingGeometry(.19,.24,36),
@@ -57,7 +68,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   let current: Station | undefined
   let ready = false
   let dirty = true, disposed = false
-  let previous = performance.now(), lastDraw = 0, lastStyle = '', lastLight = -1
+  let previous = performance.now(), lastDraw = 0, lastStyle = '', lastCare = '', lastLight = -1
   let width = 0, height = 0
   let pointer: { x: number; y: number } | undefined
   let pressed: { id: number; x: number; y: number } | undefined
@@ -79,13 +90,13 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   }
 
   function near(key: Station) {
-    const spot = stations[key]
-    return !!spot && distance(owner.pos,spot.stand) <= (key === 'guest' ? 1.52 : 1.35)
+    const spot = layout.stations[key]
+    return !!spot && distance(owner.pos,spot.stand) <= (key.startsWith('guest') ? 1.52 : spot.label === 'Sweep' ? .87 : 1.35)
       && layout.clear(owner.pos,spot.stand)
   }
 
   function available(key: Station) {
-    return !!stations[key] && (key === 'computer' || key === 'door' || key === current && ready)
+    return !!layout.stations[key] && (key === 'computer' || key === 'door' || !!targets.get(key)?.ready)
   }
 
   function walkTo(target: Point, origin: PathOrigin, face = 0) {
@@ -102,7 +113,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   }
 
   function approach(key: Station, origin: PathOrigin) {
-    const spot = stations[key]
+    const spot = layout.stations[key]
     if (spot && available(key))
       walkTo(spot.stand,origin,Math.atan2(spot.at.x-spot.stand.x,spot.at.z-spot.stand.z))
   }
@@ -114,14 +125,14 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       return
     }
     stop()
-    interact(key)
+    interact(key,targets.get(key)?.guestId)
   }
 
-  for (const [key,spot] of spots) {
+  function addMarker(key: Station, spot: Spot) {
     const button = page.createElement('button')
     const label = page.createElement('span')
     button.type = 'button'
-    button.className = 'shop-pin'
+    button.className = 'shop-pin pin glass'
     button.dataset.station = key
     button.hidden = true
     label.textContent = t(spot.label)
@@ -132,18 +143,21 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       const type = (event as PointerEvent).pointerType ?? ''
       if (!clickGate.swallows(key,type,performance.now())) use(key,event.detail === 0)
     }
+    let touchGuestId: number | undefined
     button.addEventListener('pointerdown',event => {
       if (!allowed()) return
       if (event.pointerType === 'mouse' && event.button === 2 && mouseMovement()) {
         event.preventDefault()
         approach(key,'mouse')
-      } else if (event.pointerType !== 'mouse') tap.down(event)
+      } else if (event.pointerType !== 'mouse' && tap.down(event)) {
+        touchGuestId = targets.get(key)?.guestId
+      }
     },{ signal })
     button.addEventListener('pointermove',event => tap.move(event),{ signal })
     button.addEventListener('pointerup',event => {
       if (event.pointerType === 'mouse') return
       clickGate.arm(key,performance.now())
-      if (tap.up(event)) use(key)
+      if (tap.up(event) && touchGuestId === targets.get(key)?.guestId) use(key)
     },{ signal })
     button.addEventListener('pointerenter',() => { button.classList.add('hover') },{ signal })
     button.addEventListener('pointerleave',() => {
@@ -152,6 +166,16 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     },{ signal })
     host.append(button)
     markers.set(key,{ button,label })
+  }
+  for (const [key,spot] of spots) addMarker(key,spot)
+
+  function syncMarkers() {
+    spots = Object.entries(layout.stations) as [Station,Spot][]
+    for (const [key,{ button }] of markers) if (!layout.stations[key]) {
+      button.remove()
+      markers.delete(key)
+    }
+    for (const [key,spot] of spots) if (!markers.has(key)) addMarker(key,spot)
   }
 
   function resize() {
@@ -201,7 +225,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     for (const [key,spot] of spots) {
       if (!available(key)) continue
       const anchor = atScreen(spot)
-      const offset = key === 'door' ? 0 : key === 'guest' ? .8 : .45
+      const offset = key === 'door' ? 0 : key.startsWith('guest') ? .8 : .45
       const gap = Math.hypot(clientX-rect.left-anchor.x,clientY-rect.top-anchor.y-radius*offset)
       if (gap < closest) {
         selected = key
@@ -275,7 +299,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     } else if (event.code === 'KeyE' && !event.repeat) {
       const nearby = spots.filter(([key]) => available(key) && near(key))
         .sort((a,b) => distance(owner.pos,a[1].stand)-distance(owner.pos,b[1].stand))
-      const key = current && nearby.some(([key]) => key === current) ? current : nearby[0]?.[0]
+      const key = id === 'spa' && current && nearby.some(([key]) => key === current) ? current : nearby[0]?.[0]
       if (key) {
         event.preventDefault()
         use(key,false)
@@ -292,22 +316,59 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     const rightClickNow = mouseMovement()
     if (pathOrigin && !keepPath(pathOrigin,rightClick,rightClickNow)) cancelWalk()
     rightClick = rightClickNow
-    resize()
     const shop = game.state[id]!
-    const { guest, team } = shop
+    const perfume = id === 'perfume' ? perfumeState(game) : null
+    if (perfume && perfume.desks !== deskCount) {
+      deskCount = perfume.desks
+      stop()
+      layout = shopLayout(id,deskCount)
+      room.setDesks(layout.mixing.map(desk => desk.centre))
+      syncMarkers()
+      lastCare = ''
+      width = 0
+    }
+    resize()
     let right = 0, up = 0
     for (const code of keys) { right += directions[code][0]; up += directions[code][1] }
-    const state = actors.update(held ? 0 : dt,right || up ? indoorHeading(camera,right,up) : undefined)
+    const direction = right || up ? indoorHeading(camera,right,up) : undefined
+    const walkingTime = held ? 0 : dt
+    let state
+    if (perfumeActors && perfume) {
+      const frame = perfumeActors.update(walkingTime,perfume,direction)
+      targets = frame.targets
+      const work = [...targets.keys()].filter(key => targets.get(key)?.guestId != null)
+      current = (['till','wrap',...work] as Station[]).find(key => targets.get(key)?.ready) ?? work[0]
+      ready = !!current && !!targets.get(current)?.ready
+      const care = [perfume.dry,perfume.dirt].join('/')
+      if (care !== lastCare) {
+        const dirt = perfume.dirt.flatMap(id => {
+          const spot = layout.stations[`dirt${id}`]
+          return spot ? [{ id, at:spot.at }] : []
+        })
+        room.care(perfume.dry,dirt)
+        lastCare = care
+        dirty = true
+      }
+      state = frame
+    } else if (spaActors) {
+      const guest = game.state.spa?.guest
+      const frame = spaActors.update(walkingTime,direction)
+      ready = frame.ready
+      current = shopTask(shop.team.manager,guest?.stage,shop.stock,frame.packing)
+      targets.clear()
+      if (current) targets.set(current,{ ready, guestId:guest?.id, label:current === 'guest' ? guest?.name : undefined })
+      state = frame
+    } else return
     if (destination.visible && owner.arrived) cancelWalk()
-    ready = state.ready
-    current = shopTask(team.manager,guest?.stage,shop.stock,state.packing)
 
     const style = [shop.finish,shop.cabinet,state.packing,state.paying].join('/')
     if (style !== lastStyle) {
       room.style(shop.finish,shop.cabinet)
       const parcel = layout.details.packing?.parcel
-      room.parcel.visible = !!parcel && (state.packing || state.paying)
-      if (parcel) room.parcel.position.set(...(state.paying ? layout.posts.cashierParcel : parcel))
+      room.parcel.visible = !!parcel && state.packing
+      room.tillParcel.visible = !!parcel && state.paying
+      if (parcel) room.parcel.position.set(...parcel)
+      room.tillParcel.position.set(...layout.posts.cashierParcel)
       lastStyle = style
       dirty = true
     }
@@ -324,13 +385,16 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       const { button,label } = markers.get(key)!
       const close = available(key) && near(key)
       const pointed = hovered === key
-      const visible = !held && available(key) && (key === current || close || pointed || button.matches(':focus,:hover'))
+      const visible = !held && available(key) && (targets.has(key) || close || pointed || button.matches(':focus,:hover'))
       if (button.hidden === visible) button.hidden = !visible
       button.classList.toggle('next',key === current)
       button.classList.toggle('near',close)
       button.classList.toggle('hover',pointed || button.matches(':hover'))
       if (!visible) continue
-      const name = key === 'guest' && guest ? guest.name : t(spot.label)
+      const target = targets.get(key)
+      const name = target?.label ?? t(spot.label)
+      if (target?.guestId === undefined) delete button.dataset.guest
+      else if (button.dataset.guest !== String(target.guestId)) button.dataset.guest = String(target.guestId)
       const text = close && !touch.matches ? 'E · '+name : name
       if (label.textContent !== text) label.textContent = text
       const anchor = atScreen(spot)
@@ -351,6 +415,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     update, use, near, stop,
     get current() { return current },
     get ready() { return ready },
+    target(key: Station) { return targets.get(key) },
     dispose() {
       disposed = true
       observer.disconnect()

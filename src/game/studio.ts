@@ -76,12 +76,17 @@ export function bills(s: State) {
 }
 
 function serviceBills(shop: Spa | Perfume) {
-  const jobs = shop.receipts.filter(bill => bill.staff).length
-  const technician = shop.team.technicians[0]
-  const wages = (technician ? payroll[technician].base + jobs * payroll[technician].perJob : 0) +
-    supportPay * (Number(shop.team.greeter) + Number(shop.team.cashier))
+  const helpers = Number(shop.team.greeter) + Number(shop.team.cashier) + Number(shop.team.cleaner)
+  const technicians = shop.team.technicians.map((rank, index) => {
+    const jobs = shop.id === 'perfume'
+      ? shop.receipts.filter(bill => bill.staff && (bill.technician ?? 0) === index).length
+      : shop.receipts.filter(bill => bill.staff).length
+    const { base, perJob } = payroll[rank]
+    return { rank, jobs, base, perJob, total: base + jobs * perJob }
+  })
+  const wages = technicians.reduce((total, tech) => total + tech.total, supportPay * helpers)
   const rent = servicePrices[shop.id].rent
-  return { rent, wages, total: rent + wages }
+  return { rent, wages, total: rent + wages, technicians, helpers }
 }
 
 export function borrow(s: State) {

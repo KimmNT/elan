@@ -9,6 +9,9 @@ type Preview = {
   ribbon?: Blend['ribbon']
   stage: PerfumeLesson
   wrapped: boolean
+  /** Optional ordered-mix color and fill; legacy previews retain their existing scale. */
+  mixColor?: string
+  fillFraction?: number
 }
 
 const pigments: Record<Note, readonly [number, number, number]> = {
@@ -39,10 +42,10 @@ export function perfumeIllustration(id: string, preview: Preview) {
     ? 'M112 57h76v19l17 11q9 6 9 17v84q0 12-12 12H98q-12 0-12-12v-84q0-11 9-17l17-11z'
     : 'M132 57h36v18c0 13 8 20 27 33 17 12 29 26 29 48 0 29-19 44-42 44h-64c-23 0-42-15-42-44 0-22 12-36 29-48 19-13 27-20 27-33z'
   const total = drops.reduce((sum, count) => sum + count, 0)
-  const fill = 194 - total * 8.4
+  const fill = preview.fillFraction === undefined ? 194 - total * 8.4 : 194 - 100 * Math.max(0, Math.min(1, preview.fillFraction))
   const silk = ribbon === 'sage' ? '#66836a' : '#b98235'
   const silkLight = ribbon === 'sage' ? '#a9bb8a' : '#e2b968'
-  const color = essenceColor(preview)
+  const color = preview.mixColor ?? essenceColor(preview)
 
   return `<svg viewBox="0 0 300 230" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <defs>
@@ -83,7 +86,7 @@ export function perfumeIllustration(id: string, preview: Preview) {
       <path class="blend-droplet" d="M232 119c3 5 6 9 6 13a6 6 0 01-12 0c0-4 3-8 6-13z" fill="${color}" stroke="#8b6c4e"/>
     </g>` : ''}
     <path d="${glass}" fill="#faf4d9" stroke="#98866a" stroke-width="2"/>
-    ${total ? `<g clip-path="url(#${id}-vessel)">
+    ${total || preview.fillFraction ? `<g clip-path="url(#${id}-vessel)">
       <path d="M64 ${fill}q43-7 86 0t86 0v79H64z" fill="url(#${id}-liquid)"/>
       <path d="M64 ${fill}q43-7 86 0t86 0" fill="none" stroke="${color}" stroke-width="1.4"/>
       <circle cx="191" cy="${fill + 10}" r="2.5" fill="#fff4d2" opacity=".56"/>

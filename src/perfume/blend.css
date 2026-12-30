@@ -1,9 +1,9 @@
 .perfume-blend {
-  --blend-ink: #302f24;
-  --blend-muted: #655e4a;
-  --blend-paper: #fbf4e4;
-  --blend-line: #cbbd9f;
-  --blend-sage: #3d5543;
+  --blend-ink: var(--ui-ink, #302f24);
+  --blend-muted: var(--ui-muted, #655e4a);
+  --blend-paper: var(--ui-paper, #fbf4e4);
+  --blend-line: var(--ui-line, #cbbd9f);
+  --blend-sage: var(--ui-sage, #3d5543);
   --blend-brass: #90612f;
   width: min(100%, 888px);
   max-height: 94dvh;

@@ -1,5 +1,18 @@
 import { language } from '../i18n/index.ts'
-import type { Blend } from '../content/perfume.ts'
+import type { Blend, MixFeedback, Pour } from '../content/perfume.ts'
+
+export function mixFeedbackText(feedback: MixFeedback) {
+  return blendText(({ perfect: 'feedbackPerfect', ingredient: 'feedbackIngredient', measure: 'feedbackMeasure', order: 'feedbackOrder', packaging: 'feedbackPackaging' } as const)[feedback])
+}
+
+export function mixSummary(pours: readonly Pour[]) {
+  return pours.map(pour => `${blendText(pour.ingredient)} · ${blendText(pour.drops === 1 ? 'oneDrop' : 'dropCount', { count: pour.drops })}`).join(', ')
+}
+
+export function mixBlendSummary(blend: import('../content/perfume.ts').MixBlend) {
+  return [mixSummary(blend.pours), blendText('bottle') + ' · ' + blendText(blend.bottle),
+    blendText('ribbon') + ' · ' + blendText(blend.ribbon)].join(', ')
+}
 
 export function blendSummary(blend: Blend) {
   const notes = [blend.top, blend.heart, blend.base].map((note, i) =>
@@ -45,6 +58,34 @@ const words = {
   wrapGift: ['Wrap gift', 'Gói quà'],
   wrapped: ['Gift wrapped', 'Đã gói quà'],
   finish: ['Finish blend', 'Hoàn tất pha chế'],
+  mixing: ['Mix a fragrance', 'Pha nước hoa'],
+  mixHint: ['Choose a bottle for each drop. Select the main bottle to pour. You can make any blend.', 'Chọn chai nguyên liệu cho từng giọt. Chọn chai lớn để rót. Bạn có thể pha tùy ý.'],
+  held: ['{note}: {count} drops in the dropper', '{note}: {count} giọt trong ống nhỏ'],
+  heldOne: ['{note}: 1 drop in the dropper', '{note}: 1 giọt trong ống nhỏ'],
+  emptyDropper: ['Dropper empty', 'Ống nhỏ giọt đang trống'],
+  stock: ['{count} drops left', 'Còn {count} giọt'],
+  stockOne: ['1 drop left', 'Còn 1 giọt'],
+  selectBottle: ['Pick up one drop of {note}. {count} drops left.', 'Lấy một giọt {note}. Còn {count} giọt.'],
+  selectOneBottle: ['Pick up one drop of {note}. 1 drop left.', 'Lấy một giọt {note}. Còn 1 giọt.'],
+  pour: ['Pour into the bottle', 'Rót vào chai'],
+  discard: ['Discard drops', 'Bỏ số giọt đang giữ'],
+  restartMix: ['Restart mix', 'Pha lại'],
+  restartTitle: ['Restart this mix?', 'Pha lại hỗn hợp này?'],
+  restartMessage: ['The poured mixture and drops in your dropper will be discarded. Used ingredients are not returned.', 'Hỗn hợp đã rót và các giọt đang giữ sẽ bị bỏ. Nguyên liệu đã dùng không được trả lại.'],
+  savedPours: ['Your mixture', 'Hỗn hợp của bạn'],
+  noPours: ['Nothing poured yet.', 'Chưa có giọt nào được rót.'],
+  mixSaved: ['Poured into the bottle.', 'Đã rót vào chai.'],
+  discarded: ['Drops discarded.', 'Đã bỏ số giọt đang giữ.'],
+  failedSave: ['Could not save. Please try again.', 'Không thể lưu. Vui lòng thử lại.'],
+  wrongBottle: ['Empty the dropper before choosing another ingredient.', 'Hãy rót hoặc bỏ số giọt trước khi chọn nguyên liệu khác.'],
+  noStock: ['No more of this ingredient is available.', 'Nguyên liệu này đã hết.'],
+  carry: ['Take blend to wrapping', 'Mang hỗn hợp đến bàn gói quà'],
+  pourFirst: ['Pour the drops before taking the blend to wrapping.', 'Hãy rót các giọt trước khi mang hỗn hợp đi gói.'],
+  feedbackPerfect: ['Exactly the fragrance I imagined!', 'Đúng mùi hương tôi mong muốn!'],
+  feedbackIngredient: ['Some of the scents were different from my request.', 'Một vài mùi hương khác với yêu cầu của tôi.'],
+  feedbackMeasure: ['The scents were right, but the amounts were different.', 'Các mùi hương đúng, nhưng lượng nguyên liệu chưa đúng.'],
+  feedbackOrder: ['The scents and amounts were right, but the order was different.', 'Các mùi hương và lượng đều đúng, nhưng thứ tự chưa đúng.'],
+  feedbackPackaging: ['The fragrance was right, but the wrapping was different.', 'Mùi hương đúng, nhưng cách gói quà chưa đúng.'],
 } as const
 
 export function blendText(key: keyof typeof words, values: Record<string, string | number> = {}) {

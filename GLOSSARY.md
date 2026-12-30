@@ -18,11 +18,11 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Perfume permit** is the owner's City Hall approval to open a Perfume Shop after passing the notes, drops and packaging lessons.
 
-**Fragrance kit** is one Perfume Shop order’s supply of notes, bottle and ribbon. Starting a blend uses one kit.
+**Perfume ingredient** is a separately stocked fragrance. Picking up a drop uses one unit. Used drops are not returned when discarded or restarted.
 
-**Blend** records the three chosen notes and their drop counts, bottle shape and ribbon colour. It follows the guest from the perfumer’s bench to checkout and the receipt.
+**Blend** records the ordered ingredient pours, bottle shape and ribbon colour. Saved pours survive reload and the finished blend follows the guest to checkout and the receipt.
 
-**Shop cabinet** is a 75-coin upgrade in a Perfume Shop or spa that increases each supply pack from six to eight.
+**Shop cabinet** is a 75-coin upgrade. At the Perfume Shop it raises the daily automatic delivery limit from six to eight. At the spa it increases each oil supply pack from six treatments to eight.
 
 **Shop finish** is the Original, Lagoon or Honey look selected at the shop computer.
 
@@ -36,7 +36,7 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Station** is a workspace where one customer receives a **service** at a time.
 
-**Waiting line** holds guests in arrival order until they can begin their visit. In the Perfume Shop and spa, up to two guests stand in line alongside one active visit.
+**Waiting line** holds guests in arrival order until they can begin their visit. In the Perfume Shop and spa, up to two guests can stand in line. The Perfume Shop can have several visits at its mixing desks.
 
 **Appointment** is one guest’s visit from welcome through checkout.
 

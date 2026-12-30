@@ -1,0 +1,39 @@
+.perfume-mixer { box-sizing:border-box; width:min(100%, 1120px); max-width:calc(100vw - 16px); max-height:96dvh; display:grid; grid-template-columns:minmax(0, .9fr) minmax(0, 2fr) minmax(0, .8fr); gap:8px 14px; }
+.perfume-mixer > h2, .perfume-mixer > p:first-of-type { grid-column:1/-1; }
+.perfume-mixer .blend-request { grid-column:1; grid-row:3 / span 2; }
+.perfume-mixer :is(.blend-request,.mix-saved) ol { margin:.35rem 0 0; padding-left:1.3rem; }
+.perfume-mixer .mix-shelf { grid-column:2; grid-row:3 / span 2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.perfume-mixer .mix-ingredient { display:flex; flex-direction:column; gap:2px; min-width:0; padding:5px; border-radius:12px; background:#fffaf0; }
+.perfume-mixer .mix-ingredient[aria-pressed='true'] { box-shadow:inset 0 0 0 3px #557b5b; background:#e9f0df; }
+.perfume-mixer .mix-ingredient small { color:#655e4a; font-size:.73em; }
+.perfume-mixer .mix-ingredient-art { display:block; width:68px; height:106px; }
+.perfume-mixer .mix-ingredient-art svg { width:100%; height:100%; display:block; }
+.perfume-mixer [data-ingredient='bergamot'] { --ingredient:#d9ae3e; } .perfume-mixer [data-ingredient='pear'] { --ingredient:#98ac4f; }
+.perfume-mixer [data-ingredient='rose'] { --ingredient:#c56976; } .perfume-mixer [data-ingredient='jasmine'] { --ingredient:#e0c78c; }
+.perfume-mixer [data-ingredient='cedar'] { --ingredient:#9f5d34; } .perfume-mixer [data-ingredient='vanilla'] { --ingredient:#dfa353; }
+.perfume-mixer .mix-main-bottle { grid-column:3; grid-row:3; min-height:110px; display:flex; flex-direction:column; padding:8px; }
+.perfume-mixer .mix-bottle-art { display:block; width:100%; height:150px; }
+.perfume-mixer .mix-bottle-art svg { display:block; width:100%; height:100%; }
+.perfume-mixer .mix-held { grid-column:3; grid-row:4; text-align:center; font-weight:800; }
+.perfume-mixer .mix-saved { grid-column:1/-1; max-height:84px; overflow:auto; border:1px solid var(--blend-line); border-radius:10px; padding:6px 10px; }
+.perfume-mixer .mix-saved ol { display:flex; flex-wrap:wrap; gap:4px 22px; }
+.perfume-mixer .blend-status, .perfume-mixer .blend-actions { grid-column:1/-1; }
+.mix-wrap { box-sizing:border-box; max-width:calc(100vw - 16px); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.perfume-mixer:focus, .mix-wrap:focus { outline:none; }
+.mix-wrap > h2, .mix-wrap > .blend-request, .mix-wrap > [role='status'], .mix-wrap > .blend-actions { grid-column:1/-1; }
+.mix-wrap .blend-request ol { display:flex; flex-wrap:wrap; gap:2px 24px; margin:.25rem 0; padding-left:1.4rem; }
+.mix-wrap .blend-request p { margin:.25rem 0 0; }
+.mix-wrap .blend-illustration svg { max-height:200px; }
+.perfume-mixer .mix-dropper-cursor { position:fixed; z-index:10; pointer-events:none; transform:translate(-50%,-90%); color:#302f24; }
+.perfume-mixer .mix-dropper-cursor[hidden] { display:none; }
+.perfume-mixer .mix-dropper-cursor svg { width:24px; height:54px; filter:drop-shadow(0 2px 2px #0005); }
+.perfume-mixer .mix-dropper-cursor b { display:grid; place-items:center; position:absolute; top:-4px; right:-15px; min-width:20px; height:20px; padding:0 3px; border-radius:50%; background:#405945; color:#fff; font:800 12px Nunito,sans-serif; }
+@media(pointer:fine) { .perfume-mixer.has-dropper, .perfume-mixer.has-dropper button { cursor:none; } }
+@media(max-height:550px) { .perfume-mixer { padding:8px 12px; gap:4px 8px; font-size:.85rem; } .perfume-mixer h2 { font-size:1.3rem; } .perfume-mixer .mix-ingredient { min-height:70px; } .perfume-mixer .mix-ingredient-art { width:30px; height:38px; } .perfume-mixer .mix-main-bottle { min-height:78px; } .perfume-mixer .mix-bottle-art { height:55px; } .perfume-mixer .mix-saved { max-height:45px; } .mix-wrap .blend-illustration svg { max-height:120px; } }
+@media(max-height:550px) {
+  .perfume-mixer .mix-saved { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 12px; }
+  .perfume-mixer .mix-saved h3 { flex:none; }
+  .perfume-mixer .mix-saved ol { flex:1 1 300px; margin:0; }
+  .perfume-mixer .mix-saved p { margin:0; }
+  .perfume-mixer .mix-saved [hidden] { display:none; }
+}

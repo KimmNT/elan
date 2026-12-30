@@ -3,7 +3,8 @@ import { balance } from '../content/salon.ts'
 import { daySummary } from '../game/report.ts'
 import { spaPhase } from '../game/spa.ts'
 import { review, t, tn } from '../i18n/index.ts'
-import { blendSummary } from '../perfume/blend-i18n.ts'
+import { blendSummary, mixBlendSummary } from '../perfume/blend-i18n.ts'
+import { validMixBlend } from '../content/perfume.ts'
 import './report.css'
 
 const coins = (n: number) => t('{n} coins', { n })
@@ -42,7 +43,8 @@ function storeBill(title: string, shop: ReturnType<typeof daySummary>['spa' | 'p
     '<p>' + t('Level {level} · {reputation} reputation', { level: shop.level, reputation: shop.reputation }) +
     ' · ' + t('{n} missed', { n: shop.missed }) + '</p>' +
     shop.receipts.map(b => '<p>' + b.name + ' · ' + coins(b.total) + ' · ' + '★'.repeat(b.stars) +
-      ('blend' in b ? '<small>' + blendSummary(b.blend) + '</small>' : '') + '</p>').join('') +
+      ('mix' in b && validMixBlend(b.mix) ? '<small>' + mixBlendSummary(b.mix) + '</small>' :
+        'blend' in b ? '<small>' + blendSummary(b.blend) + '</small>' : '') + '</p>').join('') +
     '</details>'
 }
 

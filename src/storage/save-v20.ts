@@ -1,9 +1,11 @@
 import { perfumeLessons, type PerfumeLesson } from '../content/perfume.ts'
 import { perfumeStore, spaStore } from '../content/uniform.ts'
 import type { State } from '../game/api.ts'
+import { clockMinutes } from '../game/clock.ts'
 import { readServiceShop } from './save-spa.ts'
 import { saveV18 } from './save-v18.ts'
 import { readV19 } from './save-v19.ts'
+import { readOldPerfume } from './save-perfume.ts'
 
 export function saveV20(s: State) {
   const previous = saveV18(s)
@@ -13,7 +15,7 @@ export function saveV20(s: State) {
     perfumeLessons: s.perfumeLessons, perfumePermit: s.perfumePermit }
 }
 
-export function readV20(value: unknown): State | null {
+export function readV20(value: unknown, readPerfume = readOldPerfume): State | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const { perfumeLessons: passed, perfumePermit, stores, ...previous } = value as Record<string, unknown>
   if (!Array.isArray(stores) || stores.length < 1 || stores.length > 3) return null
@@ -32,7 +34,7 @@ export function readV20(value: unknown): State | null {
       state.spa = record
       if (uniform != null) state.uniforms[spaStore] = uniform
     } else if (raw?.id === perfumeStore && state.perfumePermit && !state.perfume) {
-      const shop = readServiceShop(raw, state.day, perfumeStore)
+      const shop = readPerfume(raw, state.day, clockMinutes(state))
       if (!shop || shop.lot === state.spa?.lot) return null
       const { uniform, ...record } = shop
       state.perfume = record

@@ -6,8 +6,11 @@ import { lighting } from '../world/lighting.ts'
 import { shopRoom } from '../world/shop-room.ts'
 import type { ShopFinish } from '../game/spa.ts'
 import type { RentalBusiness } from './layout.ts'
+import type { Pot } from '../content/home.ts'
+import type { Point } from './paths.ts'
 
-const roomArt: Record<RentalBusiness, (scene: T.Group) => () => void> = {
+type ShopArt = (() => void) & { setDesks?(centres: readonly Point[]): void }
+const roomArt: Record<RentalBusiness, (scene: T.Group) => ShopArt> = {
   spa: createSpaRoom,
   perfume: createPerfumeRoom,
 }
@@ -36,6 +39,44 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     for (const y of [.1,.92,3.48]) box(scene, x, y, z, w+.15, .075, d+.15, y === .92 ? gold : walnut)
   }
   const releaseRoom = shopRoom(scene, wall, accent, boards)
+  const wings: T.Group[] = []
+  const wingSurfaces: T.PlaneGeometry[] = []
+  const wingFloor = perfume ? boards.clone() : undefined
+  if (wingFloor?.map) {
+    wingFloor.map = wingFloor.map.clone()
+    wingFloor.map.repeat.x *= 3/10.4
+    wingFloor.map.needsUpdate = true
+  }
+  function setDesks(centres: readonly Point[]) {
+    if (!release.setDesks || !wingFloor) return
+    release.setDesks(centres)
+    details.traverse(object => { if (object instanceof T.Mesh) object.castShadow = object.receiveShadow = true })
+    while (wings.length < centres.length-1) {
+      const index = wings.length
+      const x = 6.7+3*index
+      const wing = group(scene,x,0,0)
+      wings.push(wing)
+      box(wing,0,-.17,.6,3,.29,7.28,walnut)
+      const surface = new T.PlaneGeometry(3,7.18)
+      wingSurfaces.push(surface)
+      const tile = new T.Mesh(surface,wingFloor)
+      tile.rotation.x = -Math.PI/2
+      tile.position.set(0,.004,.6)
+      tile.receiveShadow = true
+      wing.add(tile)
+      box(wing,0,1.76,-3,3,3.52,.16,wall)
+      box(wing,0,.46,-3,3,.92,.25,accent)
+      for (const y of [.10,.92,3.48]) box(wing,0,y,-3,3,.075,.31,y === .92 ? gold : walnut)
+      for (const panel of [-1,0,1]) box(wing,panel,.47,-2.86,.84,.7,.055,accent,.015)
+    }
+    wings.forEach((wing,index) => { wing.visible = index < centres.length-1 })
+    scene.children.forEach(object => {
+      if (!(object instanceof T.DirectionalLight) || !object.castShadow) return
+      object.shadow.camera.right = Math.max(object.shadow.camera.right,7+(centres.length-1)*3)
+      object.shadow.camera.updateProjectionMatrix()
+      object.shadow.needsUpdate = true
+    })
+  }
   // Sunlit window on the west wall, brass mullions and a deep sill.
   box(scene,-5.095,2.15,1.22,.06,1.94,3.52,walnut)
   const glass = new T.MeshStandardMaterial({ color: 0xfff1d7, emissive: 0xffddb4, emissiveIntensity: .52 })
@@ -44,8 +85,14 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     box(scene,-5.01,2.16,z,.04,.05,1.07,gold)
   }
   box(scene,-4.98,1.18,1.22,.36,.1,3.65,walnut)
-  plant(scene,-4.55,0,2.62,1.12)
-  if (perfume) plant(scene,4.55,0,-1.37,.94)
+  const shopPlants = new Map<Pot, (dry:boolean)=>void>()
+  const frontPlant = plant(scene,-4.55,0,2.62,1.12)
+  if (perfume) {
+    shopPlants.set('plant',frontPlant)
+    shopPlants.set('benchPot',plant(scene,4.55,0,-1.37,.94))
+    shopPlants.set('window',plant(scene,-4.88,1.23,1.37,.49))
+    shopPlants.set('tillPot',plant(scene,2.75,1.08,2.28,.38))
+  }
   for (const x of [-4.18,4.14]) {
     cylinder(scene,x,3.15,-2.24,.018,.018,.72,gold)
     cylinder(scene,x,2.79,-2.24,.19,.32,.32,ivory)
@@ -85,7 +132,7 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   box(till,.15,1.36,.16,.64,.3,.09,0x333f39)
   box(till,.15,1.36,.213,.54,.19,.02,0xa8c8ae)
   for (let i=0;i<3;i++) box(till,.15,1.24,-.16+i*.08,.48,.02,.04,ivory)
-  flowers(till,-.58,1.1,.09)
+  if (!perfume) flowers(till,-.58,1.1,.09)
   // The cabinet sits against the back wall, outside the walking lanes.
   const rack = group(scene,-4.22,0,-2.47)
   box(rack,0,.83,0,1.31,1.66,.5,walnut)
@@ -100,19 +147,47 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   box(parcel,0,.14,0,.39,.28,.34,accent)
   box(parcel,0,.15,0,.06,.31,.35,gold)
   parcel.visible = false
+  const tillParcel = parcel.clone()
+  scene.add(tillParcel)
+  const marks = new Map<number,T.Group>()
+  const shoe = new T.CircleGeometry(1,14)
+  const mud = new T.MeshBasicMaterial({ color:0x654331,transparent:true,opacity:.57,depthWrite:false })
+  function care(dry: readonly Pot[], dirt: readonly { id:number; at:Point }[]) {
+    for (const [pot,setDry] of shopPlants) setDry(dry.includes(pot))
+    const shown = new Set(dirt.map(spot=>spot.id))
+    for (const [id,mark] of marks) mark.visible = shown.has(id)
+    for (const {id,at} of dirt) {
+      if (marks.has(id)) continue
+      const mark = group(scene,at.x,.021,at.z)
+      mark.rotation.y = (id*.79)%Math.PI
+      for (const [x,z] of [[-.10,.09],[.09,-.12]]) {
+        const sole = new T.Mesh(shoe,mud)
+        sole.rotation.x = -Math.PI/2
+        sole.position.set(x,0,z)
+        sole.scale.set(.069,.138,1)
+        sole.renderOrder = 4
+        mark.add(sole)
+      }
+      marks.set(id,mark)
+    }
+  }
   return {
-    updateLight,
+    updateLight,setDesks,care,
     style(finish: ShopFinish = 'original', cabinet = false) {
       const [a,b,c] = palette[finish]
       wall.color.setHex(a)
       accent.color.setHex(b)
       boards.color.setHex(c)
+      wingFloor?.color.setHex(c)
       rack.visible = cabinet
     },
-    parcel,
+    parcel,tillParcel,
     dispose() {
       release()
       releaseRoom(); updateLight.dispose()
+      for (const surface of wingSurfaces) surface.dispose()
+      wingFloor?.map?.dispose(); wingFloor?.dispose()
+      shoe.dispose(); mud.dispose()
       for (const mat of [wall, accent, boards, glass]) mat.dispose()
       shadowGeometry.dispose(); shadows.forEach(mat => mat.dispose())
       counterModel.traverse(obj => {

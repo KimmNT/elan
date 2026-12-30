@@ -40,11 +40,11 @@ Move with WASD or the arrow keys. In **Settings → Movement**, select **Right-c
 
 The shop HUD shows the day, time, opening status, needs, shop progress and shared coins. Press **B** to open the shared bag, or use the gear for **Settings**. Press **Esc** or choose the menu button for **Resume**, **Computer** and **Walk outside**.
 
-Greet the guest, take their order, use the service station and collect payment at the register. Up to two more guests stand in line. The first guest still waiting moves up when the active visit ends.
+Greet guests, take their orders, use the service station and collect payment at the register. Up to two guests can wait in line. The Perfume Shop can expand to four mixing desks, with one shared wrapping table.
 
-At the scent bar, choose the notes and measure the drops. Your blend is saved so you can pick up at **Gift wrapping** after reloading. Choose a bottle and ribbon and wrap the gift. In the spa, match the requested area and pressure and follow the treatment strokes.
+At a perfume mixing desk, pick up drops from ingredient bottles and pour each into the main bottle in the requested order. You can discard held drops or confirm a restart, but used ingredients are not returned. Saved pours survive reload. Carry the blend to the shared **Gift wrapping** table, choose a bottle and ribbon, and wrap the gift. In the spa, match the requested area and pressure and follow the treatment strokes.
 
-Visit the computer for supplies, Original, Lagoon and Honey finishes, or a 75-coin cabinet that increases supply packs from six to eight. At shop level 4, hire a perfumer or spa technician, greeter and cashier to enable Manager mode. All stores share one clock and wallet. Open **Bills & report** in town for separate totals. Hair Salon is planned.
+The Perfume Shop computer tracks each ingredient in Storage. Buy 50-drop bottles or a five-bottle case for the price of four. Expansion adds mixing desks. At shop level 4, hire perfumers, a greeter and a cashier for Manager mode, or add a cleaner. Manager restock can reorder low ingredients with a delivery surcharge. The 75-coin perfume cabinet raises the daily automatic delivery limit from six to eight. The spa cabinet instead increases oil packs from six to eight treatments. Both shops offer Original, Lagoon and Honey finishes. All stores share one clock and wallet. Open **Bills & report** in town for separate totals. Hair Salon is planned.
 
 Use `npm test` for simulation checks and `npm run build` to type-check and build the pages. Serve the contents of `dist/` on a static web host, or run `npm run preview` locally. The game uses browser modules and needs HTTP.
 

@@ -1,7 +1,8 @@
-import { bases, bottles, hearts, perfumeLessons, requestFor, ribbons, tops, type Blend, type Formula, type PerfumeLesson } from '../content/perfume.ts'
+import { bases, hearts, perfumeLessons, requestFor, tops, type Blend, type Formula, type PerfumeLesson } from '../content/perfume.ts'
 import { perfumeIllustration } from './blend-art.ts'
 import { createBlendBench, layers } from './blend-bench.ts'
 import { blendText as t } from './blend-i18n.ts'
+import { packagingControls } from './blend-wrap.ts'
 import './blend.css'
 
 const mounted = new WeakMap<HTMLElement, () => void>()
@@ -190,8 +191,8 @@ export function startBlend(host: HTMLElement, onFinish: (blend: Blend) => void, 
     } else if (stage === 'drops') {
       showPipettes()
     } else {
-      tools.append(choices('bottle', bottles, bench.packaging.bottle, bench.chooseBottle),
-        choices('ribbon', ribbons, bench.packaging.ribbon, bench.chooseRibbon))
+      tools.append(...packagingControls({ ...bench.packaging, chooseBottle: value => { bench.chooseBottle(value); draw() },
+        chooseRibbon: value => { bench.chooseRibbon(value); draw() } }))
     }
     draw()
     if (moveFocus) hint.focus()

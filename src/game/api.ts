@@ -12,6 +12,7 @@ import type { Look } from '../content/wardrobe.ts'
 import type { UniformPair } from '../content/uniform.ts'
 import type { Lesson } from '../content/study.ts'
 import type { Perfume, PerfumeBill, ServiceShopId, ShopFinish, Spa, SpaBill, SpaRole } from './spa.ts'
+import type { PerfumeIngredient, PerfumeRole } from './perfume.ts'
 import type { Blend, Formula, PerfumeLesson } from '../content/perfume.ts'
 import type { RentalLot } from '../town/layout.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
@@ -258,12 +259,22 @@ export interface SalonGame {
   studyPerfume(lesson: PerfumeLesson, score: number): 'passed' | 'failed' | 'tired' | 'done' | 'unsaved'
   buyPerfumePermit(): 'issued' | 'untrained' | 'poor' | 'done' | 'unsaved'
   openPerfume(lot: RentalLot): boolean
-  beginPerfume(): boolean
-  measurePerfume(formula: Formula): boolean
-  finishPerfume(blend: Blend): boolean
-  collectPerfume(): boolean
+  beginPerfume(id?: number): boolean
+  measurePerfume(formula: Formula, id?: number): boolean
+  finishPerfume(blend: Blend, id?: number): boolean
+  pickPerfumeDrop(id: number, ingredient: PerfumeIngredient): boolean
+  dispensePerfume(id: number): boolean
+  discardPerfumePickup(id: number): boolean
+  discardPerfumeMix(id: number): boolean
+  queuePerfumeWrap(id: number): boolean
+  wrapPerfume(id: number, bottle: Blend['bottle'], ribbon: Blend['ribbon']): boolean
+  collectPerfume(id?: number): boolean
+  buyPerfumeDesk(): boolean
+  buyPerfumeSupply(ingredient: PerfumeIngredient, bulk?: boolean): boolean
+  setPerfumeRestock(on: boolean): boolean
+  carePerfume(target: CareTarget): boolean
   stockPerfume(): boolean
-  hirePerfume(role: SpaRole): boolean
+  hirePerfume(role: PerfumeRole): boolean
   managePerfume(): boolean
   furnishShop(id: ServiceShopId, item: ShopFinish | 'cabinet'): boolean
   // Charges once and saves coins, spent and the box in one write; a failed write puts all three back.

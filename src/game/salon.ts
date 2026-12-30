@@ -12,6 +12,7 @@ import { browserStore, load, persist, sharedStore, type Store } from '../storage
 import { cleanerSpares, floorSpots, isPet, isPot, potIds, visiblePot, pets, validName, wiltShare, type Pet, type PlantStyle, type Pot } from '../content/home.ts'
 import { canManage, greetingSeconds, helperSeconds, hirePrices, initialTeam, managersReady, nextArrival, stationCount } from './team.ts'
 import * as spa from './spa.ts'
+import * as perfume from './perfume.ts'
 import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
@@ -836,7 +837,7 @@ export class Salon implements SalonGame {
     return this.saveShopAction(id, draft => {
       const now = clockMinutes(draft)
       if (id === 'spa') draft.spa = spa.freshShop(id, lot, now, draft.day)
-      else draft.perfume = spa.freshShop(id, lot, now, draft.day)
+      else draft.perfume = perfume.freshPerfume(lot, now, draft.day)
       draft.cash -= price
       return true
     })
@@ -849,13 +850,38 @@ export class Salon implements SalonGame {
   hireSpa(role: spa.SpaRole) { return this.hireServiceShop('spa', role) }
   manageSpa() { return this.manageServiceShop('spa') }
 
-  beginPerfume() { return this.beginServiceShop('perfume') }
-  measurePerfume(formula: Formula) { return this.saveShopAction('perfume', s => spa.measurePerfume(s, formula)) }
-  finishPerfume(blend: Blend) { return this.saveShopAction('perfume', s => spa.finishPerfume(s, blend)) }
-  collectPerfume() { return this.saveShopAction('perfume', s => spa.collectShop(s, s.perfume)) }
-  stockPerfume() { return this.stockServiceShop('perfume') }
-  hirePerfume(role: spa.SpaRole) { return this.hireServiceShop('perfume', role) }
-  managePerfume() { return this.manageServiceShop('perfume') }
+  beginPerfume(id?: number) { return this.saveShopAction('perfume', s => perfume.beginPerfume(s, s.perfume, id)) }
+  measurePerfume(formula: Formula, id?: number) { return this.saveShopAction('perfume', s => perfume.measurePerfumeFormula(s, s.perfume, formula, id)) }
+  finishPerfume(blend: Blend, id?: number) { return this.saveShopAction('perfume', s => perfume.finishPerfumeBlend(s, s.perfume, blend, id)) }
+  pickPerfumeDrop(id: number, ingredient: perfume.PerfumeIngredient) {
+    return this.saveShopAction('perfume', s => perfume.pickPerfumeDrop(s, s.perfume, id, ingredient))
+  }
+  dispensePerfume(id: number) { return this.saveShopAction('perfume', s => perfume.dispensePerfume(s, s.perfume, id)) }
+  discardPerfumePickup(id: number) { return this.saveShopAction('perfume', s => perfume.discardPerfumePickup(s.perfume, id)) }
+  discardPerfumeMix(id: number) { return this.saveShopAction('perfume', s => perfume.discardPerfumeMix(s.perfume, id)) }
+  queuePerfumeWrap(id: number) { return this.saveShopAction('perfume', s => perfume.queuePerfumeWrap(s, s.perfume, id)) }
+  wrapPerfume(id: number, bottle: Blend['bottle'], ribbon: Blend['ribbon']) {
+    return this.saveShopAction('perfume', s => perfume.wrapPerfume(s, s.perfume, id, bottle, ribbon))
+  }
+  collectPerfume(id?: number) { return this.saveShopAction('perfume', s => perfume.collectPerfume(s, s.perfume, id)) }
+  buyPerfumeDesk() { return this.saveShopAction('perfume', s => perfume.buyPerfumeDesk(s, s.perfume)) }
+  buyPerfumeSupply(ingredient: perfume.PerfumeIngredient, bulk = false) {
+    return this.saveShopAction('perfume', s => perfume.buyPerfumeSupply(s, s.perfume, ingredient, bulk))
+  }
+  stockPerfume() {
+    return this.saveShopAction('perfume', s => !!s.perfume && perfume.perfumeIngredients.every(id =>
+      perfume.buyPerfumeSupply(s, s.perfume, id)))
+  }
+  setPerfumeRestock(on: boolean) {
+    return this.saveShopAction('perfume', s => {
+      if (!s.perfume?.team.manager || typeof on !== 'boolean' || s.perfume.restockOn === on) return false
+      s.perfume.restockOn = on
+      return true
+    })
+  }
+  carePerfume(target: CareTarget) { return this.saveShopAction('perfume', s => perfume.carePerfume(s, s.perfume, target)) }
+  hirePerfume(role: perfume.PerfumeRole) { return this.saveShopAction('perfume', s => perfume.hirePerfume(s, s.perfume, role)) }
+  managePerfume() { return this.saveShopAction('perfume', s => perfume.managePerfume(s, s.perfume)) }
   furnishShop(id: spa.ServiceShopId, item: spa.ShopFinish | 'cabinet') {
     return (id === 'spa' || id === 'perfume') && this.saveShopAction(id, s => spa.furnishShop(s, s[id], item))
   }
@@ -1048,7 +1074,7 @@ export class Salon implements SalonGame {
       missed: 0, declined: 0, receipts: [], substitutes: [], spent: 0, cuddled: [], watered: [], trend: collection(this.now()) })
     Object.assign(s.restock, { spent: 0, orders: 0 })
     spa.resetServiceDay(s.spa)
-    spa.resetServiceDay(s.perfume)
+    perfume.resetPerfumeDay(s.perfume, s.day)
     resetDaily(s)
     this.forecast()
   }

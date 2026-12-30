@@ -31,9 +31,8 @@ function rental(id) {
 
 test('perfume guests wait in arrival order across reload, and a failed checkout leaves the queue intact', () => {
   const { game, reload, disk } = rental('perfume')
-  const first = requestFor(game.state.perfume.guest.id)
+  const first = requestFor(game.state.perfume.orders[0].id)
   assert.ok(game.beginPerfume())
-  assert.ok(game.measurePerfume(first))
   game.tick(30)
   const room = reload()
   const queue = room.state.perfume.queue
@@ -41,27 +40,30 @@ test('perfume guests wait in arrival order across reload, and a failed checkout 
   assert.equal(room.state.perfume.missed, 0)
   assert.ok(queue[0].name && queue[1].name)
   assert.ok(queue[0].deadline < queue[1].deadline)
+  assert.ok(room.measurePerfume(first))
+  assert.equal(room.state.perfume.orders.find(o => o.stage === 'waiting').id, 2)
+  const stillWaiting = room.state.perfume.queue
   assert.ok(room.finishPerfume(first))
   const cash = room.state.cash
   const saved = disk.getItem()
   disk.fail = true
   assert.equal(room.collectPerfume(), false)
   assert.equal(room.state.cash, cash)
-  assert.deepEqual(room.state.perfume.queue, queue)
+  assert.deepEqual(room.state.perfume.queue, stillWaiting)
   assert.equal(disk.getItem(), saved)
   disk.fail = false
   assert.ok(room.collectPerfume())
   const next = reload()
-  assert.equal(next.state.perfume.guest.id, 2)
-  assert.equal(next.state.perfume.guest.name, queue[0].name)
-  assert.equal(next.state.perfume.guest.stage, 'waiting')
+  assert.equal(next.state.perfume.orders[0].id, 2)
+  assert.equal(next.state.perfume.orders[0].name, queue[0].name)
+  assert.equal(next.state.perfume.orders[0].stage, 'waiting')
   assert.deepEqual(next.state.perfume.queue.map(guest => guest.id), [3])
   assert.equal(next.collectPerfume(), false)
   assert.ok(next.beginPerfume())
   assert.ok(next.finishPerfume(requestFor(2)))
   assert.ok(next.collectPerfume())
-  assert.equal(next.state.perfume.guest.id, 3)
-  assert.equal(next.state.cash, cash + 90)
+  assert.equal(next.state.perfume.orders[0].id, 3)
+  assert.equal(next.state.cash, cash + next.state.perfume.receipts.reduce((sum, bill) => sum + bill.total, 0))
 })
 
 test('a full spa bench counts turnaways and promotion does not renew a guest’s patience', () => {

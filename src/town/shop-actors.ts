@@ -7,96 +7,15 @@ import type { Salon } from '../game/salon.ts'
 import type { SpaRole, WaitingServiceGuest } from '../game/spa.ts'
 import type { RentalBusiness } from './layout.ts'
 import type { Point } from './paths.ts'
-import { distance, point, shopLayout } from './shop-layout.ts'
+import { shopActorRig } from './shop-actor-rig.ts'
+import { distance, type shopLayout } from './shop-layout.ts'
 
 export function shopActors(scene: T.Scene, game: Salon, id: RentalBusiness, layout: ReturnType<typeof shopLayout>) {
-  const { posts, route, free, stations, details } = layout
+  const { posts, stations, details } = layout
   const { entry, exit, threshold, greet, guide, serviceGuide, technicianIdle, cashierIdle } = posts
   const face = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z)
-  const shadow = new T.CircleGeometry(.36, 28)
-  const shade = new T.MeshBasicMaterial({ color: 0x39241b, transparent: true, opacity: .21, depthWrite: false })
-  const ring = new T.RingGeometry(.32,.37,48)
-  const amber = new T.MeshBasicMaterial({ color: 0xf2bc58, transparent: true, opacity: .9, depthWrite: false })
-  const arrowShape = new T.ConeGeometry(.16,.26,4)
-  const arrowGold = new T.MeshBasicMaterial({ color: 0xffcb49, depthTest: false, depthWrite: false })
-  let elapsed = 0
-  function actor(model: Person, start: Point, player = false) {
-    const mark = player ? new T.Mesh(ring, amber) : new T.Mesh(shadow, shade)
-    mark.rotation.x = -Math.PI / 2
-    scene.add(mark)
-    const root = model.root
-    if (!player) root.traverse(object => {
-      if (object instanceof T.Mesh) object.castShadow = true
-    })
-    const marker = player ? new T.Mesh(arrowShape,arrowGold) : undefined
-    if (marker) {
-      marker.rotation.z = Math.PI
-      marker.position.y = 1.94
-      marker.renderOrder = 10
-      root.add(marker)
-    }
-    root.position.set(start.x,0,start.z)
-    const pos = point(start.x, start.z)
-    let path: Point[] = []
-    let target = start
-    let yaw = 0
-    let bed = 0
-    function go(to: Point, face = 0) {
-      yaw = face
-      if (to === target) return path.at(-1)
-      target = to
-      path = route(pos, to)
-      return path.at(-1)
-    }
-    function stop() {
-      path = []
-      target = { ...pos }
-      yaw = root.rotation.y
-    }
-    function step(dt: number, speed: number, serving = false, lying = false, direction?: Point) {
-      const before = { ...pos }
-      let stride = speed * dt
-      if (direction) {
-        const { x, z } = direction
-        const scale = stride / Math.hypot(x,z)
-        if (free(point(pos.x+x*scale,pos.z))) pos.x += x*scale
-        if (free(point(pos.x,pos.z+z*scale))) pos.z += z*scale
-        yaw = Math.atan2(x,z)
-      }
-      const onBed = lying && !!details.bed && !path.length
-      bed = T.MathUtils.clamp(bed + (onBed ? 1 : -1) * dt * 4, 0, 1)
-      while (!direction && bed === 0 && stride > 0 && path.length) {
-        const next = path[0]
-        const gap = distance(pos,next)
-        if (gap <= stride) {
-          pos.x = next.x
-          pos.z = next.z
-          stride -= gap
-          path.shift()
-        } else {
-          pos.x += (next.x-pos.x)*stride/gap
-          pos.z += (next.z-pos.z)*stride/gap
-          stride = 0
-        }
-      }
-      const moved = distance(before,pos)
-      const walking = moved > .001
-      const facing = walking ? Math.atan2(pos.x-before.x,pos.z-before.z) : yaw
-      mark.visible = bed < .5
-      mark.position.set(pos.x,.052,pos.z)
-      const lift = bed * bed * (3 - 2 * bed)
-      const [bedX, bedY, bedZ] = details.bed ?? [0, 0, 0]
-      root.position.set(T.MathUtils.lerp(pos.x,bedX,lift),bedY*lift,T.MathUtils.lerp(pos.z,bedZ,lift))
-      const yawOffset = Math.atan2(Math.sin(facing - root.rotation.y), Math.cos(facing - root.rotation.y))
-      // Turn along the shortest arc as people reach a counter or face one another.
-      root.rotation.set(0,bed === 1 ? 0 : (root.rotation.y + yawOffset * (1 - Math.exp(-14 * dt)))*(1-lift),-Math.PI/2*lift)
-      if (marker) marker.position.y = 1.94 + Math.sin(elapsed * 4) * .037
-      model.pose(dt, walking, false, undefined, serving && !path.length && !walking && !bed)
-      return moved
-    }
-    return { model, pos, go, stop, step, get arrived() { return path.length === 0 }, get settled() { return bed === 1 },
-      dispose() { mark.removeFromParent(); model.dispose() } }
-  }
+  const rig = shopActorRig(scene, () => layout)
+  const { actor } = rig
   type Actor = ReturnType<typeof actor>
   const owner = actor(new Person(scene,2,'player',game.state.look ?? undefined),posts.owner,true)
   const staff = new Map<SpaRole, Actor>()
@@ -116,7 +35,7 @@ export function shopActors(scene: T.Scene, game: Salon, id: RentalBusiness, layo
     const shop = game.state[id]!
     const order = shop.guest
     const { manager, technicians, greeter, cashier } = shop.team
-    elapsed += dt
+    rig.tick(dt)
     owner.model.mood(unhappy(game.state))
     const moved = owner.step(dt,2.9*walkFactor(game.state),false,false,direction)
     if (moved) game.walk(moved)
@@ -240,7 +159,7 @@ export function shopActors(scene: T.Scene, game: Salon, id: RentalBusiness, layo
       owner.dispose()
       guest?.dispose()
       for (const a of [...staff.values(), ...queued.values(), ...leaving.keys()]) a.dispose()
-      for (const asset of [shadow,shade,ring,amber,arrowShape,arrowGold]) asset.dispose()
+      rig.dispose()
     },
   }
 }

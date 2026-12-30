@@ -39,7 +39,7 @@ for (const version of [15, 16, 17]) {
     assert.deepEqual(game.uniformFor('nails'), version === 17 ? { uniform: 'emerald', apron: 'butter' } : null)
     assert.ok(game.save())
     const upgraded = JSON.parse(store.getItem())
-    assert.equal(upgraded.version, 20)
+    assert.equal(upgraded.version, 21)
     const state = upgraded.state
     assert.equal(state.cash, expected.cash)
     assert.equal(state.clock.elapsed, expected.elapsed)
@@ -100,7 +100,7 @@ test('a rejected upgrade leaves the flat v17 save usable for a later retry', () 
   const retry = new Salon(store, now)
   assert.equal(retry.state.till[0], 2)
   assert.ok(retry.save())
-  assert.equal(JSON.parse(store.getItem()).version, 20)
+  assert.equal(JSON.parse(store.getItem()).version, 21)
 })
 
 test('a stale legacy tab cannot replace a newer nested payment with its old unpaid bill', () => {
@@ -145,7 +145,7 @@ test('v18 and v19 repair an invalid uniform pair without discarding the salon or
 })
 
 test('opening a newer save in an older build cannot replace its stores with a fresh salon', () => {
-  const disk = storage({ version: 21, state: { stores: [{ id: 'nails' }, { id: 'spa' }] } })
+  const disk = storage({ version: 22, state: { stores: [{ id: 'nails' }, { id: 'spa' }] } })
   const before = disk.getItem()
   const game = new Salon(sharedStore(disk), now)
   assert.equal(game.save(), false)

@@ -2,11 +2,91 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { OrthographicCamera, Scene, Vector3 } from 'three'
 import { serviceQueueCapacity } from '../src/game/spa.ts'
+import { perfumeMaxGuests } from '../src/game/perfume.ts'
 import { shopActors } from '../src/town/shop-actors.ts'
+import { perfumeShopActors } from '../src/town/shop-perfume-actors.ts'
 import { distance, fitShopPrompt, shopLayout, shopTask } from '../src/town/shop-layout.ts'
 import { frameIndoorView, indoorHeading } from '../src/world/indoor-view.ts'
 
 const businesses = ['perfume', 'spa']
+
+test('each Perfume expansion adds a reachable mixing and greeting station with one wrapper', () => {
+  for (const count of [1,2,3,4]) {
+    const layout = shopLayout('perfume',count)
+    assert.equal(layout.mixing.length,count)
+    assert.equal(Object.keys(layout.stations).filter(key=>key === 'wrap').length,1)
+    for (const line of [layout.wrapLine,layout.checkoutLine]) {
+      assert.equal(line.length,perfumeMaxGuests)
+      assert.ok(line.every(layout.free))
+    }
+    for (const { spot, greet, guest, centre, key, greeting } of layout.mixing) {
+      assert.equal(layout.free(centre),false,'the desk blocks walking')
+      assert.equal(layout.stations[key],spot)
+      assert.equal(layout.stations[greeting],greet)
+      for (const to of [spot.stand,greet.stand,guest]) {
+        let previous = layout.posts.owner
+        for (const step of layout.route(previous,to)) {
+          assert.ok(layout.clear(previous,step),JSON.stringify({ count,previous,step }))
+          previous = step
+        }
+        assert.ok(distance(previous,to)<.12,JSON.stringify({ count,to,previous }))
+      }
+    }
+  }
+})
+
+test('every staffed desk has a clear handoff route to the shared wrapping and checkout stations', () => {
+  const layout = shopLayout('perfume',4)
+  const { wrap, till } = layout.stations
+  function reaches(from,to) {
+    let previous = from
+    for (const step of layout.route(from,to)) {
+      assert.ok(layout.clear(previous,step),JSON.stringify({ from,to,previous,step }))
+      previous = step
+    }
+    assert.ok(distance(previous,to)<.12,JSON.stringify({ from,to,previous }))
+  }
+  for (const desk of layout.mixing) {
+    reaches(desk.technician,wrap.stand)
+    reaches(wrap.stand,desk.technician)
+    reaches(desk.guest,layout.wrapLine[0])
+  }
+  reaches(layout.wrapLine[0],layout.checkoutLine[0])
+  reaches(wrap.stand,till.stand)
+  reaches(layout.checkoutLine[0],layout.posts.exit)
+})
+
+test('Perfume prompts identify each guest and protect the heads of the wrapping and checkout queues', () => {
+  const scene = new Scene()
+  const layout = shopLayout('perfume',4)
+  const order = (id,name,stage,desk=null,technician=null,bill=null) => ({ id,name,stage,desk,technician,bill })
+  const shop = {
+    orders: [order(1,'Alice','mixing',0),order(2,'Chloe','mixing',3),order(3,'Ben','wrapping',null,1),
+      order(4,'Eva','wrapping'),order(5,'Grace','checkout',null,null,{ total:14 }),order(6,'Daniel','checkout',null,null,{ total:54 })],
+    team: { technicians:['junior','junior'], cashier:true, greeter:true, cleaner:true, manager:false },
+    wrapQueue:[3,4], till:[5,6], queue:[], receipts:[], dry:['plant'], dirt:[0],
+  }
+  const game = { state:{ hunger:100,thirst:100,stamina:100 },walk() {},uniformFor() { return null } }
+  const actors = perfumeShopActors(scene,game,()=>layout)
+  const frame = actors.update(.016,shop)
+  assert.equal(frame.targets.get('bench').guestId,1)
+  assert.equal(frame.targets.get('bench3').guestId,2)
+  assert.equal(frame.targets.has('wrap'),false,'the owner cannot wrap past a technician at the head')
+  assert.equal(frame.targets.get('till').guestId,5)
+  assert.match(frame.targets.get('till').label,/14 coins/)
+  assert.equal(frame.targets.get('plant').ready,true)
+  assert.equal(frame.targets.get('dirt0').ready,true)
+  shop.wrapQueue.shift()
+  shop.orders.splice(2,1)
+  const promoted = actors.update(.016,shop).targets.get('wrap')
+  assert.equal(promoted.guestId,4)
+  assert.equal(promoted.ready,false,'the next guest walks to the wrapper first')
+  let settled
+  for (let i=0;i<120;i++) settled = actors.update(1/60,shop)
+  assert.equal(settled.targets.get('wrap').ready,true)
+  actors.dispose()
+  assert.equal(scene.children.length,0)
+})
 
 test('a tablet exit prompt stays by the mat and clears the owner, guest and bottom HUD', () => {
   const covered = [

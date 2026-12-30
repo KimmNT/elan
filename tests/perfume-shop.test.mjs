@@ -4,6 +4,7 @@ import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { sharedStore } from '../src/storage/progress.ts'
 import { requestFor } from '../src/content/perfume.ts'
+import { perfumeDeliveryLimit } from '../src/game/perfume.ts'
 import { daySummary } from '../src/game/report.ts'
 import { morningSeconds } from '../src/game/clock.ts'
 import { rentalLots } from '../src/town/layout.ts'
@@ -62,10 +63,10 @@ test('perfume lessons and permit are separate, and leasing validates the lot and
   assert.equal(loaded.state.cash, cash - 250)
   assert.equal(loaded.state.perfume.id, 'perfume')
   assert.equal(loaded.state.perfume.lot, 'rentNorth')
-  assert.equal(loaded.state.perfume.stock, 6)
+  assert.equal(loaded.state.perfume.units.pear, 50)
   assert.deepEqual(loaded.state.perfumeLessons, ['notes', 'drops', 'packaging'])
   assert.equal(loaded.state.perfumePermit, true)
-  assert.equal(JSON.parse(disk.getItem()).version, 20)
+  assert.equal(JSON.parse(disk.getItem()).version, 21)
 })
 
 const actions = {
@@ -73,12 +74,12 @@ const actions = {
   perfume: { open: 'openPerfume', begin: 'beginPerfume', finish: 'finishPerfume', collect: 'collectPerfume',
     hire: 'hirePerfume', manage: 'managePerfume' },
 }
-test('carry the measured formula to wrapping through reload, with one kit and one payment', () => {
+test('carry the measured formula to wrapping through reload, with one debit per drop and one payment', () => {
   const disk = storage()
   const game = prepare(disk)
   qualifyPerfume(game)
   assert.ok(game.openPerfume('shop'))
-  const order = requestFor(game.state.perfume.guest.id)
+  const order = requestFor(game.state.perfume.orders[0].id)
   const formula = { top: 'pear', heart: order.heart, base: order.base, drops: [4, 2, 1] }
   assert.equal(game.measurePerfume(formula), false)
   assert.ok(game.beginPerfume())
@@ -86,29 +87,30 @@ test('carry the measured formula to wrapping through reload, with one kit and on
   const unmeasured = disk.getItem()
   disk.fail = true
   assert.equal(game.measurePerfume(formula), false)
-  assert.equal(game.state.perfume.guest.formula, undefined)
+  assert.equal(game.state.perfume.orders[0].formula, undefined)
   assert.equal(disk.getItem(), unmeasured)
   disk.fail = false
   assert.ok(game.measurePerfume(formula))
   const atTable = load(disk)
-  assert.deepEqual(atTable.state.perfume.guest.formula, formula)
-  assert.equal(atTable.state.perfume.stock, 5)
+  const pours = [{ ingredient: formula.top, drops: 4 }, { ingredient: formula.heart, drops: 2 }, { ingredient: formula.base, drops: 1 }]
+  assert.deepEqual(atTable.state.perfume.orders[0].formula.pours, pours)
+  assert.equal(atTable.state.perfume.units.pear, 46)
   assert.equal(atTable.measurePerfume(formula), false)
   assert.equal(atTable.finishPerfume(order), false)
   const packed = { ...order, ...formula }
   const measured = disk.getItem()
   disk.fail = true
   assert.equal(atTable.finishPerfume(packed), false)
-  assert.deepEqual(atTable.state.perfume.guest.formula, formula)
+  assert.deepEqual(atTable.state.perfume.orders[0].formula.pours, pours)
   assert.equal(disk.getItem(), measured)
   disk.fail = false
   assert.ok(atTable.finishPerfume(packed))
   const atTill = load(disk)
-  assert.equal(atTill.state.perfume.guest.formula, undefined)
+  assert.equal(atTill.state.perfume.orders[0].stage, 'checkout')
   assert.ok(atTill.collectPerfume())
   assert.equal(atTill.collectPerfume(), false)
-  assert.deepEqual(atTill.state.perfume.receipts[0].blend, packed)
-  assert.equal(atTill.state.perfume.stock, 5)
+  assert.deepEqual(atTill.state.perfume.receipts[0].mix.pours, pours)
+  assert.equal(atTill.state.perfume.units.pear, 46)
 })
 
 test('the midnight cutoff refuses another measurement and settles the unfinished appointment once', () => {
@@ -117,7 +119,7 @@ test('the midnight cutoff refuses another measurement and settles the unfinished
   qualifyPerfume(game)
   assert.ok(game.openPerfume('shop'))
   assert.ok(game.beginPerfume())
-  const order = requestFor(game.state.perfume.guest.id)
+  const order = requestFor(game.state.perfume.orders[0].id)
   game.tick(1000)
   assert.equal(game.bedtimeDue, true)
   const cutoff = disk.getItem()
@@ -125,8 +127,8 @@ test('the midnight cutoff refuses another measurement and settles the unfinished
   assert.equal(disk.getItem(), cutoff)
   assert.equal(game.sleep(), 'slept')
   const morning = load(disk)
-  assert.equal(morning.state.perfume.guest, null)
-  assert.equal(morning.state.perfume.stock, 5)
+  assert.deepEqual(morning.state.perfume.orders, [])
+  assert.equal(morning.state.perfume.units.pear, 50)
   assert.equal(morning.state.report.perfume.receipts.length, 0)
   assert.equal(morning.state.report.perfume.missed, 8)
 })
@@ -153,8 +155,17 @@ test('each vacant door can host either service and keeps its address after reloa
 function serve(game, id) {
   const action = actions[id]
   assert.ok(game[action.begin]())
-  const result = id === 'spa' ? 95 : requestFor(game.state.perfume.guest.id)
-  assert.ok(game[action.finish](result))
+  if (id === 'spa') assert.ok(game.finishSpa(95))
+  else {
+    const { id, recipe } = game.state.perfume.orders.find(order => order.stage === 'mixing')
+    const requested = requestFor(id)
+    for (const { ingredient, drops } of recipe) {
+      for (let i = 0; i < drops; i++) assert.ok(game.pickPerfumeDrop(id, ingredient))
+      assert.ok(game.dispensePerfume(id))
+    }
+    assert.ok(game.queuePerfumeWrap(id))
+    assert.ok(game.wrapPerfume(id, requested.bottle, requested.ribbon))
+  }
   assert.ok(game[action.collect]())
 }
 for (const id of ['perfume', 'spa']) {
@@ -181,8 +192,14 @@ for (const id of ['perfume', 'spa']) {
     assert.equal(reopened.furnishShop(id, 'cabinet'), false)
     assert.equal(reopened.state.cash, cash - 75)
     assert.equal(reopened.state[id].spent, 325)
-    assert.ok(id === 'spa' ? reopened.stockSpa() : reopened.stockPerfume())
-    assert.equal(reopened.state[id].stock, 14)
+    if (id === 'spa') {
+      assert.ok(reopened.stockSpa())
+      assert.equal(reopened.state[id].stock, 14)
+    } else {
+      assert.equal(perfumeDeliveryLimit(reopened.state.perfume), 8)
+      assert.ok(reopened.buyPerfumeSupply('pear'))
+      assert.equal(reopened.state.perfume.units.pear, 100)
+    }
     assert.ok(reopened.furnishShop(id, 'original'))
     assert.equal(load(disk).state[id].finish, 'original')
   })
@@ -208,9 +225,9 @@ for (const [first, second] of [['spa', 'perfume'], ['perfume', 'spa']]) {
     if (first === 'perfume') {
       game.tick(17)
       const inProgress = load(disk)
-      const guest = inProgress.state.perfume.guest
+      const guest = inProgress.state.perfume.orders[0]
       const request = requestFor(guest.id)
-      assert.equal(guest.stage, 'treatment')
+      assert.equal(guest.stage, 'mixing')
       assert.notEqual(guest.deadline, null)
       assert.equal(inProgress.measurePerfume(request), false)
       assert.equal(inProgress.finishPerfume(request), false)
@@ -222,15 +239,14 @@ for (const [first, second] of [['spa', 'perfume'], ['perfume', 'spa']]) {
     assert.equal(away.state.receipts.length, 4)
     assert.equal(away.state[first].receipts.length, 8)
     assert.equal(away.state[second].receipts.length, 1)
-    assert.equal(away.state[first].restockOrders, 1)
-    assert.equal(away.state[first].restockSpent, first === 'perfume' ? 29 : 22)
-    assert.equal(away.state[first].stock, 6)
-    assert.equal(away.state[second].stock, 5)
-    for (const bill of away.state.perfume.receipts) assert.deepEqual(bill.blend, requestFor(bill.guestId))
+    assert.equal(away.state.spa.restockOrders, first === 'spa' ? 1 : 0)
+    assert.equal(away.state.spa.restockSpent, first === 'spa' ? 22 : 0)
+    assert.equal(away.state.spa.stock, first === 'spa' ? 6 : 5)
+    for (const bill of away.state.perfume.receipts) assert.deepEqual(bill.mix.pours, bill.mix.recipe)
     const summary = daySummary(away.state)
     assert.equal(summary.due[first].total, 58)
     assert.equal(summary.due[second].total, 30)
-    assert.equal(summary.perfume.earned, first === 'perfume' ? 360 : 45)
+    assert.equal(summary.perfume.earned, first === 'perfume' ? 432 : 54)
     const cash = away.state.cash
     assert.ok(away.sleep() === 'slept')
     assert.equal(away.sleep(), 'refused')
@@ -257,46 +273,53 @@ for (const [first, second] of [['spa', 'perfume'], ['perfume', 'spa']]) {
       assert.deepEqual(shortFrames.state[id].receipts, longFrame.state[id].receipts)
       assert.equal(shortFrames.state[id].stock, longFrame.state[id].stock)
     }
+    assert.deepEqual(shortFrames.state.perfume.units, longFrame.state.perfume.units)
     assert.deepEqual(shortFrames.state.receipts, longFrame.state.receipts)
     assert.equal(shortFrames.state.cash, longFrame.state.cash)
     assert.ok(Math.abs(shortFrames.state.hunger - longFrame.state.hunger) < 1e-9)
   })
 }
 
-test('a perfume blend, kit debit and checkout survive reload and refused writes', () => {
+test('a perfume blend, packaging feedback and checkout survive reload and refused writes', () => {
   const disk = storage()
   const game = prepare(disk)
   qualifyPerfume(game)
   assert.ok(game.openPerfume('shop'))
   const cash = game.state.cash
-  assert.ok(game.stockPerfume())
-  assert.equal(game.state.cash, cash - 24)
-  assert.ok(game.beginPerfume())
+  assert.ok(game.buyPerfumeSupply('pear'))
+  assert.equal(game.state.cash, cash - 12)
+  const { id, recipe } = game.state.perfume.orders[0]
+  assert.ok(game.beginPerfume(id))
+  for (const { ingredient, drops } of recipe) {
+    for (let i = 0; i < drops; i++) assert.ok(game.pickPerfumeDrop(id, ingredient))
+    assert.ok(game.dispensePerfume(id))
+  }
+  assert.ok(game.queuePerfumeWrap(id))
   const mixing = load(disk)
-  assert.equal(mixing.state.perfume.stock, 11)
-  assert.equal(mixing.state.perfume.guest.stage, 'treatment')
-  const request = requestFor(mixing.state.perfume.guest.id)
-  const blend = { ...request, ribbon: request.ribbon === 'gold' ? 'sage' : 'gold' }
-  assert.equal(mixing.finishPerfume({ ...blend, drops: [0, 1, 2] }), false)
+  assert.equal(mixing.state.perfume.orders[0].stage, 'wrapping')
+  const request = requestFor(id)
+  const ribbon = request.ribbon === 'gold' ? 'sage' : 'gold'
+  assert.equal(mixing.wrapPerfume(id, 'broken', ribbon), false)
   disk.fail = true
-  assert.equal(mixing.finishPerfume(blend), false)
-  assert.equal(mixing.state.perfume.guest.stage, 'treatment')
+  assert.equal(mixing.wrapPerfume(id, request.bottle, ribbon), false)
+  assert.equal(mixing.state.perfume.orders[0].stage, 'wrapping')
   disk.fail = false
-  assert.ok(mixing.finishPerfume(blend))
+  assert.ok(mixing.wrapPerfume(id, request.bottle, ribbon))
   const paying = load(disk)
   const stale = load(disk)
-  const bill = paying.state.perfume.guest.bill
-  assert.deepEqual(bill.blend, blend)
+  const bill = paying.state.perfume.orders[0].bill
+  assert.deepEqual(bill.mix, { recipe, pours: recipe, bottle: request.bottle, ribbon })
   assert.equal(bill.score, 92)
+  assert.equal(bill.feedback, 'packaging')
   assert.ok(paying.collectPerfume())
   assert.equal(stale.collectPerfume(), false)
   assert.equal(paying.collectPerfume(), false)
   const loaded = load(disk)
   assert.deepEqual(loaded.state.perfume.history[bill.name], [bill])
-  assert.equal(loaded.state.cash, cash - 24 + 45)
+  assert.equal(loaded.state.cash, cash - 12 + 38)
 })
 
-test('a v19 spa pending bill migrates and pays once after a v20 write', () => {
+test('a v19 spa pending bill migrates and pays once after a v21 write', () => {
   const disk = storage()
   const game = prepare(disk)
   qualifySpa(game)
@@ -313,6 +336,6 @@ test('a v19 spa pending bill migrates and pays once after a v20 write', () => {
   assert.equal(migrated.state.perfume, null)
   assert.deepEqual(migrated.state.perfumeLessons, [])
   assert.ok(migrated.collectSpa())
-  assert.equal(JSON.parse(disk.getItem()).version, 20)
+  assert.equal(JSON.parse(disk.getItem()).version, 21)
   assert.equal(load(disk).collectSpa(), false)
 })

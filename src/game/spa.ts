@@ -1,9 +1,12 @@
 import type { State, Team } from './api.ts'
 import { clockMinutes, midnight, opens, shiftEnd } from './clock.ts'
 import { canManage, hirePrices, initialTeam } from './team.ts'
-import { perfumeStore, spaStore } from '../content/uniform.ts'
+import { spaStore } from '../content/uniform.ts'
 import { balance } from '../content/salon.ts'
-import { requestFor, scoreBlend, validBlend, validFormula, type Blend, type Formula } from '../content/perfume.ts'
+import type { Formula } from '../content/perfume.ts'
+import { advancePerfume, closePerfumeForNight, nextPerfumeEvent } from './perfume.ts'
+import type { PerfumeBill, PerfumePour } from './perfume.ts'
+export type { Perfume, PerfumeBill } from './perfume.ts'
 import type { RentalLot } from '../town/layout.ts'
 
 export type SpaRole = 'technician' | 'greeter' | 'cashier'
@@ -28,12 +31,11 @@ export interface SpaBill {
   total: number
 }
 
-export interface PerfumeBill extends SpaBill { blend: Blend }
-
 export interface WaitingServiceGuest {
   id: number
   name: string
   deadline: number // absolute town-clock minute when patience runs out
+  recipe?: PerfumePour[] // only on queued perfume orders migrated from v20
 }
 
 export interface ServiceGuest<B extends SpaBill> {
@@ -68,7 +70,6 @@ export interface ServiceShop<I extends ServiceShopId, B extends SpaBill> {
 
 export type Spa = ServiceShop<typeof spaStore, SpaBill>
 export type SpaGuest = ServiceGuest<SpaBill>
-export type Perfume = ServiceShop<typeof perfumeStore, PerfumeBill>
 export type PerfumeGuest = ServiceGuest<PerfumeBill>
 const guestNames = {
   spa: ['Alice', 'Ben', 'Clara', 'Daniel', 'Eva', 'Finn', 'Grace', 'Hugo'],
@@ -140,7 +141,8 @@ export function spaPhase(s: State): 'morning' | 'open' | 'closing' | 'closed' {
   if (!s.spa && !s.perfume) return 'closed'
   if (minutes < opens) return 'morning'
   if (beforeClose(minutes)) return 'open'
-  return s.spa?.guest || s.perfume?.guest ? 'closing' : 'closed'
+  return s.spa?.guest || s.perfume?.orders.length ||
+    (s.perfume?.team.cleaner && (s.perfume.dry.length || s.perfume.dirt.length)) ? 'closing' : 'closed'
 }
 
 export function furnishShop(s: State, shop: AnyShop | null, item: ShopFinish | 'cabinet') {
@@ -202,40 +204,12 @@ function spaResult(shop: Spa | null, score: number, staff: boolean, minutes: num
   return finishShop(shop, score, bill => bill, staff, minutes)
 }
 
-function perfumeResult(shop: Perfume | null, blend: Blend, staff: boolean, minutes: number) {
-  if (!shop?.guest || !validBlend(blend)) return false
-  const { top, heart, base, drops, bottle, ribbon } = blend
-  return finishShop(shop, scoreBlend(shop.guest.id, blend),
-    bill => ({ ...bill, blend: { top, heart, base, drops: [drops[0], drops[1], drops[2]], bottle, ribbon } }), staff, minutes)
-}
-
 export function finishSpa(s: State, score: number) {
   return spaResult(s.spa, score, false, clockMinutes(s))
 }
 
-export function measurePerfume(s: State, formula: Formula) {
-  const guest = s.perfume?.guest
-  if (guest?.stage !== 'treatment' || guest.deadline !== null || guest.formula ||
-      clockMinutes(s) >= midnight || !validFormula(formula)) return false
-  const { top, heart, base, drops } = formula
-  guest.formula = { top, heart, base, drops: [...drops] }
-  return true
-}
-
-export function finishPerfume(s: State, blend: Blend) {
-  const guest = s.perfume?.guest
-  if (!guest || !validBlend(blend)) return false
-  const f = guest.formula
-  if (f && (f.top !== blend.top || f.heart !== blend.heart || f.base !== blend.base ||
-    f.drops.some((n, i) => n !== blend.drops[i]))) return false
-  if (!perfumeResult(s.perfume, blend, false, clockMinutes(s))) return false
-  delete guest.formula
-  return true
-}
-
-function finishStaff(shop: Spa | Perfume, at: number) {
-  if (shop.id === 'spa') return spaResult(shop, balance.staffQuality, true, at)
-  return !!shop.guest && perfumeResult(shop, requestFor(shop.guest.id), true, at)
+function finishStaff(shop: Spa, at: number) {
+  return spaResult(shop, balance.staffQuality, true, at)
 }
 
 export function collectShop<I extends ServiceShopId, B extends SpaBill>(s: State, shop: ServiceShop<I, B> | null,
@@ -280,10 +254,10 @@ function nextShopEvent(shop: AnyShop | null) {
 }
 
 export function nextServiceEvent(s: State) {
-  return Math.min(nextShopEvent(s.spa), nextShopEvent(s.perfume))
+  return Math.min(nextShopEvent(s.spa), nextPerfumeEvent(s))
 }
 
-function advanceShop(s: State, shop: Spa | Perfume | null) {
+function advanceShop(s: State, shop: Spa | null) {
   if (!shop) return false
   const minutes = clockMinutes(s)
   const due = (deadline: number | null): deadline is number => deadline !== null && dueAt(deadline, minutes)
@@ -310,11 +284,11 @@ function advanceShop(s: State, shop: Spa | Perfume | null) {
 
 export function advanceServiceShops(s: State) {
   const spa = advanceShop(s, s.spa)
-  const perfume = advanceShop(s, s.perfume)
+  const perfume = advancePerfume(s)
   return spa || perfume
 }
 
-function closeShopForNight(s: State, shop: Spa | Perfume | null) {
+function closeShopForNight(s: State, shop: Spa | null) {
   if (!shop) return
   const guest = shop.guest
   if (guest?.stage === 'treatment' && guest.deadline !== null) finishStaff(shop, midnight)
@@ -328,7 +302,7 @@ function closeShopForNight(s: State, shop: Spa | Perfume | null) {
 
 export function closeServiceShopsForNight(s: State) {
   closeShopForNight(s, s.spa)
-  closeShopForNight(s, s.perfume)
+  closePerfumeForNight(s)
 }
 
 export function resetServiceDay(shop: AnyShop | null) {

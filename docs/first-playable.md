@@ -32,7 +32,7 @@ Every place has its own sound under the music. Listen for room air in the salon,
 
 Open **Perfume Shop** and **Massage & Spa** in either order. Enable Manager mode at each existing business, pass three Library lessons for the new service and buy its permit at City Hall. Choose any vacant shop's pin in **3D map** or **Illustrated**, then **View shop**. Confirm the lease, serve a guest and collect payment while the salon keeps running. The [other three businesses](stores-town.md#store-expansion) are planned.
 
-Walk with WASD or the arrows, or click or tap the floor. Select a label to approach, then select it again or press E nearby. Take the guest’s order, work at the scent bar or massage table and collect payment at the register. Measured perfume is saved for the separate Gift wrapping station. Visit the computer for supplies, a new finish, a larger supply cabinet or staff. Enable Manager mode to have staff take over.
+Use the [shop floor controls](../README.md#working-on-the-shop-floor) to take an order, work at the scent bar or massage table and collect payment at the register. Up to two guests stand in line in arrival order. Their patience runs on the shared clock and waiting ends at 17:00. Measured perfume is saved for the separate Gift wrapping station. Visit the computer for supplies, finishes, the supply cabinet or staff. Enable Manager mode to have staff handle visits.
 
 ## On the salon floor
 
@@ -76,6 +76,7 @@ Use untimed input. Pause the salon clock and waiting patience while the owner is
 - [x] Reloading restores a pending bill and the same guest’s order. Reloading after payment cannot pay it again. Persist the receipt, payment and review together.
 - [x] Opening an older save keeps élan as the first owned store. Confirmed orders, the register queue, staff, uniform colours and the owner's purchases carry over. Existing leases keep their original addresses.
 - [x] Reloading a spa appointment preserves the request and oil already used. An unpaid bill survives reload until checkout. All stores settle together at bedtime.
+- [x] The rental queue keeps guest order and patience across reloads. Checkout advances the queue once. Waiting guests leave at closing. See the [queue regressions](../tests/service-queue.test.mjs).
 - [x] Each of five doors accepts either business. A perfume order uses one kit. The finished blend survives reload and appears in the shop’s report after payment.
 - [x] Check station routes, guest arrival, measured fragrance across reload, register payment, computer upgrades and Manager mode in Chrome. See the [project log](project-log.md) for language and input coverage.
 - [ ] Check the walkable shops in both languages on a physical tablet, including rotation during a visit.

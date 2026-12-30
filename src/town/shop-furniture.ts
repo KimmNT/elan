@@ -2,37 +2,40 @@ import * as T from 'three'
 import { box, counter, cylinder, flowers, group, oval, plant, taskLamp } from '../world/props.ts'
 import { createPerfumeRoom } from '../perfume/art.ts'
 import { createSpaRoom } from '../spa/art.ts'
+import { lighting } from '../world/lighting.ts'
+import { shopRoom } from '../world/shop-room.ts'
 import type { ShopFinish } from '../game/spa.ts'
 import type { RentalBusiness } from './layout.ts'
+
+const roomArt: Record<RentalBusiness, (scene: T.Group) => () => void> = {
+  spa: createSpaRoom,
+  perfume: createPerfumeRoom,
+}
 
 export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   const perfume = service === 'perfume'
   const palette = {
-    original: perfume ? [0xe7c6bd, 0x94566a, 0xb98667] : [0xced6be, 0x597367, 0xbd926a],
-    lagoon: [0xb8dbd6, 0x366465, 0x997463],
-    honey: [0xf3dbad, 0xa65238, 0xc5976a],
+    original: perfume ? [0xe7c6bd, 0x94566a, 0xf4e4df] : [0xced6be, 0x597367, 0xf2eadc],
+    lagoon: [0xb8dbd6, 0x366465, 0xdcebe6],
+    honey: [0xf3dbad, 0xa65238, 0xffebce],
   }
   const paint = () => new T.MeshStandardMaterial({ roughness: .85 })
   const wall = paint(), accent = paint(), boards = paint()
   const walnut = 0x6f4739, gold = 0xcda258, ivory = 0xffefd4
   const details = group(scene, 0, 0, 0)
-  const release = (perfume ? createPerfumeRoom : createSpaRoom)(details)
-  scene.add(new T.HemisphereLight(0xfff6e9, 0xd6b695, 1.95))
-  const sun = new T.DirectionalLight(0xffedde, 2.05)
-  sun.position.set(-3, 9, 5)
-  scene.add(sun)
-  scene.background = new T.Color(perfume ? 0xe9d6c9 : 0xdde0cd)
+  const release = roomArt[service](details)
+  details.traverse(object => {
+    if (object instanceof T.Mesh) object.castShadow = object.receiveShadow = true
+  })
+  const updateLight = lighting(scene, { sconces: false })
+  updateLight(0)
   box(scene, 0, -.17, .6, 10.5, .29, 7.28, walnut)
-  for (let i = 0; i < 20; i++) {
-    const x = -4.94 + i * .52
-    box(scene, x, -.03, .6, .518, .06, 7.2, boards, .008)
-    for (const z of [-1.9, .85]) box(scene, x, .002, z + (i % 3) * .68, .51, .005, .012, 0x93674e, 0)
-  }
   for (const [x, z, w, d] of [[0,-3,10.5,.16],[-5.2,.6,.16,7.2]]) {
     box(scene, x, 1.76, z, w, 3.52, d, wall)
     box(scene, x, .46, z, w+.1, .92, d+.1, accent)
     for (const y of [.1,.92,3.48]) box(scene, x, y, z, w+.15, .075, d+.15, y === .92 ? gold : walnut)
   }
+  const releaseRoom = shopRoom(scene, wall, accent, boards)
   // Sunlit window on the west wall, brass mullions and a deep sill.
   box(scene,-5.095,2.15,1.22,.06,1.94,3.52,walnut)
   const glass = new T.MeshStandardMaterial({ color: 0xfff1d7, emissive: 0xffddb4, emissiveIntensity: .52 })
@@ -52,9 +55,6 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     scene.add(lamp)
   }
   // Woven runner, door threshold, reception desk and a dedicated till.
-  for (const [radius,y,color] of [[1,.017,accent],[.95,.022,ivory],[.925,.027,accent]] as const) {
-    oval(scene,-.8,y,1.69,2.29*radius,.009,1.21*radius,color)
-  }
   // Subtle layered contact shadows stay visible without renderer shadow maps.
   const shadowGeometry = new T.CircleGeometry(1, 48)
   const shadows = [new T.MeshBasicMaterial({ color: 0x49352d, transparent: true, opacity: .075, depthWrite: false }),
@@ -63,6 +63,7 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     shadows.forEach((mat, i) => {
       const mesh = new T.Mesh(shadowGeometry, mat)
       mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, .042 + i * .001, z)
+      mesh.renderOrder = 3
       mesh.scale.set(w * (i ? .77 : 1), d * (i ? .77 : 1), 1); scene.add(mesh)
     })
   }
@@ -73,9 +74,8 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   box(scene,0,.015,3.78,1.88,.03,.73,accent)
   for (const x of [-.82,.82]) box(scene,x,.035,3.78,.035,.016,.69,ivory)
   box(scene,0,.045,4.15,2.06,.07,.1,gold)
-  const counterIndex = scene.children.length
-  counter(scene,-4.2,-.16)
-  const counterModel = scene.children[counterIndex]
+  const counterModel = group(scene, 0, 0, 0)
+  counter(counterModel,-4.2,-.16)
   taskLamp(scene,-4.8,1.02,-.38)
   const till = group(scene,3.32,0,2.2)
   box(till,0,.51,0,1.86,1,.87,accent,.09)
@@ -101,6 +101,7 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   box(parcel,0,.15,0,.06,.31,.35,gold)
   parcel.visible = false
   return {
+    updateLight,
     style(finish: ShopFinish = 'original', cabinet = false) {
       const [a,b,c] = palette[finish]
       wall.color.setHex(a)
@@ -111,6 +112,7 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     parcel,
     dispose() {
       release()
+      releaseRoom(); updateLight.dispose()
       for (const mat of [wall, accent, boards, glass]) mat.dispose()
       shadowGeometry.dispose(); shadows.forEach(mat => mat.dispose())
       counterModel.traverse(obj => {

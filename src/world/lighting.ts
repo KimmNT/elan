@@ -34,7 +34,7 @@ export function contact(parent:T.Object3D,x:number,z:number,w:number,d:number,op
   shadow.renderOrder=3
   return shadow
 }
-export function lighting(scene:T.Scene) {
+export function lighting(scene:T.Scene, options?: { sconces?: boolean }) {
   const sky=new T.HemisphereLight(0xfff5e6,0xcaaba0,1.88)
   const sun=new T.DirectionalLight(0xffe5c1,2.32)
   sun.position.set(-6.5,9,4)
@@ -71,7 +71,7 @@ export function lighting(scene:T.Scene) {
   const halo=pool(glow,.35,true)
   const brass=0xae7a42
   const bulb=new T.MeshStandardMaterial({color:0xffe7ad,emissive:0xffc063,emissiveIntensity:1.4})
-  for(const x of [.14,2.37]) {
+  for(const x of options?.sconces === false ? [] : [.14,2.37]) {
     const lamp=group(scene,x,1.86,-3.49)
     box(lamp,0,0,0,.10,.43,.09,brass)
     box(lamp,0,-.14,.11,.05,.05,.22,brass)
@@ -99,7 +99,7 @@ export function lighting(scene:T.Scene) {
   const warm=new T.PointLight(0xffc282,0,6,1.65)
   warm.position.set(.8,2.92,-1.8)
   scene.add(warm)
-  return (progress:number) => {
+  const update = (progress:number) => {
     const late=T.MathUtils.smoothstep(progress,.53,1)
     const dusk=T.MathUtils.smoothstep(progress,.79,1)
     sky.color.copy(dayColor).lerp(nightColor,late)
@@ -113,6 +113,14 @@ export function lighting(scene:T.Scene) {
     windowLight.opacity=.19-.16*dusk
     scene.backgroundIntensity=1-.54*dusk
   }
+  // Shared salon geometry and cached prop materials are deliberately not disposed here.
+  return Object.assign(update, { dispose() {
+    backdrop.map?.dispose(); backdrop.dispose()
+    ground.material.map?.dispose(); ground.material.dispose()
+    glow.dispose(); halo.dispose(); bulb.dispose()
+    windowLight.map?.dispose(); windowLight.dispose(); shafts.geometry.dispose()
+    sun.shadow.dispose()
+  } })
 }
 
 /** Small desk lights without a second set of shadow maps. */

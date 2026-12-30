@@ -1,7 +1,8 @@
 import { balance } from '../content/salon.ts'
 import { type UniformPair } from '../content/uniform.ts'
 import { opens, shiftEnd, midnight } from '../game/clock.ts'
-import { finishes, servicePrices, type Perfume, type ServiceShopId, type Spa, type SpaBill, type SpaGuest } from '../game/spa.ts'
+import { finishes, servicePrices, serviceQueueCapacity,
+  type Perfume, type ServiceShopId, type Spa, type SpaBill, type SpaGuest, type WaitingServiceGuest } from '../game/spa.ts'
 import { canManage } from '../game/team.ts'
 import type { SpaDayReport, Team } from '../game/api.ts'
 import { validBlend, validFormula } from '../content/perfume.ts'
@@ -48,13 +49,23 @@ function validGuest(guest: SpaGuest, id: ServiceShopId) {
     guest.bill!.guestId === guest.id && guest.bill!.name === guest.name
 }
 
+function validQueue(queue: WaitingServiceGuest[], current: SpaGuest | null) {
+  return Array.isArray(queue) && queue.length <= serviceQueueCapacity && (!queue.length || current !== null) &&
+    queue.every((guest, index) => {
+      const before = queue[index - 1]
+      return record(guest) && count(guest.id) && guest.id > (before?.id ?? current?.id ?? 0) &&
+        name(guest.name) && minute(guest.deadline) && guest.deadline <= shiftEnd &&
+        (!before || guest.deadline >= before.deadline)
+    })
+}
+
 /** Reject unknown or inconsistent store records without dropping their progress. */
 export function readServiceShop<I extends ServiceShopId>(raw: unknown, day: number, id: I):
   ((I extends 'spa' ? Spa : Perfume) & { uniform: UniformPair | null }) | null {
   if (!record(raw)) return null
   const spa = raw as (I extends 'spa' ? Spa : Perfume) & { uniform: UniformPair | null }
   const keys = ['id', 'lot', 'team', 'stock', 'level', 'reputation', 'guest', 'receipts', 'history',
-    'arrived', 'nextArrival', 'missed', 'spent', 'restockSpent', 'restockOrders', 'uniform', 'finish', 'cabinet']
+    'arrived', 'nextArrival', 'missed', 'spent', 'restockSpent', 'restockOrders', 'uniform', 'finish', 'cabinet', 'queue']
   if (Object.keys(spa).some(key => !keys.includes(key)) ||
       (spa.finish !== undefined && !finishes.includes(spa.finish)) ||
       (spa.cabinet !== undefined && typeof spa.cabinet !== 'boolean') ||
@@ -64,10 +75,12 @@ export function readServiceShop<I extends ServiceShopId>(raw: unknown, day: numb
       spa.restockSpent > spa.spent || spa.arrived > 8 ||
       (spa.nextArrival !== null && (!minute(spa.nextArrival) || spa.nextArrival >= shiftEnd)) ||
       (spa.guest !== null && !validGuest(spa.guest, id)) ||
+      (spa.queue !== undefined && !validQueue(spa.queue, spa.guest)) ||
       !Array.isArray(spa.receipts) || !spa.receipts.every(bill => validBill(bill, id)) ||
       !record(spa.history) || !Object.entries(spa.history).every(([key, visits]) =>
         name(key) && Array.isArray(visits) && visits.length <= 4 && visits.every(bill => validBill(bill, id) && bill.name === key))) return null
-  const ids = [...spa.receipts.map(bill => bill.guestId), ...(spa.guest ? [spa.guest.id] : [])]
+  const ids = [...spa.receipts.map(bill => bill.guestId), ...(spa.guest ? [spa.guest.id] : []),
+    ...(spa.queue?.map(guest => guest.id) ?? [])]
   if (spa.arrived !== ids.length + spa.missed || new Set(ids).size !== ids.length ||
       ids.some(id => id <= (day - 1) * 8 || id > (day - 1) * 8 + spa.arrived) ||
       (!spa.team.manager && (spa.receipts.some(bill => bill.staff) ||

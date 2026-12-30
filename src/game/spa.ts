@@ -30,6 +30,12 @@ export interface SpaBill {
 
 export interface PerfumeBill extends SpaBill { blend: Blend }
 
+export interface WaitingServiceGuest {
+  id: number
+  name: string
+  deadline: number // absolute town-clock minute when patience runs out
+}
+
 export interface ServiceGuest<B extends SpaBill> {
   id: number
   name: string
@@ -49,6 +55,7 @@ export interface ServiceShop<I extends ServiceShopId, B extends SpaBill> {
   reputation: number
   level: number
   guest: ServiceGuest<B> | null
+  queue?: WaitingServiceGuest[]
   receipts: B[]
   history: Record<string, B[]>
   arrived: number
@@ -68,10 +75,14 @@ const guestNames = {
   perfume: ['Amelia', 'Caleb', 'Chloe', 'Ethan', 'Isabel', 'Jack', 'Nora', 'Oliver'],
 }
 export const spaStockPack = 6
+export const serviceQueueCapacity = 2
 const greeting = 8
+const welcomePatience = 45
+const benchPatience = balance.patience * (shiftEnd - opens) / balance.duration
 const treatment = 25
 const checkout = 12
 const beforeClose = (minutes: number) => minutes < shiftEnd - 1e-7
+const dueAt = (deadline: number, minutes: number) => deadline <= minutes + 1e-7
 
 export function freshShop<I extends ServiceShopId, B extends SpaBill>(
   id: I, lot: RentalLot, minutes: number, day: number,
@@ -86,16 +97,42 @@ export function freshShop<I extends ServiceShopId, B extends SpaBill>(
   return shop
 }
 
-function arriveShop(shop: ServiceShop<ServiceShopId, SpaBill>, minutes: number, day: number) {
+type AnyShop = ServiceShop<ServiceShopId, SpaBill>
+
+function arriveShop(shop: AnyShop, minutes: number, day: number) {
   const guests = guestNames[shop.id]
   const name = guests[(day % guests.length + shop.arrived) % guests.length]
   const id = (day - 1) * guests.length + ++shop.arrived
   shop.nextArrival = minutes + 60 < shiftEnd ? minutes + 60 : null
-  if (shop.guest) {
-    shop.missed++
-    return
-  }
-  shop.guest = { id, name, stage: 'waiting', deadline: Math.min(minutes + (shop.team.manager ? greeting : 45), shiftEnd), bill: null }
+  if (!shop.guest) welcomeShopGuest(shop, { id, name, deadline: shiftEnd }, minutes)
+  else if ((shop.queue?.length ?? 0) < serviceQueueCapacity) {
+    (shop.queue ??= []).push({ id, name, deadline: Math.min(minutes + benchPatience, shiftEnd) })
+  } else shop.missed++
+}
+
+function welcomeShopGuest(shop: AnyShop, guest: WaitingServiceGuest, minutes: number) {
+  const deadline = Math.min(guest.deadline, minutes + (shop.team.manager ? greeting : welcomePatience))
+  shop.guest = { id: guest.id, name: guest.name, stage: 'waiting', deadline, bill: null }
+}
+
+function expireWaitingGuests(shop: AnyShop, minutes: number) {
+  const queue = shop.queue
+  if (!queue?.length) return false
+  let expired = 0
+  while (queue[expired] && dueAt(queue[expired].deadline, minutes)) expired++
+  if (!expired) return false
+  queue.splice(0, expired)
+  shop.missed += expired
+  if (!queue.length) delete shop.queue
+  return true
+}
+
+function promoteWaitingGuest(shop: AnyShop, minutes: number) {
+  expireWaitingGuests(shop, minutes)
+  if (shop.guest || !beforeClose(minutes)) return
+  const guest = shop.queue?.shift()
+  if (guest) welcomeShopGuest(shop, guest, minutes)
+  if (!shop.queue?.length) delete shop.queue
 }
 
 export function spaPhase(s: State): 'morning' | 'open' | 'closing' | 'closed' {
@@ -105,8 +142,6 @@ export function spaPhase(s: State): 'morning' | 'open' | 'closing' | 'closed' {
   if (beforeClose(minutes)) return 'open'
   return s.spa?.guest || s.perfume?.guest ? 'closing' : 'closed'
 }
-
-type AnyShop = ServiceShop<ServiceShopId, SpaBill>
 
 export function furnishShop(s: State, shop: AnyShop | null, item: ShopFinish | 'cabinet') {
   if (!shop) return false
@@ -203,7 +238,8 @@ function finishStaff(shop: Spa | Perfume, at: number) {
   return !!shop.guest && perfumeResult(shop, requestFor(shop.guest.id), true, at)
 }
 
-export function collectShop<I extends ServiceShopId, B extends SpaBill>(s: State, shop: ServiceShop<I, B> | null) {
+export function collectShop<I extends ServiceShopId, B extends SpaBill>(s: State, shop: ServiceShop<I, B> | null,
+  minutes = clockMinutes(s)) {
   if (!shop || shop.guest?.stage !== 'checkout' || !shop.guest.bill) return false
   const bill = shop.guest.bill
   shop.guest = null
@@ -212,6 +248,7 @@ export function collectShop<I extends ServiceShopId, B extends SpaBill>(s: State
   s.cash += bill.total
   shop.reputation += bill.reputation
   shop.level = balance.thresholds.filter(n => n <= shop.reputation).length
+  promoteWaitingGuest(shop, minutes)
   return true
 }
 
@@ -239,7 +276,7 @@ export function manageShop(s: State, shop: AnyShop | null) {
 
 /** The shared clock steps to each shop deadline, including while the owner is away. */
 function nextShopEvent(shop: AnyShop | null) {
-  return Math.min(shop?.nextArrival ?? Infinity, shop?.guest?.deadline ?? Infinity)
+  return Math.min(shop?.nextArrival ?? Infinity, shop?.guest?.deadline ?? Infinity, shop?.queue?.[0]?.deadline ?? Infinity)
 }
 
 export function nextServiceEvent(s: State) {
@@ -249,18 +286,19 @@ export function nextServiceEvent(s: State) {
 function advanceShop(s: State, shop: Spa | Perfume | null) {
   if (!shop) return false
   const minutes = clockMinutes(s)
-  const due = (deadline: number | null): deadline is number => deadline !== null && deadline <= minutes + 1e-7
+  const due = (deadline: number | null): deadline is number => deadline !== null && dueAt(deadline, minutes)
   const guest = shop.guest
-  let changed = false
+  let changed = expireWaitingGuests(shop, minutes)
   if (guest && due(guest.deadline)) {
     const at = guest.deadline
     if (guest.stage === 'waiting') {
       if (!shop.team.manager || !beginShop(s, shop, true, at)) {
         shop.guest = null
         shop.missed++
+        promoteWaitingGuest(shop, at)
       }
     } else if (guest.stage === 'treatment') finishStaff(shop, at)
-    else collectShop(s, shop)
+    else collectShop(s, shop, at)
     changed = true
   }
   if (due(shop.nextArrival)) {
@@ -280,7 +318,9 @@ function closeShopForNight(s: State, shop: Spa | Perfume | null) {
   if (!shop) return
   const guest = shop.guest
   if (guest?.stage === 'treatment' && guest.deadline !== null) finishStaff(shop, midnight)
-  collectShop(s, shop)
+  collectShop(s, shop, midnight)
+  shop.missed += shop.queue?.length ?? 0
+  delete shop.queue
   if (shop.guest) shop.missed++
   shop.guest = null
   shop.nextArrival = null
@@ -293,6 +333,7 @@ export function closeServiceShopsForNight(s: State) {
 
 export function resetServiceDay(shop: AnyShop | null) {
   if (!shop) return
+  delete shop.queue
   Object.assign(shop, {
     guest: null, receipts: [], arrived: 0, nextArrival: opens, missed: 0,
     spent: 0, restockSpent: 0, restockOrders: 0,

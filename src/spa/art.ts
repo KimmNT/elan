@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { canvasMaterial } from '../world/props.ts'
 
 /** Store-specific fixtures. The shared floor owns lighting, actors and navigation. */
 export function createSpaRoom(scene: THREE.Group) {
@@ -20,6 +21,15 @@ export function createSpaRoom(scene: THREE.Group) {
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * .85, radius, height, 16), material(color))
     mesh.position.set(x, y, z); parent.add(mesh); return mesh
   }
+  const sign = canvasMaterial(512, 160, c => {
+    c.fillStyle = '#f4e7d2'; c.fillRect(0,0,512,160)
+    c.strokeStyle = '#b38f60'; c.lineWidth = 5; c.strokeRect(8,8,496,144)
+    c.fillStyle = '#665745'; c.textAlign = 'center'; c.font = '78px Georgia'; c.fillText('élan',256,96)
+    c.font = '22px Georgia'; c.fillText('M A S S A G E  &  S P A',256,128)
+  })
+  box(scene, .35, 3.2, -2.86, 1.85, .44, .07, '#957152')
+  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.72,.34),sign)
+  signFace.position.set(.35,3.2,-2.81); scene.add(signFace)
   // Bed, linen and rolled towels.
   for (const x of [-1.65, 1.05]) for (const z of [-.65, .65]) box(scene, x, .42, z, .16, .84, .16, '#765b49')
   box(scene, -.3, .87, 0, 3.3, .23, 1.7, '#a97f65')
@@ -73,6 +83,7 @@ export function createSpaRoom(scene: THREE.Group) {
 
   return () => {
     scene.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose() })
+    sign.map?.dispose(); sign.dispose()
     materials.forEach(mat => mat.dispose())
   }
 }

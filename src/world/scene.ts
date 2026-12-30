@@ -10,6 +10,7 @@ import { buildRoom, benchX, benchZ, deskX, deskZ, door, till, width, wingWidth, 
 import type { SalonWorld, WorldState } from './index.ts'
 import { createTap, keepPath, type PathOrigin, type Tap } from './tap.ts'
 import { shiftLight } from '../game/clock.ts'
+import { frameIndoorView, indoorHeading, indoorRenderer } from './indoor-view.ts'
 
 type Point = { x: number; z: number }
 type Anchor = { point: Point; height: number; stand: Point; radius?: number; hitOffset?: number }
@@ -86,19 +87,10 @@ export class World implements SalonWorld {
   // labels, so a finger on one cancels a press held on the other.
   constructor(private canvas: HTMLCanvasElement, private onAction: (id: string) => void,
     private canTap: () => boolean = () => true, private tap: Tap = createTap()) {
-    this.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false })
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.4))
-    this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = T.PCFShadowMap
-    this.renderer.toneMapping = T.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = .96
+    this.renderer = indoorRenderer(canvas)
     this.light=lighting(this.scene)
     this.light(0)
-    this.camera.position.set(3.2, 11.4, 12.6)
-    this.camera.lookAt(0, .87, -.18)
-    this.camera.near = .1
-    this.camera.far = 65
-    this.camera.updateMatrixWorld()
+    frameIndoorView(this.camera, 1, { vertical: 9.38, horizontal: 11.95 })
     this.room = buildRoom(this.scene)
     this.broom.visible = false
     cylinder(this.broom,0,.65,0,.022,.022,1.3,0xb57a44)
@@ -771,10 +763,7 @@ export class World implements SalonWorld {
       if (this.player.pose(dt, false, false)) this.redraw = true
       return
     }
-    const forward = this.camera.getWorldDirection(new T.Vector3())
-    forward.y = 0
-    forward.normalize()
-    const heading = new T.Vector3(-forward.z, 0, forward.x).multiplyScalar(right).addScaledVector(forward, up).normalize()
+    const heading = indoorHeading(this.camera, right, up)
     // Hungry or thirsty, the owner walks slower (walkFactor: 0.8 per low need).
     const pace = dt * 2.9 * (this.state.walk ?? 1)
     const dx = heading.x * pace, dz = heading.z * pace
@@ -1004,15 +993,7 @@ export class World implements SalonWorld {
     this.redraw = true
     const expanded = this.stationCount>=3
     const center=expanded ? wingWidth/2 : 0
-    this.camera.position.set(3.2+center,11.4,12.6)
-    this.camera.lookAt(center,.87,-.18)
-    this.camera.updateMatrixWorld()
-    const span = Math.max(expanded?10.6:9.38, (expanded?18.1:11.95) / ratio)
-    this.camera.left = -span * ratio / 2
-    this.camera.right = span * ratio / 2
-    this.camera.top = span / 2
-    this.camera.bottom = -span / 2
-    this.camera.updateProjectionMatrix()
+    frameIndoorView(this.camera, ratio, { x: center, vertical: expanded ? 10.6 : 9.38, horizontal: expanded ? 18.1 : 11.95 })
     this.renderer.setSize(w, h, false)
   }
 

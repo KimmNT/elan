@@ -28,13 +28,13 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - **Perfume Shop.** Pick a top, heart and base note. Use the pipettes to measure one to four drops of each. Select a bottle and ribbon, wrap the gift and finish the blend. Each correct note earns 18 points, each exact measure 10 and each packaging choice 8. One order pays 45 coins. As at the spa, 70% earns two reputation points and a lower score earns one. A pack of six fragrance kits costs 24 coins at the shop computer. A 75-coin cabinet increases packs to eight. Automatic deliveries cost 29 coins each, up to two a day.
 - **Plant Nursery** (added December 28). The proposed service is to grow plants, select one that suits a guest's request and arrange it in a pot.
 - **Supplies.** The Nail supply store stays nail-only. The spa computer sells oil for six treatments at 18 coins. Its 75-coin cabinet increases packs to eight. Manager mode can order two deliveries a day at 22 coins each. A treatment earns 30 coins at checkout. At 70% or better the spa gains two reputation points, otherwise one.
-- **Shop floor.** Use WASD or arrows, click or tap the floor, or select a label to walk to a station. Select it again nearby or press E. Greet the guest, take the order, walk to the service station and meet the guest at the register. The Perfume Shop saves the measured fragrance at the scent bar so you can resume at Gift wrapping after a reload. Change the room finish at the computer for free. Choose Original, Lagoon or Honey. Manager mode lets the team handle visits.
+- **Shop floor.** Follow the [floor controls](../README.md#working-on-the-shop-floor) to greet the guest, take the order, use the service station and collect payment at the register. The Perfume Shop saves the measured fragrance at the scent bar so you can resume at Gift wrapping after a reload. Choose the Original, Lagoon or Honey finish for free at the computer. Manager mode lets the team handle visits.
 - **Study at the Library.** Three short mini-games per service, built like the gym stations. Each passes at 70% or more, retries are free (they cost Stamina, not coins), and a studied service stays studied.
 - **Permit from City Hall.** Issued at once for 100 coins once the service is studied.
 - **Rent the shop.** Opening costs 250 coins; daily rent is 30 on that store's own bill.
 - **Hiring opens at that store's own level 4**, with the same reputation thresholds and hire prices as the salon. Its Manager mode needs a technician, a greeter and a cashier.
 - **Shared and per store.** One wallet for the owner. Each store has its own level, reputation, Storage and restock rules, team, desks, décor, guests and bills. Look, stats, bag, pets, home, settings, studied services and permits belong to the owner.
-- **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report; a shortfall uses the automatic loan once for the total.
+- **One clock.** The whole town runs on the salon clock. At bedtime every store's bills are paid once for that day and listed per store on the closing report. A shortfall uses the automatic loan once for the total.
 
 - The [earlier expansion plan](salon-expansion.md) lists additional service ideas.
 - **Available now.** [Save version 20](adr/0001-store-progress.md) keeps élan as the first owned store and records each leased business with its own address. Older saves carry over the same owner, clock and wallet, along with the salon’s team, stock, orders, unpaid bills, receipts and guest history. The staff uniform unlock stays with the owner and the chosen colours stay with the team.
@@ -42,13 +42,21 @@ Keep small talk optional and easy to leave. A neighbour might suggest a polish c
 - The camera stays inside whichever store the owner is in, so the [playable brief](first-playable.md)'s camera rule still holds. The old sliding two-room camera and mini map are not needed.
 - More stores also answer the old open question of manicure desks beyond four.
 
+### Waiting and checkout at rental shops
+
+The Perfume Shop and spa each have one active visit and room for two guests standing in line. If the line is full, the new guest leaves. The first guest still waiting moves up to the greeting spot after payment or when the active guest leaves. Moving up or reloading never extends a guest's patience.
+
+Guests walk from greeting to the service station, register and exit. Perfume guests may browse before greeting and stop at the wrapping table before checkout. Patience follows the shared clock, including while the owner is away. Guests still waiting leave at 17:00. The current service can finish after closing, and its bill can be paid once. At midnight the shop collects unpaid bills and marks unfinished manual work as missed. Manager mode uses the same queue for staff visits. [Save version 20](adr/0001-store-progress.md#december-30-2026--waiting-guests) preserves the order of the line.
+
 ### New store review
 
-The Perfume Shop passed its functional tests. When the owner compared it with the Nail Salon, its visuals, interface and guided visit felt like a separate game. Use the Nail Salon as the reference for both how a new store looks and how it plays.
+Use the Nail Salon as the visual and gameplay reference for new businesses. The Perfume Shop and Massage & Spa share the floor systems below.
 
-- Reuse the shared camera, lighting, materials, HUD, movement, contextual labels and controls, guest and staff behavior, queues, checkout and relevant simulation. Use the existing UI controls and tokens. Give each store its own identity, service, tools and supplies. Follow the [project instructions](../AGENTS.md).
-- Plan a representative visit early, from arrival and greeting through service and checkout. Before accepting the store, compare screenshots captured in the playable Nail Salon and new store side by side and walk through the visit in each. Match viewport, input method, time of day and staffing so differences in presentation and guidance are easy to see.
-- Flag difficulty to Planning early. Planning discusses simpler options and their tradeoffs with the owner and gets agreement before changing scope or lowering the quality bar.
+- [ ] **Frame the room.** Reuse the [indoor renderer and camera](../src/world/indoor-view.ts) and [lighting](../src/world/lighting.ts). Use the [room shell](../src/world/shop-room.ts) and [materials](../src/world/textiles.ts) to keep the view inside the shop.
+- [ ] **Lay out a visit.** Set the door, waiting line, service station, computer and register in the [shop layout](../src/town/shop-layout.ts). Use [room paths](../src/town/room-paths.ts), the [shop floor](../src/town/shop-floor.ts) and [guest and staff movement](../src/town/shop-actors.ts). Check player and guest routes around the furniture.
+- [ ] **Reuse the interface.** Build on the [store HUD](../src/ui/store-hud.ts), [store HUD styles](../src/ui/store-hud.css), [shared floor styles](../src/ui/floor-hud.css), [bag](../src/ui/bag.ts), [controls](../src/ui/controls/index.ts) and [tokens](../src/ui/controls/tokens.css). Check translated prompts and controls with mouse, keyboard and touch.
+- [ ] **Add the business.** Register the business type separately from its [rental lot](../src/town/layout.ts). Register its service actions in the [rental visit](../src/town/rental-visit.ts) and reuse the [shared service queue and checkout](../src/game/spa.ts). Add requests, service logic, supplies and prices. See the [perfume recipe](../src/content/perfume.ts) and [spa treatment](../src/spa/treatment-session.ts) for examples. Extend [save validation](../src/storage/save-spa.ts) and [store records](../src/storage/save-v20.ts). Check manual and staff visits, paid and unpaid orders after reload, and closing.
+- [ ] **Compare a playable visit.** Walk through arrival, greeting, service and checkout in the Nail Salon and new store. Compare screenshots with the same viewport, input method, time and staffing. Report difficulties to Planning early and follow the [project instructions](../AGENTS.md).
 
 ### Manager mode
 

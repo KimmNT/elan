@@ -114,6 +114,7 @@ export function createBag(host: BagHost) {
   const grid = panel.querySelector<HTMLElement>('.bag-grid')!
   const detail = panel.querySelector<HTMLElement>('.bag-detail')!
   let open = false, selected = 0, shown = '', drawn = '', toastTimer = 0
+  let layerRoot: HTMLElement = document.body
   // The page's other top-level parts, made inert while the bag is open so nothing behind it can take focus or a key.
   let quieted: HTMLElement[] = []
   let wasLow: { hunger: boolean; thirst: boolean; stamina: boolean } | null = null
@@ -236,7 +237,7 @@ export function createBag(host: BagHost) {
     panel.hidden = false
     button.setAttribute('aria-expanded', 'true')
     // The shift keeps running behind the bag; only the page's controls go quiet.
-    quieted = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== panel && el !== toast && !el.inert)
+    quieted = [...layerRoot.children].filter((el): el is HTMLElement => el instanceof HTMLElement && el !== panel && el !== toast && !el.inert)
     for (const el of quieted) el.inert = true
     drawBag()
     focusSlot()
@@ -302,6 +303,13 @@ export function createBag(host: BagHost) {
   window.addEventListener('keyup', e => { if (open) e.stopImmediatePropagation() }, true)
 
   return {
+    /** Move the same bag into a top-layer shop dialog, then restore it on exit. */
+    mount(root: HTMLElement, target: HTMLElement) {
+      close()
+      layerRoot = root
+      target.append(bar)
+      root.append(panel, toast)
+    },
     /** Redraw the bar (cheap when nothing changed); call every frame. Closes the bag if it may no longer be open. */
     update() {
       if (open && (!host.game() || !host.allowed())) close()

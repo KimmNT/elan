@@ -112,3 +112,19 @@ dialog.spa-visit {
   .spa-work .spa-treatment-work { gap: 4px; }
   .spa-work .spa-treatment canvas { max-height: 36dvh; width: auto; max-width: 100%; margin-inline: auto; }
 }
+
+/* The same full-room floor and floating glass controls as the nail salon. */
+.spa-floor:not([hidden]) { display:block; position:relative; height:100%; }
+.spa-scene { position:absolute; inset:0; width:100%; height:100%; }
+.spa-scene .shop-pin { position:absolute; min-height:44px; max-width:min(200px,28vw); font-size:.89em; border:0; border-radius:11px; background:#302f2bd9; color:#fffcf7; }
+.spa-scene .shop-pin.next:not(.near) { background:#302f2bd9; color:#fffcf7; }
+.spa-scene .shop-pin.near, .spa-scene .shop-pin.next.near { color:#382f22; background:#ffedcb; outline:1px solid #c5945e; box-shadow:inset 0 0 0 2px #fff6e5,0 4px 12px #4f25153d; }
+.spa-desk[hidden] { display:none; }
+.spa-desk:not([hidden]) { position:absolute; z-index:3; inset:50% auto auto 50%; transform:translate(-50%,-50%); display:block; box-sizing:border-box; width:min(36rem,92vw); max-height:min(88dvh,700px); padding:clamp(18px,3vw,30px); border:1px solid #d9c5a4; border-radius:18px; background:linear-gradient(145deg,#fffdf6,#f7efe0); color:#302e28; box-shadow:0 0 0 100vmax #231e1775,0 20px 90px #1b100a52; overflow:auto; }
+.spa-desk h2 { font:600 1.55rem/1.2 Fraunces,serif; margin:0 0 .8rem; }
+.spa-desk .spa-next { color:#526457; }
+.spa-desk .spa-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:1rem; }
+.spa-desk .spa-result { margin-top:.6rem; }
+.spa-visit .store-hud button.glass { background:#252a25f2; color:#fffaf0; }
+.spa-visit .store-needs .needs .bag-button { background:#2c2620d9; color:#fffcf7; }
+.spa-visit .store-hud button:focus-visible { outline:3px solid #dbaa65; outline-offset:3px; }

@@ -36,7 +36,11 @@ Turn on Manager mode at every store you own and walk outside from élan. Choose 
 
 #### Working on the shop floor
 
-Move with WASD or the arrow keys, or click or tap the floor. Select a label once to walk over, then again to interact. You can also press E nearby. Greet the guest, take their order, walk to the service station and meet them at the register to collect payment.
+Move with WASD or the arrow keys. In **Settings → Movement**, select **Right-click to move** to right-click the floor or a station to walk there. Left-click a nearby label or its station, or press **E** to act. You can also press **Tab** to focus a label and **Enter** to select it. With touch or pen, tap the floor to walk. Tap a distant label to approach, then tap it again when in reach.
+
+The shop HUD shows the day, time, opening status, needs, shop progress and shared coins. Press **B** to open the shared bag, or use the gear for **Settings**. Press **Esc** or choose the menu button for **Resume**, **Computer** and **Walk outside**.
+
+Greet the guest, take their order, use the service station and collect payment at the register. Up to two more guests stand in line. The first guest still waiting moves up when the active visit ends.
 
 At the scent bar, choose the notes and measure the drops. Your blend is saved so you can pick up at **Gift wrapping** after reloading. Choose a bottle and ribbon and wrap the gift. In the spa, match the requested area and pressure and follow the treatment strokes.
 

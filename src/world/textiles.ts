@@ -221,8 +221,13 @@ export function flatPrint(parent:T.Object3D, material:T.MeshStandardMaterial, x:
   parent.add(face)
   return face
 }
+export function salonRug(parent:T.Object3D, x=.37, y=.009, z=1.01) {
+  const rug=flatPrint(parent,canvasMaterial(1024,700,print),x,y,z,4.14,2.87)
+  rug.renderOrder=1
+  return rug
+}
 export function rugs(scene:T.Scene) {
-  flatPrint(scene,canvasMaterial(1024,700,print),.37,.009,1.01,4.14,2.87).renderOrder=1
+  salonRug(scene)
   const welcome=canvasMaterial(256,320,c=>{
     c.fillStyle='#566452'
     c.fillRect(0,0,256,320)

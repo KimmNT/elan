@@ -1,3 +1,4 @@
+@import './floor-hud.css';
 @font-face{font-family:Nunito;src:url('../../landing/fonts/nunito.woff2') format('woff2');font-weight:200 1000;font-display:swap}
 @font-face{font-family:Fraunces;src:url('../../landing/fonts/fraunces.woff2') format('woff2');font-weight:100 900;font-display:swap}
 /* Vietnamese letters live in separate files, loaded only when a page shows them. */
@@ -14,7 +15,6 @@ button{border:0;border-radius:9px;background:#e6dece;padding:.62em 1.06em;font-w
 button:enabled:hover{box-shadow:inset 0 0 0 100vw #bba17b35}
 button:disabled{opacity:.61;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid #dbaa65;outline-offset:3px}
-.glass{padding:.62em 1em;border-radius:14px;color:#fffcf7;background:var(--glass);box-shadow:inset 0 0 0 1px #ffe0ac40,0 4px 12px #241c1229}
 .row{display:flex;align-items:center;gap:.75em}
 .left{left:var(--g)} .right{right:var(--g)}
 .upper,.lower{position:fixed}
@@ -23,9 +23,6 @@ button:focus-visible,a:focus-visible{outline:3px solid #dbaa65;outline-offset:3p
 #stars{color:#f7d898}
 #clock,#cash,#quality{font-variant-numeric:tabular-nums}
 #clock{border-left:1px solid #ffffff48;padding-left:.8em}
-.controls{font-size:.86em;gap:.6em}
-kbd{font:700 .92em Nunito,sans-serif;padding:.16em .44em;border:1px solid #ffffff4f;border-radius:5px}
-kbd+kbd{margin-left:.65em}
 #task{max-width:56vw;text-align:right}
 #tasks button{background:#ffefd3;color:#363028;font-size:.9em;padding:.3em .65em;white-space:nowrap}
 #tasks #decorate{background:transparent;color:#ffefd3;border:1px solid #ffffff40}
@@ -55,11 +52,7 @@ kbd+kbd{margin-left:.65em}
 .pin.chore:after,.pin.chore.near:after{border-top-color:#374333e8}
 .pin.chore.near{color:#fffdf5;background:#435439;outline:2px solid #e7dbbd}
 .pin.travel{opacity:.72}
-.pin{position:fixed;transform:translate(-50%,-100%);font-size:.89em;padding:.46em .75em;white-space:nowrap;background:#302f2bd9}
-.pin::after{content:'';position:absolute;left:50%;bottom:-.41em;transform:translateX(-50%);border:.45em solid transparent;border-top-color:#302f2bd9;border-bottom:0}
 .primary{background:var(--sage);color:#fffdf7;box-shadow:inset 0 1px 0 #fff3,0 2px 5px #30271623}
-.pin.near{color:#382f22;background:#ffedcb;outline:1px solid #c5945e;box-shadow:inset 0 0 0 2px #fff6e5,0 4px 12px #4f25153d}
-.pin.near:after{border-top-color:#ffedcb}
 #notice,#guide,#loading{position:fixed;left:50%;transform:translateX(-50%);text-align:center}
 #notice{top:calc(var(--g) + 3.4em);max-width:80vw;background:#41352e}
 #loading{top:45%}
@@ -114,8 +107,7 @@ small,.muted{display:block;color:#6a6050;font-weight:570}
 .pin.chore span{max-width:min(10em,18vw);overflow:hidden;text-overflow:ellipsis}
 
 /* Brass linework and warm paper carry the floor palette into the close-up. */
-.symbol{width:1.18em;height:1.18em;stroke-width:1.85;flex:none;vertical-align:middle}
-.pin,.prompt,.actions button,.profile span,.tastes span{display:flex;align-items:center;gap:.49em}
+.prompt,.actions button,.profile span,.tastes span{display:flex;align-items:center;gap:.49em}
 .pin{font-weight:820;border-radius:11px}
 .pin>span {overflow:hidden;text-overflow:ellipsis;max-width:min(15em,27vw)}
 .pin:not(.near) .symbol,.prompt .symbol,.wallet .symbol,#menu .symbol,#settings .symbol{color:var(--honey)}

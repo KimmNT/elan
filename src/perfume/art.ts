@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { canvasMaterial } from '../world/props.ts'
 
 /** Store-specific fixtures. The shared floor owns lighting, actors and navigation. */
 export function createPerfumeRoom(scene: THREE.Group) {
@@ -43,23 +44,20 @@ export function createPerfumeRoom(scene: THREE.Group) {
       if (y > .83) box(center, y - .055, -2.18, 1.95, .018, .035, '#f7d4a2', false, true)
       if (y < 2.8) for (let i = 0; i < 6; i++) bottle(center - .88 + i * .35, y + .05, -2.2, i + Math.round(y * 10))
     }
-    // Slim flutes in the cabinet base.
+    // Solid cabinet bases support the decorative flutes.
+    box(center, .43, -2.66, 2.3, .76, .42, '#694943')
     for (let i = 0; i < 13; i++) box(center - .96 + i * .16, .46, -2.4, .035, .68, .035, '#946c59')
   }
-  // Vintage sign: brass stroke lettering avoids a canvas or external texture.
+  // Match the salon's framed serif wordmark, with a shop-specific subtitle.
   box(0, 2.54, -2.76, 1.9, .7, .09, '#78524d')
-  box(0, 2.54, -2.70, 1.78, .58, .035, '#e9d8c3')
-  const letters: Record<string, number[][]> = {
-    P:[[0,0,0,1],[0,1,1,1],[1,1,1,.5],[0,.5,1,.5]], E:[[0,0,0,1],[0,1,1,1],[0,.5,.8,.5],[0,0,1,0]],
-    R:[[0,0,0,1],[0,1,1,1],[1,1,1,.55],[0,.55,1,.55],[.45,.55,1,0]], F:[[0,0,0,1],[0,1,1,1],[0,.5,.8,.5]],
-    U:[[0,1,0,0],[0,0,1,0],[1,0,1,1]], M:[[0,0,0,1],[0,1,.5,.45],[.5,.45,1,1],[1,1,1,0]]
-  }
-  const word = 'PERFUME'
-  for (let i = 0; i < word.length; i++) for (const [x1,y1,x2,y2] of letters[word[i]]) {
-    const dx = (x2-x1)*.14, dy = (y2-y1)*.23
-    const stroke = box(-.75+i*.22+(x1+x2)*.07, 2.42+(y1+y2)*.115, -2.67, .018, Math.hypot(dx,dy), .018, '#a67c46', true)
-    stroke.rotation.z = -Math.atan2(dx,dy)
-  }
+  const sign = canvasMaterial(512, 160, c => {
+    c.fillStyle = '#f4e7d2'; c.fillRect(0,0,512,160)
+    c.strokeStyle = '#b38f60'; c.lineWidth = 5; c.strokeRect(8,8,496,144)
+    c.fillStyle = '#665745'; c.textAlign = 'center'; c.font = '78px Georgia'; c.fillText('élan',256,96)
+    c.font = '22px Georgia'; c.fillText('P E R F U M E',256,128)
+  })
+  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(1.78,.58), sign)
+  signFace.position.set(0,2.54,-2.7); scene.add(signFace)
   // Freestanding scent bar and gift wrapping counter.
   box(-.9, .49, -.35, 2.3, .98, .95, '#6e4b42')
   for (let x = -1.95; x < .2; x += .11) cylinder(x, .49, .14, .026, .026, .91, '#8e6555')
@@ -95,6 +93,7 @@ export function createPerfumeRoom(scene: THREE.Group) {
 
   return () => {
     scene.traverse(object => { if (object instanceof THREE.Mesh) object.geometry.dispose() })
+    sign.map?.dispose(); sign.dispose()
     materials.forEach(mat => mat.dispose())
   }
 }

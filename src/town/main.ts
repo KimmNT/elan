@@ -416,10 +416,11 @@ if (trip) {
     bar: needsBar,
     game: () => (away ? null : game),
     // Going to bed (the walk home included): no bag, so nothing in it can stop the walk or be used at 00:00.
-    allowed: () => !away && !dawn && !business && !bedLocked() && !roomBusy() && !current && !dialog.open && mode === 'walk',
+    allowed: () => !away && !dawn && !bedLocked() && !roomBusy() && (business ? !business.paused : !current && !dialog.open && mode === 'walk'),
     release: () => {
       map?.walk.stop()
       map?.room?.stop()
+      business?.stop()
     },
   })
   // élan's coins, beside the bag: the salon keeps earning (and the owner spends) while out, so the number follows the
@@ -789,13 +790,13 @@ const settingsHost: SettingsHost = {
 }
 // Both panels pause the clock and release movement inputs until dismissed.
 let panelTrigger = settingsButton
-function openPanel(trigger: HTMLButtonElement, label: string, title: string, body: string) {
+function openPanel(trigger: HTMLButtonElement, label: string, title: string, body: string, settings = trigger === settingsButton) {
   panelTrigger = trigger
   map?.walk.stop()
   map?.room?.stop()
   settingsPanel.innerHTML = '<div class="label">' + label + '</div><h1 id="settings-title">' + title + '</h1>' +
     body + '<div class="settings-actions"><button class="primary" type="button">' + t('Resume') + '</button></div>'
-  if (trigger === settingsButton) bindSettings(settingsPanel, settingsHost)
+  if (settings) bindSettings(settingsPanel, settingsHost)
   settingsPanel.querySelector<HTMLButtonElement>('.settings-actions button')!.onclick = () => settingsPanel.close()
   settingsPanel.showModal()
   settingsPanel.scrollTop = 0
@@ -807,7 +808,8 @@ settingsButton.onclick = () => {
   if (canOpenPanel()) openPanel(settingsButton, 'élan', t('Settings'), settingsBody(settingsHost))
 }
 settingsPanel.onclose = () => {
-  panelTrigger.focus()
+  if (business) business.focusScene()
+  else panelTrigger.focus()
   // The E prompt was hidden while the panel showed; show it again for whatever the owner stands at.
   if (inStore) roomPrompt(map?.room?.near ?? null)
 }
@@ -918,6 +920,7 @@ function closeShop() {
   map.interior(false)
   if (business) {
     const { lot } = business
+    bag?.mount(document.body, find('#needs'))
     business.dispose()
     business = null
     sound?.setPlace('street')
@@ -946,7 +949,13 @@ function visitShop(lot: RentalLot) {
     params.set('at', lot)
     writeParams()
     sound?.setPlace('salon')
-    business = visitBusiness(ownerGame, tenant, lot, active, closeShop)
+    business = visitBusiness(ownerGame, tenant, lot, active, closeShop, {
+      mount: (root, bar) => bag?.mount(root, bar),
+      busy: () => !!bag?.open || roomBusy(),
+      settings: trigger => {
+        if (!bag?.open && canOpenPanel() && active()) openPanel(trigger, 'élan', t('Settings'), settingsBody(settingsHost), true)
+      },
+    })
   }
   if (tenantAt(lot)) return enter()
   map.interior(true)

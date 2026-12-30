@@ -36,6 +36,8 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Station** is a workspace where one customer receives a **service** at a time.
 
+**Waiting line** holds guests in arrival order until they can begin their visit. In the Perfume Shop and spa, up to two guests stand in line alongside one active visit.
+
 **Appointment** is one guest’s visit from welcome through checkout.
 
 **Consultation** is the conversation at a **station** where the guest requests a design or asks for three recommendations.

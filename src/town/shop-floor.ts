@@ -102,10 +102,13 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     return !!layout.stations[key] && (key === 'computer' || key === 'door' || !!targets.get(key)?.ready)
   }
 
+  function isScentBar(key: Station) {
+    return layout.mixing.some(desk => desk.key === key)
+  }
+
   function walkTo(target: Point, origin: PathOrigin, face = 0) {
-    if (!allowed() || disposed) return
+    if (!allowed() || disposed || !layout.free(target)) return
     stop()
-    if (!layout.free(target)) return
     const endpoint = owner.go(target,face)
     if (!endpoint) return
     rightClick = mouseMovement()
@@ -144,7 +147,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     button.append(shape,label)
     button.onclick = event => {
       const type = (event as PointerEvent).pointerType ?? ''
-      if (!clickGate.swallows(key,type,performance.now())) use(key,event.detail === 0)
+      if (!clickGate.swallows(key,type,performance.now())) use(key,isScentBar(key) || event.detail === 0)
     }
     let touchGuestId: number | undefined
     button.addEventListener('pointerdown',event => {
@@ -238,14 +241,14 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     return selected
   }
 
-  function walkFloor(event: PointerEvent, origin: PathOrigin) {
+  function floorPoint(event: PointerEvent) {
     resize()
     const rect = canvas.getBoundingClientRect()
     if (!rect.width || !rect.height) return
     const cursor = new T.Vector2((event.clientX-rect.left)/rect.width*2-1,1-(event.clientY-rect.top)/rect.height*2)
     ray.setFromCamera(cursor,camera)
     const target = ray.ray.intersectPlane(ground,new T.Vector3())
-    if (target) walkTo(point(target.x,target.z),origin)
+    if (target) return point(target.x,target.z)
   }
 
   host.addEventListener('contextmenu',event => { if (mouseMovement()) event.preventDefault() },{ signal })
@@ -256,10 +259,11 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       tap.down(event)
     } else if (event.button === 2 && mouseMovement()) {
       event.preventDefault()
-      resize()
+      const target = floorPoint(event)
       const key = hit(event.clientX,event.clientY)
-      if (key) approach(key,'mouse')
-      else walkFloor(event,'mouse')
+      // The scent bar pin handles its own clicks. Its larger canvas hit area overlaps the aisle.
+      if (key && !(isScentBar(key) && target && layout.free(target))) approach(key,'mouse')
+      else if (target) walkTo(target,'mouse')
     } else if (event.button === 0) {
       pressed = { id: event.pointerId, x: event.clientX, y: event.clientY }
     }
@@ -274,7 +278,10 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   },{ signal })
   canvas.addEventListener('pointerup',event => {
     if (event.pointerType !== 'mouse') {
-      if (tap.up(event)) walkFloor(event,'tap')
+      if (tap.up(event)) {
+        const target = floorPoint(event)
+        if (target) walkTo(target,'tap')
+      }
       return
     }
     const start = pressed

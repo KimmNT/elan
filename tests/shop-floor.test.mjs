@@ -6,11 +6,52 @@ import { perfumeMaxGuests } from '../src/game/perfume.ts'
 import { shopActors } from '../src/town/shop-actors.ts'
 import { perfumeShopActors } from '../src/town/shop-perfume-actors.ts'
 import { shopFurniture } from '../src/town/shop-furniture.ts'
+import { shopActorRig } from '../src/town/shop-actor-rig.ts'
+import { Person } from '../src/world/people.ts'
 import { shopFrameDue, shopShadowDue } from '../src/town/shop-frame.ts'
 import { distance, fitShopPrompt, shopLayout, shopTask } from '../src/town/shop-layout.ts'
 import { frameIndoorView, indoorHeading } from '../src/world/indoor-view.ts'
 
 const businesses = ['perfume', 'spa']
+
+test('WASD and a floor click reach the rear of every scent bar from its right aisle', () => {
+  for (const count of [1,2,3,4]) {
+    const layout = shopLayout('perfume',count)
+    const camera = new OrthographicCamera()
+    frameIndoorView(camera,1200/780,layout.frame)
+    const north = indoorHeading(camera,0,1)
+    const scene = new Scene()
+    const rig = shopActorRig(scene,() => layout)
+    for (const desk of layout.mixing) {
+      const label = `${count} desks, ${desk.key}`
+      const side = { x:desk.centre.x+1.4,z:.52 }
+      const behindSide = { x:side.x,z:-1.42 }
+      const atDesk = layout.stations[desk.key].stand
+      assert.equal(layout.free(desk.centre),false,label)
+      assert.equal(layout.free({ x:desk.centre.x+1,z:desk.centre.z }),false,label)
+      const keyboard = rig.actor(new Person(scene,0,'player'),side,true)
+      for (let frame=0;frame<42;frame++) {
+        keyboard.step(1/60,2.9,false,false,north)
+        assert.ok(layout.free(keyboard.pos),label)
+      }
+      assert.ok(keyboard.pos.z < -1.22,`W must reach the rear aisle: ${label}`)
+      keyboard.dispose()
+
+      assert.ok(layout.clear(side,behindSide),`visible side aisle must stay open: ${label}`)
+      const mouse = rig.actor(new Person(scene,0,'player'),side,true)
+      for (const target of [behindSide,atDesk]) {
+        assert.deepEqual(mouse.go(target),target,label)
+        for (let frame=0;frame<180 && !mouse.arrived;frame++) {
+          mouse.step(1/60,2.9)
+          assert.ok(layout.free(mouse.pos),label)
+        }
+        assert.ok(distance(mouse.pos,target) < .01,label)
+      }
+      mouse.dispose()
+    }
+    rig.dispose()
+  }
+})
 
 test('shop movement draws on every 60 Hz tick for both keyboard and floor paths', () => {
   for (const input of ['keyboard','mouse']) {

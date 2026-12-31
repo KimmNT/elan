@@ -4,6 +4,7 @@ import type { RentalBusiness } from './layout.ts'
 import type { IndoorFrame } from '../world/indoor-view.ts'
 import type { Pot } from '../content/home.ts'
 import { perfumeMaxGuests } from '../game/perfume.ts'
+import { scentBarSize } from '../perfume/fixtures.ts'
 
 export const point = (x: number, z: number) => ({ x, z })
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -85,7 +86,7 @@ const stores: Record<RentalBusiness, LayoutDetails> = {
     bench: spot(point(-.94,-1.43),point(-.9,-.35),1.78,'Scent bar','Pipette'),
     service: point(-.9,.72), technicianIdle: point(1.09,-1.42), apron: 0x865364,
     maleGuests: ['Caleb','Ethan','Jack','Oliver'],
-    obstacles: [[-.9,-.35,1.47,.79],[3.2,-.8,1.14,.84],[4.55,-1.37,.55,.58]],
+    obstacles: [[3.2,-.8,1.14,.84],[4.55,-1.37,.55,.58]],
     browse: { stand: point(-2.9,-1.51), look: point(-2.35,-2.4) },
     packing: {
       station: spot(point(2.94,.19),point(3.2,-.8),1.82,'Gift wrapping','Ribbon'),
@@ -153,7 +154,9 @@ export function shopLayout(id: RentalBusiness, deskCount = 1) {
   }
   // Footprints include clearance for the owner's shoulders.
   const obstacles: Footprint[] = [...commonObstacles,...details.obstacles]
-  for (const desk of mixing.slice(1)) obstacles.push([desk.centre.x,desk.centre.z,1.47,.79])
+  for (const { centre } of mixing) {
+    obstacles.push([centre.x,centre.z,scentBarSize.width/2+.22,scentBarSize.depth/2+.25])
+  }
   function free({ x, z }: Point) {
     return x >= -4.8 && x <= 4.8+addedWidth && z >= -1.8 && z <= 3.85 &&
       !obstacles.some(([cx, cz, w, d]) => Math.abs(x - cx) < w && Math.abs(z - cz) < d)

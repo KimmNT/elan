@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { canvasMaterial } from '../world/props.ts'
+import { scentBarSize } from './fixtures.ts'
 
 /** Store-specific fixtures. The shared floor owns lighting, actors and navigation. */
 export function createPerfumeRoom(scene: THREE.Group) {
@@ -64,11 +65,16 @@ export function createPerfumeRoom(scene: THREE.Group) {
   scene.add(desk); target = desk
   box(-.9, .49, -.35, 2.3, .98, .95, '#6e4b42')
   for (let x = -1.95; x < .2; x += .11) cylinder(x, .49, .14, .026, .026, .91, '#8e6555')
-  box(-.9, 1.02, -.35, 2.45, .12, 1.08, '#dfc5ac')
+  box(-.9, 1.02, -.35, 2.45, .12, scentBarSize.depth, '#dfc5ac')
   box(-.9, 1.09, -.35, 1.55, .035, .55, '#ae877a')
   for (const x of [-1.97,.17]) cylinder(x, 1.12, -.35, .055, .055, .04, '#cba66c', true)
   for (let i = 0; i < 6; i++) bottle(-1.625 + i * .29, 1.11, -.35, i, 1.12)
-  for (const part of desk.children) { part.position.x += .9; part.position.z += .35 }
+  const widthScale = scentBarSize.width/2.45
+  for (const part of desk.children) {
+    part.position.x = (part.position.x+.9)*widthScale
+    part.position.z += .35
+    part.scale.x *= widthScale
+  }
   desk.position.set(-.9, 0, -.35)
   target = scene
   const deskCopies: THREE.Group[] = []

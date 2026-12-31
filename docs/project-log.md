@@ -17,6 +17,11 @@ Read this before editing. Use the [session setup](../README.md#codex-sessions) a
 | Platform | The playable build needs WebGL 2 on a desktop (keyboard and mouse) or a tablet (touch, since 2026-12-25). Phones can use the landing page; the salon pauses below 650 px wide or 420 px tall. | Tablet play was checked only in Playwright touch emulation. Try a real iPad or Android tablet: tap walking, the label double tap, painting by finger, and that the page never zooms or scrolls. |
 | Save scope | Pulling source does not copy player progress. Each browser profile and origin has its own local save. Confirmed orders survive refresh, individual brush strokes reset. | Use a consistent local URL. Test migrations in a disposable browser profile. Never clear a player's live save to reproduce an issue. |
 
+## 2026-12-31 - Drawn perfume workbench
+
+- **Owner decision and reproduction.** Open the Perfume Shop mixing and wrapping workbench. The owner found the existing imagery too AI-like and requested original dimensional drawings that match the game's 3D visual style. Art and Gameplay replaced the tabletop objects and background with custom SVG artwork while preserving the existing controls and logic.
+- **Checks.** Engine reported all 465 tests passed. After the final artwork adjustments, the production build passed with the existing large-chunk warning. In a disposable English production visit at 1520 x 690 with native Intel WebGL, Playtest mixed Rose 1, Jasmine 2 and Vanilla 5, tried all paper and decoration choices, checked that each updated the SVG preview without image elements, and received one 54-coin payment for a perfect order. In a standalone 4195 panel at 740 x 450 with Vietnamese and touch emulation, all six ingredient and eight wrapping choice centers hit their controls and neither view overflowed horizontally. Visual captures show the drawn workbench and wrapping shelves. This panel check did not exercise a complete touch visit. Physical tablet verification remains open.
+
 ## 2026-12-31 - Perfume tabletop
 
 - **Decision.** The owner requested a tabletop workbench using the Nail Salon hand view as a visual reference. Six ingredient bottles surround the central bottle. Gift wrapping offers four papers and four decorations. The player guides describe the updated tabletop and wrapping choices.

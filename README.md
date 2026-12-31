@@ -34,6 +34,8 @@ The **Staff uniform** (150 coins, bought once at the Décor store) dresses every
 
 Turn on Manager mode at every store you own and walk outside from élan. Choose your next business at the Library and pass three lessons with at least 70% each. Each completed attempt costs 15 Stamina. Select the same business at City Hall for a 100-coin permit. Visit any vacant **For rent** pin, select **View shop** and confirm the lease. It costs 250 coins upfront and 30 daily. The standalone town demo only previews storefronts.
 
+The Perfume Shop uses a tabletop with six ingredient bottles and a central bottle. Gift wrapping offers four papers and four decorations.
+
 #### Working on the shop floor
 
 Move with WASD or the arrow keys. In **Settings → Movement**, select **Right-click to move** to right-click the floor or a station to walk there. Left-click a nearby label or its station, or press **E** to act. You can also press **Tab** to focus a label and **Enter** to select it. With touch or pen, tap the floor to walk. Tap a distant label to approach, then tap it again when in reach.
@@ -42,7 +44,7 @@ The shop HUD shows the day, time, opening status, needs, shop progress and share
 
 Greet guests, take their orders, use the service station and collect payment at the register. Up to two guests can wait in line. The Perfume Shop can expand to four mixing desks, with one shared wrapping table.
 
-At a perfume mixing desk, pick up drops from ingredient bottles and pour each into the main bottle in the requested order. You can discard held drops or confirm a restart, but used ingredients are not returned. Saved pours survive reload. Carry the blend to the shared **Gift wrapping** table, choose a bottle and ribbon, and wrap the gift. In the spa, match the requested area and pressure and follow the treatment strokes.
+At a perfume mixing desk, pick up drops from ingredient bottles and pour each into the main bottle in the requested order. You can discard held drops or confirm a restart, but used ingredients are not returned. Saved pours survive reload. Carry the blend to the shared **Gift wrapping** table, choose the requested paper and decoration, and finish the gift. In the spa, match the requested area and pressure and follow the treatment strokes.
 
 The Perfume Shop computer tracks each ingredient in Storage. Buy 50-drop bottles or a five-bottle case for the price of four. Expansion adds mixing desks. At shop level 4, hire perfumers, a greeter and a cashier for Manager mode, or add a cleaner. Manager restock can reorder low ingredients with a delivery surcharge. The 75-coin perfume cabinet raises the daily automatic delivery limit from six to eight. The spa cabinet instead increases oil packs from six to eight treatments. Both shops offer Original, Lagoon and Honey finishes. All stores share one clock and wallet. Open **Bills & report** in town for separate totals. Hair Salon is planned.
 

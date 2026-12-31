@@ -87,7 +87,7 @@ export function showLease(host: HTMLElement, { state, lot, confirm, close }: Lea
     const ready = requirements.every(([ok]) => ok)
     const intro = document.createElement('p')
     intro.textContent = service === 'perfume'
-      ? text('Blend a custom scent, fill the bottle and wrap it for your guest.', 'Pha hương theo yêu cầu, chiết vào chai và gói quà cho khách.')
+      ? text('Mix the requested fragrance drop by drop, then wrap the bottle with your guest’s choice of paper and decoration.', 'Pha từng giọt theo công thức khách yêu cầu, rồi gói chai bằng giấy và món trang trí khách chọn.')
       : text('Match the pressure and strokes your guest requests.', 'Chọn lực và động tác mát-xa theo yêu cầu của khách.')
     const price = document.createElement('strong')
     price.className = 'lease-price'

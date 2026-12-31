@@ -12,6 +12,8 @@ type Preview = {
   /** Optional ordered-mix color and fill; legacy previews retain their existing scale. */
   mixColor?: string
   fillFraction?: number
+  /** The workbench supplies its own shelf and table around the bottle. */
+  transparentScene?: boolean
 }
 
 const pigments: Record<Note, readonly [number, number, number]> = {
@@ -67,10 +69,10 @@ export function perfumeIllustration(id: string, preview: Preview) {
       </linearGradient>
       <clipPath id="${id}-vessel"><path d="${glass}"/></clipPath>
     </defs>
-    <rect width="300" height="230" rx="14" fill="url(#${id}-wash)"/>
+    ${preview.transparentScene ? '' : `<rect width="300" height="230" rx="14" fill="url(#${id}-wash)"/>
     <path d="M16 202H283M16 205H283" stroke="#a39269" stroke-opacity=".48" stroke-width=".7"/>
     <path d="M54 193c6-27 5-50-7-70m8 53c-8-8-16-12-21-24 13 4 18 11 21 24m-3-15c9-8 13-17 13-25-8 5-13 15-13 25m-4-15c-10-8-16-9-19-19 10 4 16 8 19 19m-2-17c3-11-1-20-6-26-2 13 1 19 6 26" fill="#a6a27b" fill-opacity=".58" stroke="#6e7653" stroke-width="1"/>
-    <path d="M244 176c7-19 13-36 28-48m-17 31c7 1 16-3 22-12-11 2-17 6-22 12m5-9c-3-8-3-14 0-20 3 7 4 14 0 20" fill="#b5ab7d" fill-opacity=".62" stroke="#868056" stroke-width="1"/>
+    <path d="M244 176c7-19 13-36 28-48m-17 31c7 1 16-3 22-12-11 2-17 6-22 12m5-9c-3-8-3-14 0-20 3 7 4 14 0 20" fill="#b5ab7d" fill-opacity=".62" stroke="#868056" stroke-width="1"/>`}
     <ellipse cx="152" cy="202" rx="98" ry="9" fill="#65513a" opacity=".13"/>
     ${wrapped ? `<g class="blend-gift">
       <path d="M173 100l18-14h65l15 18v91h-98z" fill="#b2b89a" stroke="#64725b" stroke-width="1.4"/>

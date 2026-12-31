@@ -3,8 +3,9 @@ import { balance } from '../content/salon.ts'
 import { daySummary } from '../game/report.ts'
 import { spaPhase } from '../game/spa.ts'
 import { review, t, tn } from '../i18n/index.ts'
-import { blendSummary, mixBlendSummary } from '../perfume/blend-i18n.ts'
-import { validMixBlend } from '../content/perfume.ts'
+import { blendSummary, blendText, mixBlendSummary, mixFeedbackText, mixSummary, packagingSummary } from '../perfume/blend-i18n.ts'
+import { packagingFor, requestFor } from '../content/perfume.ts'
+import type { PerfumeBill } from '../game/perfume.ts'
 import './report.css'
 
 const coins = (n: number) => t('{n} coins', { n })
@@ -43,9 +44,23 @@ function storeBill(title: string, shop: ReturnType<typeof daySummary>['spa' | 'p
     '<p>' + t('Level {level} · {reputation} reputation', { level: shop.level, reputation: shop.reputation }) +
     ' · ' + t('{n} missed', { n: shop.missed }) + '</p>' +
     shop.receipts.map(b => '<p>' + b.name + ' · ' + coins(b.total) + ' · ' + '★'.repeat(b.stars) +
-      ('mix' in b && validMixBlend(b.mix) ? '<small>' + mixBlendSummary(b.mix) + '</small>' :
-        'blend' in b ? '<small>' + blendSummary(b.blend) + '</small>' : '') + '</p>').join('') +
+      ('mix' in b || 'blend' in b ? perfumeReceiptDetails(b) : '') + '</p>').join('') +
     '</details>'
+}
+
+function perfumeReceiptDetails(bill: PerfumeBill) {
+  let detail: string
+  if ('mix' in bill) {
+    const legacy = 'bottle' in bill.mix ? requestFor(bill.guestId) : undefined
+    const packaging = legacy
+      ? blendText('bottle') + ' · ' + blendText(legacy.bottle) + ', ' + blendText('ribbon') + ' · ' + blendText(legacy.ribbon)
+      : packagingSummary(packagingFor(bill.guestId))
+    detail = '<small>' + blendText('request') + ' · ' + mixSummary(bill.mix.recipe) + ' · ' + packaging + '</small>' +
+      '<small>' + blendText('savedPours') + ' · ' + mixBlendSummary(bill.mix) + '</small>'
+  } else detail = '<small>' + blendSummary(bill.blend) + '</small>'
+  const feedback = bill.feedback ? '<small>' + mixFeedbackText(bill.feedback) + '</small>' : ''
+  const tip = bill.tip ? '<small>' + t('Tip') + ' · ' + coins(bill.tip) + '</small>' : ''
+  return detail + feedback + tip
 }
 
 function dayDetails(r: State) {

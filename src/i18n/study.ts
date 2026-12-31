@@ -8,7 +8,7 @@ export const studyVi: Record<string, string> = {
   'Choose the packaging': 'Chọn bao bì',
   'Choose the requested fragrance note.': 'Chọn tầng hương theo yêu cầu.',
   'Measure the requested number of drops.': 'Đong số giọt theo yêu cầu.',
-  'Choose the requested bottle or ribbon.': 'Chọn chai hoặc ruy băng theo yêu cầu.',
+  'Choose the requested wrapping paper or decoration.': 'Chọn giấy gói hoặc món trang trí theo yêu cầu.',
   'Your perfume permit is ready. Visit any vacant shop.': 'Bạn đã có giấy phép nước hoa. Hãy đến một cửa hàng còn trống.',
   'All lessons passed. Visit City Hall to buy your perfume permit.': 'Đã hoàn thành cả ba bài học. Đến Tòa thị chính để mua giấy phép nước hoa.',
   'A Perfume Shop permit costs {cost} coins.': 'Giấy phép cửa hàng nước hoa có giá {cost} xu.',

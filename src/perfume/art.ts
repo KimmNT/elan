@@ -107,18 +107,12 @@ export function createPerfumeRoom(scene: THREE.Group) {
   box(2.55, .55, .25, 1.65, 1.1, 1.05, '#765047')
   for (let x = 1.82; x < 3.35; x += .12) cylinder(x, .53, .79, .028, .028, 1, '#926958')
   box(2.55, 1.13, .25, 1.78, .12, 1.18, '#d7b69d')
-  box(2.15, 1.26, .22, .46, .18, .36, '#d7acac')
-  box(2.15, 1.36, .22, .08, .025, .37, '#ead8bc')
-  box(2.73, 1.23, .07, .48, .1, .38, '#eee2ce')
-  box(3.03, 1.25, .42, .23, .16, .2, '#b78385')
-  // A separate wrapping station with paper, ribbon spools and a gift bag.
-  box(2.73, 1.295, .07, .07, .025, .39, '#c69c69', true)
+  box(2.55, 1.201, .47, 1.15, .02, .48, '#e9d6c4')
+  // Ribbon spools and a dried sprig stay on the wrapping counter between orders.
   for (const [x,color] of [[2.9,'#cba587'],[3.13,'#b7878e']] as const) {
     cylinder(x, 1.24, -.14, .09, .09, .12, color)
     cylinder(x, 1.31, -.14, .045, .045, .025, '#dfc29a', true)
   }
-  box(2.1, 1.31, -.04, .27, .3, .16, '#e7cbb7')
-  box(2.1, 1.31, .048, .04, .3, .015, '#b99069', true)
   cylinder(3.08,1.33,.0,.09,.07,.3,'#e9d6c4')
   for (let i=0;i<3;i++) {
     const stem=box(3.08+(i-1)*.05,1.59,0,.012,.34,.012,'#798a6d'); stem.rotation.z=(i-1)*.25

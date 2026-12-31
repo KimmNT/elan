@@ -1,5 +1,5 @@
 import type { UniformPair } from '../content/uniform.ts'
-import { bottles, ribbons } from '../content/perfume.ts'
+import { validMixBlend } from '../content/perfume.ts'
 import { opens, shiftEnd, midnight } from '../game/clock.ts'
 import { canManage } from '../game/team.ts'
 import {
@@ -28,8 +28,7 @@ function bill(v: PerfumeBill) {
       (v.technician !== undefined && (!count(v.technician) || v.technician >= 4 || !v.staff))) return false
   if (!('mix' in v)) return v.total === 45
   const pay = perfumePayout(v.score)
-  return object(v.mix) && pours(v.mix.recipe) && v.mix.recipe.length > 0 &&
-    pours(v.mix.pours) && v.mix.pours.length > 0 && bottles.includes(v.mix.bottle) && ribbons.includes(v.mix.ribbon) &&
+  return validMixBlend(v.mix) && pours(v.mix.recipe) &&
     (v.feedback === undefined || ['perfect', 'ingredient', 'measure', 'order', 'packaging'].includes(v.feedback)) &&
     v.tier === pay.tier && (v.legacyRate === true ? v.total === 45 && v.tip === 0 : v.total === pay.total && v.tip === pay.tip)
 }

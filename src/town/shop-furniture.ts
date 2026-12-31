@@ -16,6 +16,22 @@ const roomArt: Record<RentalBusiness, (scene: T.Group) => ShopArt> = {
   perfume: createPerfumeRoom,
 }
 
+function wrappedBottle(bottle: T.Group) {
+  const ribbon = 0xa35f79
+  box(bottle,0,.15,0,.27,.27,.17,0xdcaeb7,.045)
+  box(bottle,0,.153,.092,.13,.096,.012,0xffecd4,.008)
+  cylinder(bottle,0,.299,0,.058,.076,.06,0xc8a06c)
+  box(bottle,0,.361,0,.135,.078,.127,0x976b49,.016)
+  box(bottle,0,.219,0,.285,.033,.185,ribbon,.008)
+  for (const side of [-1,1]) {
+    const loop = oval(bottle,side*.044,.247,.11,.054,.024,.017,ribbon)
+    loop.rotation.z = side*.36
+    const tail = box(bottle,side*.024,.201,.106,.026,.075,.011,ribbon,.005)
+    tail.rotation.z = side*.25
+  }
+  oval(bottle,0,.234,.125,.024,.021,.016,ribbon)
+}
+
 function batchFixtureParts(group: T.Group, retired: Set<T.BufferGeometry>) {
   const batches = new Map<T.Material,T.Mesh[]>()
   for (const part of group.children) {
@@ -176,8 +192,7 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     }
   }
   const parcel = group(scene,perfume ? 3.2 : 3.32,perfume ? 1.2 : 1.1,perfume ? -.51 : 2.2)
-  box(parcel,0,.14,0,.39,.28,.34,accent)
-  box(parcel,0,.15,0,.06,.31,.35,gold)
+  if (perfume) wrappedBottle(parcel)
   parcel.visible = false
   const tillParcel = parcel.clone()
   scene.add(tillParcel)

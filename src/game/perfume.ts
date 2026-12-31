@@ -12,7 +12,7 @@ type Formula = content.Formula
 export type PerfumeIngredient = content.Ingredient
 export type PerfumePour = content.Pour
 export type PerfumeFormula = content.MixFormula
-export type PerfumeMix = content.MixBlend
+export type PerfumeMix = content.SavedMixBlend
 export type PerfumeRole = 'technician' | 'greeter' | 'cashier' | 'cleaner'
 interface PerfumeReceipt extends SpaBill {
   feedback?: content.MixFeedback | 'packaging'
@@ -336,11 +336,10 @@ export function measurePerfumeFormula(s: State, shop: Perfume | null, formula: F
   return true
 }
 
-function settleBlend(s: State, shop: Perfume, order: PerfumeOrder, bottle: Blend['bottle'], ribbon: Blend['ribbon'], at: number) {
-  const mix: PerfumeMix = { ...order.formula!, bottle, ribbon }
-  const requested = content.requestFor(order.id)
+function settleBlend(s: State, shop: Perfume, order: PerfumeOrder, pack: content.Packaging | content.LegacyPackaging, at: number) {
+  const mix: PerfumeMix = { ...order.formula!, ...pack }
   const mixScore = content.scoreMix(mix.recipe, mix.pours)
-  const packaging = (bottle === requested.bottle ? 8 : 0) + (ribbon === requested.ribbon ? 8 : 0)
+  const packaging = content.packagingScore(order.id, pack)
   const score = Math.round(mixScore * .84 + packaging)
   const feedback = content.mixFeedback(mix.recipe, mix.pours)
   const pay = perfumePayout(score)
@@ -360,27 +359,33 @@ function settleBlend(s: State, shop: Perfume, order: PerfumeOrder, bottle: Blend
   schedulePerfume(s, shop, at)
 }
 
-export function wrapPerfume(s: State, shop: Perfume | null, id: number, bottle: Blend['bottle'], ribbon: Blend['ribbon']) {
+function completeWrap(s: State, shop: Perfume | null, id: number, pack: content.Packaging | content.LegacyPackaging) {
   const order = shop && find(shop, id)
   if (!shop || !order?.formula || shop.wrapQueue[0] !== id || order.technician !== null ||
-      clockMinutes(s) >= midnight || !content.bottles.includes(bottle) || !content.ribbons.includes(ribbon)) return false
-  settleBlend(s, shop, order, bottle, ribbon, clockMinutes(s))
+      clockMinutes(s) >= midnight) return false
+  settleBlend(s, shop, order, pack, clockMinutes(s))
   return true
+}
+
+export function wrapPerfume(s: State, shop: Perfume | null, id: number, paper: content.Paper, decoration: content.Decoration) {
+  const pack = { paper, decoration }
+  return content.validPackaging(pack) && completeWrap(s, shop, id, pack)
 }
 
 export function finishPerfumeBlend(s: State, shop: Perfume | null, blend: Blend, id?: number) {
   if (!shop || !content.validBlend(blend)) return false
+  const pack = { bottle: blend.bottle, ribbon: blend.ribbon }
   const wrapping = find(shop, id ?? shop.wrapQueue[0])
   if (wrapping?.stage === 'wrapping') {
     const expected = formulaPours(blend)
     const actual = wrapping.formula!.pours
     if (expected.length !== actual.length ||
         expected.some((p, i) => p.ingredient !== actual[i].ingredient || p.drops !== actual[i].drops)) return false
-    return wrapPerfume(s, shop, wrapping.id, blend.bottle, blend.ribbon)
+    return completeWrap(s, shop, wrapping.id, pack)
   }
   const mixing = find(shop, id) ?? (id === undefined ? shop.orders.find(o => o.stage === 'mixing') : undefined)
   return !!mixing && measurePerfumeFormula(s, shop, blend, mixing.id) &&
-    wrapPerfume(s, shop, mixing.id, blend.bottle, blend.ribbon)
+    completeWrap(s, shop, mixing.id, pack)
 }
 
 export function collectPerfume(s: State, shop: Perfume | null, id?: number, at = clockMinutes(s)) {
@@ -524,8 +529,7 @@ export function advancePerfume(s: State) {
       resumeStaffMix(shop, order)
       moveToWrap(s, shop, order, at)
     } else if (order.stage === 'wrapping') {
-      const pack = content.requestFor(order.id)
-      settleBlend(s, shop, order, pack.bottle, pack.ribbon, at)
+      settleBlend(s, shop, order, content.packagingFor(order.id), at)
     } else collectPerfume(s, shop, order.id, at)
     changed = true
   }
@@ -544,8 +548,7 @@ export function closePerfumeForNight(s: State) {
   while (shop.wrapQueue.length) {
     const order = find(shop, shop.wrapQueue[0])!
     if (order.technician === null) { shop.wrapQueue.shift(); continue }
-    const pack = content.requestFor(order.id)
-    settleBlend(s, shop, order, pack.bottle, pack.ribbon, midnight)
+    settleBlend(s, shop, order, content.packagingFor(order.id), midnight)
   }
   while (shop.till.length) collectPerfume(s, shop, shop.till[0], midnight)
   shop.missed += shop.orders.length + (shop.queue?.length ?? 0)

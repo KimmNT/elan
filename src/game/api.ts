@@ -13,7 +13,7 @@ import type { UniformPair } from '../content/uniform.ts'
 import type { Lesson } from '../content/study.ts'
 import type { Perfume, PerfumeBill, ServiceShopId, ShopFinish, Spa, SpaBill, SpaRole } from './spa.ts'
 import type { PerfumeIngredient, PerfumeRole } from './perfume.ts'
-import type { Blend, Formula, PerfumeLesson } from '../content/perfume.ts'
+import type { Blend, Decoration, Formula, Paper, PerfumeLesson } from '../content/perfume.ts'
 import type { RentalLot } from '../town/layout.ts'
 export type Item = 'decor' | 'lamp' | 'speed' | 'desk' | 'wing' | 'fourth' | 'tech' | 'senior' | Exclude<PlantStyle, 'sage'>
 export type CareTarget = Pot | Pet | DirtSpot
@@ -267,7 +267,7 @@ export interface SalonGame {
   discardPerfumePickup(id: number): boolean
   discardPerfumeMix(id: number): boolean
   queuePerfumeWrap(id: number): boolean
-  wrapPerfume(id: number, bottle: Blend['bottle'], ribbon: Blend['ribbon']): boolean
+  wrapPerfume(id: number, paper: Paper, decoration: Decoration): boolean
   collectPerfume(id?: number): boolean
   buyPerfumeDesk(): boolean
   buyPerfumeSupply(ingredient: PerfumeIngredient, bulk?: boolean): boolean

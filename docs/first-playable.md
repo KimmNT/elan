@@ -34,6 +34,8 @@ Open **Perfume Shop** and **Massage & Spa** in either order. Enable Manager mode
 
 Use the [shop floor controls](../README.md#working-on-the-shop-floor) to take an order, work at a mixing desk or massage table and collect payment at the register. Up to two guests stand in line in arrival order. Their patience runs on the shared clock and waiting ends at 17:00. In the Perfume Shop, pick and pour individual ingredient drops in order. Saved pours survive reload and go to one shared Gift wrapping station. The computer tracks ingredients, sells bottles and cases, and offers up to four mixing desks, finishes, the supply cabinet and staff including a cleaner. Enable Manager mode to have staff handle visits.
 
+The Perfume tabletop presents six ingredient bottles around a central bottle. Gift wrapping offers four papers and four decorations. See the [project log](project-log.md) for desktop and Vietnamese touch verification.
+
 ## On the salon floor
 
 ![Greeting Lily beside the entrance, with the nail station and register visible](../landing/images/salon-morning.webp)

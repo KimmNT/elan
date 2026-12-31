@@ -20,7 +20,9 @@ The player runs a neighborhood nail salon, designs nail sets, and hires staff to
 
 **Perfume ingredient** is a separately stocked fragrance. Picking up a drop uses one unit. Used drops are not returned when discarded or restarted.
 
-**Blend** records the ordered ingredient pours, bottle shape and ribbon colour. Saved pours survive reload and the finished blend follows the guest to checkout and the receipt.
+**Blend** records the ordered ingredient pours and gift packaging. Saved pours survive reload and the finished blend follows the guest to checkout and the receipt.
+
+**Perfume packaging** is a chosen paper and decoration. Historical bottle-and-ribbon receipts retain their original format.
 
 **Shop cabinet** is a 75-coin upgrade. At the Perfume Shop it raises the daily automatic delivery limit from six to eight. At the spa it increases each oil supply pack from six treatments to eight.
 

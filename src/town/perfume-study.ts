@@ -1,5 +1,5 @@
 import type { SalonGame } from '../game/api.ts'
-import { tops, hearts, bases, bottles, ribbons, perfumeLessons, requestFor, type PerfumeLesson } from '../content/perfume.ts'
+import { tops, hearts, bases, papers, decorations, perfumeLessons, lessonRequestFor, type PerfumeLesson } from '../content/perfume.ts'
 import { lessonCost, passScore, permitCost } from '../content/study.ts'
 import { blendText } from '../perfume/blend-i18n.ts'
 import { t } from '../i18n/index.ts'
@@ -13,12 +13,12 @@ type UI = {
   stamina: () => string
   backLibrary: () => void; backCityHall: () => void
 }
-const optionsByField = { top: tops, heart: hearts, base: bases, bottle: bottles, ribbon: ribbons }
+const optionsByField = { top: tops, heart: hearts, base: bases, paper: papers, decoration: decorations }
 const titles: Record<PerfumeLesson, string> = { notes: 'Match the notes', drops: 'Measure the drops', packaging: 'Choose the packaging' }
 const descriptions: Record<PerfumeLesson, string> = {
   notes: 'Choose the requested fragrance note.',
   drops: 'Measure the requested number of drops.',
-  packaging: 'Choose the requested bottle or ribbon.',
+  packaging: 'Choose the requested wrapping paper or decoration.',
 }
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = '') {
   const node = document.createElement(tag)
@@ -87,25 +87,26 @@ export function createPerfumeStudy(ui: UI) {
       const body = page(titles[lesson], t('Step {n} of {total}', { n: trial + 1, total: guests.length }) + ' · ' + stamina())
       const meter = el('progress'); meter.max = guests.length; meter.value = trial; meter.setAttribute('aria-label', t('Lesson progress'))
       const stage = el('div'); stage.className = 'study-stage'
-      const request = requestFor(guests[trial])
+      const request = lessonRequestFor(guests[trial])
       const part = trial % 3
-      const field = lesson === 'packaging' ? (trial % 2 ? 'ribbon' : 'bottle') : (['top', 'heart', 'base'] as const)[part]
-      const target = lesson === 'drops' ? String(request.drops[part]) : blendText(request[field])
-      const options = lesson === 'drops' ? ['1', '2', '3', '4'] : optionsByField[field].map(value => blendText(value))
+      const field = lesson === 'packaging' ? (trial % 2 ? 'decoration' : 'paper') : (['top', 'heart', 'base'] as const)[part]
+      const target = lesson === 'drops' ? request.drops[part] : request[field]
+      const options = lesson === 'drops' ? [1, 2, 3, 4] : optionsByField[field]
+      const label = (value: typeof options[number]) => typeof value === 'number' ? String(value) : blendText(value)
       stage.append(el('strong', lesson === 'drops'
         ? blendText(field) + ' · ' + (request.drops[part] === 1 ? blendText('oneDrop') : blendText('dropCount', { count: target }))
-        : t('Requested {part}: {choice}', { part: t(field), choice: target })))
+        : t('Requested {part}: {choice}', { part: blendText(field), choice: label(target) })))
       const choices = el('div'); choices.className = 'study-choices'
       const feedback = status('')
       let answered = false
-      for (const value of options) choices.append(button(value, () => {
+      for (const value of options) choices.append(button(label(value), () => {
         if (answered || !valid()) return
         answered = true
         if (value === target) correct++
         trial++
         choices.querySelectorAll('button').forEach(b => { b.disabled = true })
         meter.value = trial
-        feedback.textContent = t(value === target ? 'Correct!' : 'The correct choice was {choice}.', { choice: target })
+        feedback.textContent = t(value === target ? 'Correct!' : 'The correct choice was {choice}.', { choice: label(target) })
         if (trial === guests.length) return finish()
         const next = button('Next step', draw, { primary: true }); choices.append(next); next.focus({ preventScroll: true })
       }))

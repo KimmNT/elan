@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
-import { recipeFor, requestFor } from '../src/content/perfume.ts'
+import { decorations, packagingFor, papers, recipeFor, requestFor } from '../src/content/perfume.ts'
 import { sharedStore } from '../src/storage/progress.ts'
 import { morningSeconds } from '../src/game/clock.ts'
 import { perfumeIngredients, perfumePayout } from '../src/game/perfume.ts'
@@ -27,7 +27,7 @@ function shop() {
 }
 
 function mix(game, id) {
-  const requested = requestFor(id)
+  const requested = packagingFor(id)
   const recipe = game.state.perfume.orders.find(order => order.id === id).recipe
   assert.ok(game.beginPerfume(id))
   for (const { ingredient, drops } of recipe) {
@@ -72,7 +72,7 @@ function serve(game) {
   for (let step = 0; step < 120 && !game.state.perfume.orders.some(o => o.stage === 'waiting'); step++) game.tick(1)
   const { id } = game.state.perfume.orders.find(order => order.stage === 'waiting')
   const requested = mix(game, id)
-  assert.ok(game.wrapPerfume(id, requested.bottle, requested.ribbon))
+  assert.ok(game.wrapPerfume(id, requested.paper, requested.decoration))
   assert.ok(game.collectPerfume(id))
 }
 
@@ -81,6 +81,52 @@ function tomorrow(game) {
   assert.equal(game.sleep(), 'slept')
   game.tick(morningSeconds)
 }
+
+test('paper and decoration are persisted on a new receipt, with the exact payout intact', () => {
+  const { game, reload, disk } = shop()
+  const { id } = game.state.perfume.orders[0]
+  mix(game, id)
+  assert.equal(papers.length, 4)
+  assert.equal(decorations.length, 4)
+  const { paper, decoration } = packagingFor(id)
+  assert.equal(game.wrapPerfume(id, 'invalid', decoration), false)
+  disk.fail = true
+  assert.equal(game.wrapPerfume(id, paper, decoration), false)
+  assert.equal(game.state.perfume.wrapQueue[0], id)
+  disk.fail = false
+  assert.ok(game.wrapPerfume(id, paper, decoration))
+  const pending = reload()
+  const bill = pending.state.perfume.orders[0].bill
+  assert.deepEqual([bill.mix.paper, bill.mix.decoration, bill.score, bill.tip, bill.total], [paper, decoration, 100, 9, 54])
+  assert.equal('bottle' in bill.mix, false)
+  assert.ok(pending.collectPerfume(id))
+  assert.equal(reload().collectPerfume(id), false)
+})
+
+test('a v21 ordered bill with bottle and ribbon keeps its original packaging and payout after reload', () => {
+  const { game, disk, reload } = shop()
+  const { id } = game.state.perfume.orders[0]
+  mix(game, id)
+  const { paper, decoration } = packagingFor(id)
+  assert.ok(game.wrapPerfume(id, paper, decoration))
+  const save = JSON.parse(disk.getItem())
+  assert.equal(save.version, 21)
+  const record = save.state.stores.find(store => store.id === 'perfume').orders[0].bill
+  const { recipe, pours } = record.mix
+  const { bottle, ribbon } = requestFor(id)
+  record.mix = { recipe, pours, bottle, ribbon }
+  disk.setItem('elan.salon', JSON.stringify(save))
+
+  const older = reload()
+  const cash = older.state.cash
+  assert.deepEqual(older.state.perfume.orders[0].bill, record)
+  assert.ok(older.collectPerfume(id))
+  const receipts = reload()
+  assert.deepEqual(receipts.state.perfume.receipts, [record])
+  assert.deepEqual(receipts.state.perfume.history[record.name], [record])
+  assert.equal(receipts.state.cash, cash + 54)
+  assert.equal(receipts.collectPerfume(id), false)
+})
 
 test('desk upgrades scale tomorrow’s arrivals and four concurrent orders share one FIFO wrapper and register', () => {
   const { game, reload } = shop()
@@ -113,9 +159,9 @@ test('desk upgrades scale tomorrow’s arrivals and four concurrent orders share
   assert.deepEqual(room.state.perfume.wrapQueue, [ids[2], ids[0]])
   assert.equal(room.state.perfume.orders.find(o => o.id === ids[2]).desk, null)
   assert.equal(room.state.perfume.orders.find(o => o.id === ids[1]).stage, 'mixing')
-  assert.equal(room.wrapPerfume(ids[0], 'round', 'gold'), false)
-  assert.ok(room.wrapPerfume(ids[2], 'round', 'gold'))
-  assert.ok(room.wrapPerfume(ids[0], 'round', 'gold'))
+  assert.equal(room.wrapPerfume(ids[0], 'ivory', 'bow'), false)
+  assert.ok(room.wrapPerfume(ids[2], 'ivory', 'bow'))
+  assert.ok(room.wrapPerfume(ids[0], 'ivory', 'bow'))
   assert.equal(room.collectPerfume(ids[0]), false)
   assert.ok(room.collectPerfume(ids[2]))
   assert.ok(room.collectPerfume(ids[0]))
@@ -157,7 +203,8 @@ test('v20 carries a measured order, historical bill and remaining kit value into
   assert.equal(migrated.state.perfume.orders.find(order => order.id === 3).desk, 0)
   assert.equal(migrated.state.perfume.queue, undefined)
   assert.deepEqual(migrated.state.perfume.history.Caleb, [oldBill])
-  assert.ok(migrated.wrapPerfume(2, second.bottle, second.ribbon))
+  const pack = packagingFor(2)
+  assert.ok(migrated.wrapPerfume(2, pack.paper, pack.decoration))
   assert.ok(reload().collectPerfume(2))
   assert.equal(reload().state.perfume.receipts[1].total, 45)
   assert.equal(reload().collectPerfume(2), false)
@@ -202,6 +249,9 @@ test('staff serve and collect before Manager mode, and a hired cleaner adds the 
   const staff = result.state.perfume.receipts.filter(b => b.staff)
   assert.ok(staff.length >= 3)
   assert.ok(staff.every(b => b.technician === 0 && b.tier === 'exact'))
+  for (const bill of staff) {
+    assert.deepEqual({ paper: bill.mix.paper, decoration: bill.mix.decoration }, packagingFor(bill.guestId))
+  }
   assert.equal(bills(result.state).perfume.wages, 25 + 2 * staff.length)
   assert.equal(result.state.perfume.restockOrders, 0)
 })
@@ -227,7 +277,7 @@ test('two technicians mix concurrently and keep their orders through one shared 
   assert.deepEqual([first.desk, next.desk], [null, null])
   assert.notEqual(first.deadline, null)
   assert.equal(next.deadline, null)
-  assert.equal(wrapped.wrapPerfume(first.id, 'round', 'gold'), false)
+  assert.equal(wrapped.wrapPerfume(first.id, 'ivory', 'bow'), false)
   wrapped.tick(20)
   const final = reload()
   assert.deepEqual(final.state.perfume.receipts.slice(0, 2).map(b => [b.guestId, b.technician]),
@@ -265,14 +315,14 @@ test('stock shortage does not stall the clock, and the cabinet lets Manager buy 
 test('a malformed blend is graded and paid at its tier, with the actual pours and a specific reason', () => {
   const { game, reload } = shop()
   const { id, recipe } = game.state.perfume.orders[0]
-  const requested = requestFor(id)
+  const requested = packagingFor(id)
   assert.ok(game.beginPerfume(id))
   for (const { ingredient, drops } of [...recipe].reverse()) {
     for (let i = 0; i < drops; i++) assert.ok(game.pickPerfumeDrop(id, ingredient))
     assert.ok(game.dispensePerfume(id))
   }
   assert.ok(game.queuePerfumeWrap(id))
-  assert.ok(game.wrapPerfume(id, requested.bottle, requested.ribbon))
+  assert.ok(game.wrapPerfume(id, requested.paper, requested.decoration))
   const cash = game.state.cash
   const room = reload()
   const bill = room.state.perfume.orders[0].bill

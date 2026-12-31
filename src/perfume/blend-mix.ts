@@ -1,10 +1,9 @@
-import { ingredients, maxMixDrops, type Blend, type Ingredient, type MixBlend, type MixFormula, type Pour } from '../content/perfume.ts'
+import { decorations, ingredients, maxMixDrops, papers, type Decoration, type Ingredient, type MixBlend, type MixFormula, type Packaging, type Paper, type Pour } from '../content/perfume.ts'
 import { button, confirmDialog } from '../ui/controls/index.ts'
 import { createMixer } from './blend-mixer.ts'
 import { blendText as t } from './blend-i18n.ts'
-import { packagingControls } from './blend-wrap.ts'
-import { perfumeIllustration } from './blend-art.ts'
-import { ingredientBottle, dropperIllustration } from './ingredients-art.ts'
+import { tabletopBottle, tabletopDecoration, tabletopIllustration, tabletopIngredient, tabletopPaper } from './tabletop-art.ts'
+import { dropperIllustration } from './ingredients-art.ts'
 import './blend.css'
 import './blend-mix.css'
 
@@ -29,6 +28,13 @@ const pigments: Record<Ingredient, readonly [number, number, number]> = {
   jasmine: [224, 199, 140], cedar: [159, 93, 52], vanilla: [223, 163, 83],
 }
 
+function mixtureAppearance(recipe: readonly Pour[], pours: readonly Pour[]) {
+  const total = pours.reduce((sum, pour) => sum + pour.drops, 0)
+  const mixColor = total ? `rgb(${[0, 1, 2].map(channel =>
+    Math.round(pours.reduce((sum, pour) => sum + pigments[pour.ingredient][channel] * pour.drops, 0) / total)).join(',')})` : undefined
+  return { mixColor, fillFraction: total / Math.max(8, recipe.reduce((sum, pour) => sum + pour.drops, 0)) }
+}
+
 /** Every pickup is charged by the host; only successfully saved pours enter the bottle. */
 export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => void {
   mounted.get(host)?.()
@@ -37,13 +43,15 @@ export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => 
   panel.tabIndex = -1
   const id = `perfume-mix-${++nextId}`
   panel.setAttribute('aria-labelledby', id)
+  const backdrop = document.createElement('div'); backdrop.className = 'mix-backdrop'; backdrop.setAttribute('aria-hidden', 'true')
+  backdrop.innerHTML = tabletopIllustration(`${id}-scene`)
   const heading = document.createElement('h2')
   heading.id = id
   heading.textContent = t('mixing')
   const hint = document.createElement('p')
   hint.textContent = t('mixHint')
   const request = document.createElement('div')
-  request.className = 'blend-request'
+  request.className = 'blend-request glass'
   const requestTitle = document.createElement('h3'); requestTitle.textContent = t('request')
   const requested = document.createElement('ol')
   for (const pour of options.recipe) { const li = document.createElement('li'); li.textContent = line(pour); requested.append(li) }
@@ -55,14 +63,19 @@ export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => 
     if (!mixer.dispense()) { status.textContent = t('failedSave'); return }
     status.textContent = t('mixSaved')
     refresh()
+    droplet.classList.remove('falling')
+    void droplet.offsetWidth
+    droplet.classList.add('falling')
   })
   bottle.classList.add('mix-main-bottle')
   const bottleMark = document.createElement('span'); bottleMark.className = 'mix-bottle-art'; bottleMark.setAttribute('aria-hidden', 'true')
+  const droplet = document.createElement('span'); droplet.className = 'mix-falling-drop'; droplet.setAttribute('aria-hidden', 'true')
   bottle.prepend(bottleMark)
+  bottle.append(droplet)
   const held = document.createElement('p'); held.className = 'mix-held'; held.setAttribute('aria-live', 'polite')
   const cursor = document.createElement('span'); cursor.className = 'mix-dropper-cursor'; cursor.hidden = true; cursor.setAttribute('aria-hidden', 'true')
   cursor.innerHTML = dropperIllustration() + '<b></b>'
-  const saved = document.createElement('div'); saved.className = 'mix-saved'
+  const saved = document.createElement('div'); saved.className = 'mix-saved glass'
   const savedTitle = document.createElement('h3'); savedTitle.textContent = t('savedPours')
   const savedList = document.createElement('ol')
   const empty = document.createElement('p'); empty.textContent = t('noPours')
@@ -96,7 +109,7 @@ export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => 
     control.classList.add('mix-ingredient')
     control.dataset.ingredient = ingredient
     const mark = document.createElement('span'); mark.className = 'mix-ingredient-art'; mark.setAttribute('aria-hidden', 'true')
-    mark.innerHTML = ingredientBottle(ingredient, `${id}-${ingredient}`)
+    mark.innerHTML = tabletopIngredient(ingredient, `${id}-${ingredient}`)
     const name = document.createElement('strong'); name.textContent = t(ingredient)
     const remaining = document.createElement('small')
     control.append(mark, name, remaining)
@@ -104,7 +117,7 @@ export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => 
     return { ingredient, control, remaining }
   })
   actions.append(discard, restart, cancel, finish)
-  panel.append(heading, hint, request, shelf, bottle, held, saved, status, actions, cursor)
+  panel.append(backdrop, heading, hint, request, shelf, bottle, held, saved, status, actions, cursor)
   let closed = false, finishing = false
   let pointer: { x: number; y: number } | undefined
   function live() { return !closed && panel.isConnected && panel.parentNode === host }
@@ -133,18 +146,7 @@ export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => 
       control.disabled = count <= 0 || amount + mixer.pours.reduce((sum, pour) => sum + pour.drops, 0) >= maxMixDrops
     }
     const pours = mixer.pours
-    const totalDrops = pours.reduce((sum, pour) => sum + pour.drops, 0)
-    const color = totalDrops ? `rgb(${[0, 1, 2].map(channel =>
-      Math.round(pours.reduce((sum, pour) => sum + pigments[pour.ingredient][channel] * pour.drops, 0) / totalDrops)).join(',')})` : undefined
-    const notes: Partial<Pick<Blend, 'top' | 'heart' | 'base'>> = {}
-    const drops: Blend['drops'] = [0, 0, 0]
-    for (const pour of pours) {
-      if (pour.ingredient === 'bergamot' || pour.ingredient === 'pear') { notes.top = pour.ingredient; drops[0] = Math.min(4, drops[0] + pour.drops) }
-      else if (pour.ingredient === 'rose' || pour.ingredient === 'jasmine') { notes.heart = pour.ingredient; drops[1] = Math.min(4, drops[1] + pour.drops) }
-      else { notes.base = pour.ingredient; drops[2] = Math.min(4, drops[2] + pour.drops) }
-    }
-    bottleMark.innerHTML = perfumeIllustration(`${id}-main`, { stage: 'packaging', notes, drops, wrapped: false,
-      mixColor: color, fillFraction: totalDrops / maxMixDrops })
+    bottleMark.innerHTML = tabletopBottle(`${id}-main`, { ...mixtureAppearance(options.recipe, pours), open: true })
     empty.hidden = pours.length > 0
     savedList.replaceChildren(...pours.map(pour => { const li = document.createElement('li'); li.textContent = line(pour); return li }))
   }
@@ -169,50 +171,77 @@ export function startMix(host: HTMLElement, options: MixWorkshopOptions): () => 
 
 export type MixWrapOptions = {
   formula: MixFormula
-  requested?: Pick<MixBlend, 'bottle' | 'ribbon'>
+  requested?: Packaging
   finish(blend: MixBlend): boolean
   cancel(): void
 }
 
-/** Ordered and legacy blends share the same bottle and ribbon controls. */
+/** The same workbench becomes a wrapping table with paper and decoration shelves. */
 export function startMixWrap(host: HTMLElement, options: MixWrapOptions): () => void {
   mounted.get(host)?.()
-  const panel = document.createElement('section'); panel.className = 'perfume-blend mix-wrap'; panel.tabIndex = -1
+  const panel = document.createElement('section'); panel.className = 'perfume-blend perfume-mixer mix-wrap'; panel.tabIndex = -1
+  const id = `perfume-wrap-${++nextId}`
+  const backdrop = document.createElement('div'); backdrop.className = 'mix-backdrop'; backdrop.setAttribute('aria-hidden', 'true')
+  backdrop.innerHTML = tabletopIllustration(`${id}-scene`, 'wrap')
   const heading = document.createElement('h2'); heading.textContent = t('table'); heading.id = `perfume-wrap-title-${++nextId}`
   panel.setAttribute('aria-labelledby', heading.id)
-  const request = document.createElement('div'); request.className = 'blend-request'
+  const request = document.createElement('div'); request.className = 'blend-request glass'
   const requestTitle = document.createElement('h3'); requestTitle.textContent = t('request'); request.append(requestTitle)
   const recipeList = document.createElement('ol')
   for (const pour of options.formula.recipe) { const item = document.createElement('li'); item.textContent = line(pour); recipeList.append(item) }
   request.append(recipeList)
   if (options.requested) {
     const requestText = document.createElement('p')
-    requestText.textContent = `${t('bottle')} · ${t(options.requested.bottle)}  |  ${t('ribbon')} · ${t(options.requested.ribbon)}`
+    requestText.textContent = `${t('paper')} · ${t(options.requested.paper)}  |  ${t('decoration')} · ${t(options.requested.decoration)}`
     request.append(requestText)
   }
-  const preview = document.createElement('div'); preview.className = 'blend-illustration'; preview.setAttribute('aria-hidden', 'true')
-  const fields = document.createElement('div'); fields.className = 'blend-tools'
-  const status = document.createElement('p'); status.setAttribute('role', 'status')
-  let bottle: MixBlend['bottle'] | undefined, ribbon: MixBlend['ribbon'] | undefined
-  let wrapped = false, closed = false, finishing = false
+  const saved = document.createElement('div'); saved.className = 'mix-saved glass'
+  const savedTitle = document.createElement('h3'); savedTitle.textContent = t('savedPours')
+  const savedList = document.createElement('ol')
+  for (const pour of options.formula.pours) { const item = document.createElement('li'); item.textContent = line(pour); savedList.append(item) }
+  saved.append(savedTitle, savedList)
+  const hint = document.createElement('p'); hint.textContent = t('wrappingHint')
+  const preview = document.createElement('div'); preview.className = 'mix-main-bottle'; preview.setAttribute('aria-hidden', 'true')
+  const previewArt = document.createElement('span'); previewArt.className = 'mix-bottle-art'; preview.append(previewArt)
+  const paperShelf = document.createElement('div'); paperShelf.className = 'wrap-shelf wrap-paper-shelf'
+  paperShelf.setAttribute('role', 'group'); paperShelf.setAttribute('aria-label', t('paper'))
+  const decorationShelf = document.createElement('div'); decorationShelf.className = 'wrap-shelf wrap-decoration-shelf'
+  decorationShelf.setAttribute('role', 'group'); decorationShelf.setAttribute('aria-label', t('decoration'))
+  const status = document.createElement('p'); status.className = 'blend-status'; status.setAttribute('role', 'status')
+  let paper: Paper | undefined, decoration: Decoration | undefined
+  let closed = false, finishing = false
   const live = () => !closed && panel.isConnected && panel.parentNode === host
-  const wrap = button(t('wrapGift'), () => { if (!live() || !bottle || !ribbon) return; wrapped = true; status.textContent = t('wrapped'); update() })
-  const finish = button(t('finish'), () => {
-    if (!live() || finishing || !wrapped || !bottle || !ribbon) return
+  const finish = button(t('finishWrapping'), () => {
+    if (!live() || finishing || !paper || !decoration) return
     finishing = true
-    if (!options.finish({ recipe: options.formula.recipe.map(p => ({ ...p })), pours: options.formula.pours.map(p => ({ ...p })), bottle, ribbon })) { finishing = false; status.textContent = t('failedSave'); return }
+    if (!options.finish({ recipe: options.formula.recipe.map(p => ({ ...p })), pours: options.formula.pours.map(p => ({ ...p })), paper, decoration })) { finishing = false; status.textContent = t('failedSave'); return }
     cleanup()
   })
   finish.classList.add('ec-primary')
   const cancel = button(t('cancel'), () => { if (live()) { cleanup(); options.cancel() } })
-  const actions = document.createElement('div'); actions.className = 'blend-actions'; actions.append(cancel, wrap, finish)
-  fields.append(...packagingControls({ chooseBottle: value => { if (!live()) return; bottle = value; wrapped = false; status.textContent = ''; update() }, chooseRibbon: value => { if (!live()) return; ribbon = value; wrapped = false; status.textContent = ''; update() } }))
-  panel.append(heading, request, preview, fields, status, actions)
-  const illustrationId = `perfume-wrap-${++nextId}`
+  const actions = document.createElement('div'); actions.className = 'blend-actions'; actions.append(cancel, finish)
+  const paperButtons = papers.map(value => {
+    const choice = button('', () => { if (!live()) return; paper = value; status.textContent = ''; update() })
+    choice.classList.add('wrap-choice', 'wrap-paper-choice'); choice.dataset.paper = value
+    const mark = document.createElement('span'); mark.className = 'wrap-choice-art'; mark.setAttribute('aria-hidden', 'true'); mark.innerHTML = tabletopPaper(value, `${id}-paper-${value}`)
+    const label = document.createElement('span'); label.textContent = t(value)
+    choice.append(mark, label); paperShelf.append(choice)
+    return { value, choice }
+  })
+  const decorationButtons = decorations.map(value => {
+    const choice = button('', () => { if (!live()) return; decoration = value; status.textContent = ''; update() })
+    choice.classList.add('wrap-choice', 'wrap-decoration-choice'); choice.dataset.decoration = value
+    const label = document.createElement('span'); label.textContent = t(value)
+    const mark = document.createElement('span'); mark.className = 'wrap-choice-art'; mark.setAttribute('aria-hidden', 'true'); mark.innerHTML = tabletopDecoration(value, `${id}-decoration-${value}`)
+    choice.append(mark, label); decorationShelf.append(choice)
+    return { value, choice }
+  })
+  panel.append(backdrop, heading, hint, request, paperShelf, decorationShelf, preview, saved, status, actions)
   function update() {
-    wrap.disabled = !bottle || !ribbon || wrapped
-    finish.disabled = !wrapped
-    preview.innerHTML = perfumeIllustration(illustrationId, { stage: 'packaging', notes: {}, drops: [0, 0, 0], bottle, ribbon, wrapped })
+    finish.disabled = !paper || !decoration
+    for (const item of paperButtons) item.choice.setAttribute('aria-pressed', String(item.value === paper))
+    for (const item of decorationButtons) item.choice.setAttribute('aria-pressed', String(item.value === decoration))
+    previewArt.innerHTML = tabletopBottle(`${id}-bottle`, { ...mixtureAppearance(options.formula.recipe, options.formula.pours), paper, decoration })
   }
   function cleanup() { if (closed) return; closed = true; panel.remove(); if (mounted.get(host) === cleanup) mounted.delete(host) }
   panel.addEventListener('keydown', event => { if (event.key === 'Escape' && live()) { event.preventDefault(); event.stopPropagation(); cleanup(); options.cancel() } })

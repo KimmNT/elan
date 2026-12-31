@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Salon } from '../src/game/salon.ts'
 import { defaultLook } from '../src/content/wardrobe.ts'
 import { sharedStore } from '../src/storage/progress.ts'
-import { requestFor } from '../src/content/perfume.ts'
+import { decorations, packagingFor, requestFor } from '../src/content/perfume.ts'
 import { perfumeDeliveryLimit } from '../src/game/perfume.ts'
 import { daySummary } from '../src/game/report.ts'
 import { morningSeconds } from '../src/game/clock.ts'
@@ -158,13 +158,13 @@ function serve(game, id) {
   if (id === 'spa') assert.ok(game.finishSpa(95))
   else {
     const { id, recipe } = game.state.perfume.orders.find(order => order.stage === 'mixing')
-    const requested = requestFor(id)
+    const requested = packagingFor(id)
     for (const { ingredient, drops } of recipe) {
       for (let i = 0; i < drops; i++) assert.ok(game.pickPerfumeDrop(id, ingredient))
       assert.ok(game.dispensePerfume(id))
     }
     assert.ok(game.queuePerfumeWrap(id))
-    assert.ok(game.wrapPerfume(id, requested.bottle, requested.ribbon))
+    assert.ok(game.wrapPerfume(id, requested.paper, requested.decoration))
   }
   assert.ok(game[action.collect]())
 }
@@ -297,18 +297,18 @@ test('a perfume blend, packaging feedback and checkout survive reload and refuse
   assert.ok(game.queuePerfumeWrap(id))
   const mixing = load(disk)
   assert.equal(mixing.state.perfume.orders[0].stage, 'wrapping')
-  const request = requestFor(id)
-  const ribbon = request.ribbon === 'gold' ? 'sage' : 'gold'
-  assert.equal(mixing.wrapPerfume(id, 'broken', ribbon), false)
+  const request = packagingFor(id)
+  const decoration = decorations.find(item => item !== request.decoration)
+  assert.equal(mixing.wrapPerfume(id, 'broken', decoration), false)
   disk.fail = true
-  assert.equal(mixing.wrapPerfume(id, request.bottle, ribbon), false)
+  assert.equal(mixing.wrapPerfume(id, request.paper, decoration), false)
   assert.equal(mixing.state.perfume.orders[0].stage, 'wrapping')
   disk.fail = false
-  assert.ok(mixing.wrapPerfume(id, request.bottle, ribbon))
+  assert.ok(mixing.wrapPerfume(id, request.paper, decoration))
   const paying = load(disk)
   const stale = load(disk)
   const bill = paying.state.perfume.orders[0].bill
-  assert.deepEqual(bill.mix, { recipe, pours: recipe, bottle: request.bottle, ribbon })
+  assert.deepEqual(bill.mix, { recipe, pours: recipe, paper: request.paper, decoration })
   assert.equal(bill.score, 92)
   assert.equal(bill.feedback, 'packaging')
   assert.ok(paying.collectPerfume())

@@ -17,7 +17,7 @@ import { bagSize, foodById, hungerRate, thirstRate } from '../content/food.ts'
 import { staminaMax, staminaPerMetre } from '../content/body.ts'
 import { canTrain, trained, type Result } from '../content/gym.ts'
 import { lessons, lessonCost, passScore, permitCost, type Lesson } from '../content/study.ts'
-import { perfumeLessons, type Blend, type Formula, type PerfumeLesson } from '../content/perfume.ts'
+import { perfumeLessons, type Blend, type Decoration, type Formula, type Paper, type PerfumeLesson } from '../content/perfume.ts'
 import { rentalLots, type RentalLot } from '../town/layout.ts'
 import { musicBoxPrice } from '../content/sound.ts'
 import { apronReadable, defaultUniform, isKnownStore, perfumeStore, spaStore, uniformPrice, type UniformPair } from '../content/uniform.ts'
@@ -860,8 +860,8 @@ export class Salon implements SalonGame {
   discardPerfumePickup(id: number) { return this.saveShopAction('perfume', s => perfume.discardPerfumePickup(s.perfume, id)) }
   discardPerfumeMix(id: number) { return this.saveShopAction('perfume', s => perfume.discardPerfumeMix(s.perfume, id)) }
   queuePerfumeWrap(id: number) { return this.saveShopAction('perfume', s => perfume.queuePerfumeWrap(s, s.perfume, id)) }
-  wrapPerfume(id: number, bottle: Blend['bottle'], ribbon: Blend['ribbon']) {
-    return this.saveShopAction('perfume', s => perfume.wrapPerfume(s, s.perfume, id, bottle, ribbon))
+  wrapPerfume(id: number, paper: Paper, decoration: Decoration) {
+    return this.saveShopAction('perfume', s => perfume.wrapPerfume(s, s.perfume, id, paper, decoration))
   }
   collectPerfume(id?: number) { return this.saveShopAction('perfume', s => perfume.collectPerfume(s, s.perfume, id)) }
   buyPerfumeDesk() { return this.saveShopAction('perfume', s => perfume.buyPerfumeDesk(s, s.perfume)) }

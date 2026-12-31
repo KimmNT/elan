@@ -7,12 +7,12 @@ import { servicePrices, packSize, cabinetPrice, finishes, type SpaRole } from '.
 import { t } from '../i18n/index.ts'
 import { createTreatment } from '../spa/treatment-session.ts'
 import { startTreatment } from '../spa/treatment.ts'
-import { requestFor } from '../content/perfume.ts'
+import { packagingFor } from '../content/perfume.ts'
 import { isPot } from '../content/home.ts'
 import type { CareTarget } from '../game/api.ts'
 import type { Perfume, PerfumeBill } from '../game/perfume.ts'
 import { startMix, startMixWrap, type MixWrapOptions } from '../perfume/blend-mix.ts'
-import { blendSummary, blendText, mixBlendSummary, mixFeedbackText, mixSummary } from '../perfume/blend-i18n.ts'
+import { blendSummary, mixBlendSummary, mixFeedbackText, mixSummary, packagingSummary } from '../perfume/blend-i18n.ts'
 import { perfumeComputer } from '../perfume/computer.ts'
 import type { RentalBusiness, RentalLot } from './layout.ts'
 import { storeHud, storeMovementHint } from '../ui/store-hud.ts'
@@ -59,12 +59,12 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
   let menu: 'shop' | 'computer' | 'consult' | 'menu' = 'shop'
   const desk = find('.spa-desk')
   const hud = storeHud(floor, { settings: button => { room.stop(); host.settings(button) }, menu: () => show('menu') })
-  let treatment: (() => void) | undefined
+  let workSession: { resume(): void; cleanup?: () => void } | undefined
   let closeComputer: (() => void) | undefined
   let consultation: number | undefined
   let last = ''
   let disposed = false
-  const walking = () => !disposed && menu === 'shop' && !treatment && panel.open && active() && !host.busy()
+  const walking = () => !disposed && menu === 'shop' && !workSession && panel.open && active() && !host.busy()
   const focusScene = () => { if (walking()) scene.focus({ preventScroll: true }) }
   const room = shopFloor(scene,game,service,walking,interact)
   function guestWithId(id: number | undefined) {
@@ -85,15 +85,21 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     room.stop()
     floor.hidden = true
     work.hidden = false
-    function resume() {
-      treatment?.()
-      treatment = undefined
-      work.hidden = true
-      floor.hidden = false
-      update()
-      focusScene()
+    const session: NonNullable<typeof workSession> = {
+      resume() {
+        if (workSession !== session || disposed) return
+        workSession = undefined
+        session.cleanup?.()
+        work.hidden = true
+        floor.hidden = false
+        update()
+        focusScene()
+      },
     }
-    treatment = mount(resume)
+    workSession = session
+    const cleanup = mount(session.resume)
+    if (workSession === session) session.cleanup = cleanup
+    else cleanup()
   }
   function serve(id: number,station: Station) {
     if (!perfume) {
@@ -113,10 +119,9 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
       if (!order.formula || perfumeShop()?.wrapQueue[0] !== id) return
       const formula = order.formula
       workshop(resume => {
-        const request = requestFor(id)
         const options: MixWrapOptions = {
-          formula, requested:request, cancel:resume,
-          finish:blend => complete(() => game.wrapPerfume(id,blend.bottle,blend.ribbon),resume),
+          formula, requested:packagingFor(id), cancel:resume,
+          finish:blend => complete(() => game.wrapPerfume(id,blend.paper,blend.decoration),resume),
         }
         return startMixWrap(work,options)
       })
@@ -207,9 +212,9 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
   }
   function update() {
     if (disposed) return
-    room.update(menu !== 'shop' || !!treatment || host.busy())
+    room.update(menu !== 'shop' || !!workSession || host.busy())
     const s = game.state, shop = s[service]
-    if (!shop || treatment) return
+    if (!shop || workSession) return
     const { team, stock, level, reputation, receipts } = shop
     const perfumeStore = perfumeShop()
     const target = room.current && room.target(room.current)
@@ -273,8 +278,7 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
         title.textContent = t('Order for {name}', { name: guest.name })
         if (perfume) {
           const order = perfumeStore?.orders.find(order => order.id === guest.id)
-          const pack = requestFor(guest.id)
-          if (order) detail.textContent = `${mixSummary(order.recipe)} · ${blendText('bottle')}: ${blendText(pack.bottle)} · ${blendText('ribbon')}: ${blendText(pack.ribbon)}`
+          if (order) detail.textContent = `${mixSummary(order.recipe)} · ${packagingSummary(packagingFor(guest.id))}`
         } else {
           const request = createTreatment(guest.id).request
           detail.textContent = [request.area,request.pressure,...request.strokes].map(key=>t(key)).join(' · ')
@@ -304,8 +308,10 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
   }
   panel.oncancel = event => {
     event.preventDefault()
-    if (menu !== 'shop') show('shop')
-    else if (!treatment && !host.busy()) show('menu')
+    if (host.busy()) return
+    if (workSession) workSession.resume()
+    else if (menu !== 'shop') show('shop')
+    else show('menu')
   }
   document.body.append(panel)
   panel.showModal()
@@ -314,10 +320,11 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
   update()
   return {
     lot, update, stop: () => room.stop(), focusScene,
-    get paused() { return menu !== 'shop' || !!treatment },
+    get paused() { return menu !== 'shop' || !!workSession },
     dispose() {
       disposed = true
-      treatment?.()
+      workSession?.cleanup?.()
+      workSession = undefined
       closeComputer?.()
       panel.close()
       panel.remove()

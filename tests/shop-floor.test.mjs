@@ -9,10 +9,56 @@ import { shopFurniture } from '../src/town/shop-furniture.ts'
 import { shopActorRig } from '../src/town/shop-actor-rig.ts'
 import { Person } from '../src/world/people.ts'
 import { shopFrameDue, shopShadowDue } from '../src/town/shop-frame.ts'
+import { bindShopPinActivation } from '../src/town/shop-pin.ts'
+import { createTap } from '../src/world/tap.ts'
 import { distance, fitShopPrompt, shopLayout, shopTask } from '../src/town/shop-layout.ts'
 import { frameIndoorView, indoorHeading } from '../src/world/indoor-view.ts'
 
 const businesses = ['perfume', 'spa']
+
+test('mixing and wrapping pins wait for the native tap click before opening a workbench', () => {
+  for (const [station,pointerType] of [['bench','touch'],['wrap','pen']]) {
+    const button = new EventTarget()
+    const controller = new AbortController()
+    const calls = []
+    let guest = 1
+    bindShopPinActivation(button,createTap(),controller.signal,() => true,() => guest,
+      approach => calls.push({ station,approach }))
+    function fire(type, props = {}) {
+      const event = Object.assign(new Event(type),{
+        pointerId:1, pointerType, isPrimary:true, button:0, clientX:100, clientY:100, detail:1,
+        ...props,
+      })
+      button.dispatchEvent(event)
+    }
+    fire('pointerdown')
+    fire('pointerup')
+    assert.deepEqual(calls,[],'the workbench must stay closed before the compatibility click')
+    fire('click')
+    fire('click')
+    assert.deepEqual(calls.splice(0),[{ station,approach:true }])
+
+    fire('pointerdown')
+    fire('pointermove',{ clientX:130 })
+    fire('pointerup')
+    fire('click')
+    fire('pointerdown')
+    fire('pointerup')
+    guest++
+    fire('click')
+    assert.deepEqual(calls,[],'dragging and a changed guest both reject the tap')
+
+    fire('pointerdown')
+    fire('pointerup')
+    fire('click',{ pointerType:undefined })
+    fire('pointerdown',{ pointerType:'mouse' })
+    fire('pointerup',{ pointerType:'mouse' })
+    fire('click',{ pointerType:'mouse' })
+    fire('click',{ pointerType:'', detail:0 })
+    assert.deepEqual(calls,[{ station,approach:true },{ station,approach:false },{ station,approach:true }])
+    controller.abort()
+  }
+})
 
 test('WASD and a floor click reach the rear of every scent bar from its right aisle', () => {
   for (const count of [1,2,3,4]) {

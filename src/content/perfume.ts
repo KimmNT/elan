@@ -6,6 +6,11 @@ export const hearts = ['rose', 'jasmine'] as const
 export const bases = ['cedar', 'vanilla'] as const
 export const bottles = ['round', 'square'] as const
 export const ribbons = ['gold', 'sage'] as const
+export const papers = ['ivory', 'blush', 'sage', 'kraft'] as const
+export const decorations = ['bow', 'flower', 'seal', 'tag'] as const
+export type Paper = typeof papers[number]
+export type Decoration = typeof decorations[number]
+export type Packaging = { paper: Paper; decoration: Decoration }
 
 export type Blend = {
   top: typeof tops[number]
@@ -16,7 +21,7 @@ export type Blend = {
   ribbon: typeof ribbons[number]
 }
 
-/** A fresh copy per appointment so trying a blend never changes the request. */
+/** Historical requests for orders and receipts using bottles and ribbons. */
 export function requestFor(guestId: number): Blend {
   const n = guestId - 1
   return {
@@ -30,13 +35,43 @@ export function requestFor(guestId: number): Blend {
 }
 
 export type Formula = Omit<Blend, 'bottle' | 'ribbon'>
+export type LegacyPackaging = Pick<Blend, 'bottle' | 'ribbon'>
+export type LessonBlend = Formula & Packaging
+
+/** The same request is available for greeting, wrapping, and staff after reload. */
+export function packagingFor(guestId: number): Packaging {
+  const n = Math.max(0, Math.floor(guestId || 1) - 1)
+  return { paper: papers[n % papers.length], decoration: decorations[(n + Math.floor(n / papers.length)) % decorations.length] }
+}
+
+export function lessonRequestFor(guestId: number): LessonBlend {
+  const { top, heart, base, drops } = requestFor(guestId)
+  return { top, heart, base, drops, ...packagingFor(guestId) }
+}
+
+export function validPackaging(value: unknown): value is Packaging {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const { paper, decoration } = value as Packaging
+  return papers.includes(paper) && decorations.includes(decoration)
+}
+
+export function packagingScore(guestId: number, packaging: Packaging | LegacyPackaging) {
+  if ('paper' in packaging) {
+    const request = packagingFor(guestId)
+    return (request.paper === packaging.paper ? 8 : 0) + (request.decoration === packaging.decoration ? 8 : 0)
+  }
+  const request = requestFor(guestId)
+  return (request.bottle === packaging.bottle ? 8 : 0) + (request.ribbon === packaging.ribbon ? 8 : 0)
+}
 
 /** Ordered mixing uses the same six ingredients as the Library, independent of note layers. */
 export const ingredients = [...tops, ...hearts, ...bases] as const
 export type Ingredient = typeof ingredients[number]
 export type Pour = { ingredient: Ingredient; drops: number }
 export type MixFormula = { recipe: Pour[]; pours: Pour[] }
-export type MixBlend = MixFormula & Pick<Blend, 'bottle' | 'ribbon'>
+export type MixBlend = MixFormula & Packaging
+export type LegacyMixBlend = MixFormula & LegacyPackaging
+export type SavedMixBlend = MixBlend | LegacyMixBlend
 export const maxMixDrops = 50
 
 /** A fixed request for an appointment. Persist the returned recipe when service begins. */
@@ -66,9 +101,13 @@ export function validMixFormula(value: unknown): value is MixFormula {
     formula.pours.reduce((sum, pour) => sum + pour.drops, 0) <= maxMixDrops
 }
 
-export function validMixBlend(value: unknown): value is MixBlend {
-  return validMixFormula(value) && value.pours.length > 0 &&
-    bottles.includes((value as MixBlend).bottle) && ribbons.includes((value as MixBlend).ribbon)
+export function validMixBlend(value: unknown): value is SavedMixBlend {
+  if (!validMixFormula(value) || !value.pours.length) return false
+  if ('paper' in value || 'decoration' in value) {
+    return !('bottle' in value) && !('ribbon' in value) && validPackaging(value)
+  }
+  const { bottle, ribbon } = value as LegacyMixBlend
+  return bottles.includes(bottle) && ribbons.includes(ribbon)
 }
 
 /** Consecutive pours of the same ingredient form one step in the recipe. */
@@ -130,10 +169,9 @@ export function validBlend(value: unknown): value is Blend {
 }
 
 /** Each note earns 18 points, each exact measure 10, and each packaging choice 8. */
-export function scoreBlend(guestId: number, blend: Blend) {
+export function scoreBlend(guestId: number, blend: Blend | LessonBlend) {
   const target = requestFor(guestId)
   const notes = (['top', 'heart', 'base'] as const).filter(key => target[key] === blend[key])
   const measures = target.drops.filter((count, i) => count === blend.drops[i])
-  return 18 * notes.length + 10 * measures.length +
-    (target.bottle === blend.bottle ? 8 : 0) + (target.ribbon === blend.ribbon ? 8 : 0)
+  return 18 * notes.length + 10 * measures.length + packagingScore(guestId, blend)
 }

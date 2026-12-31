@@ -8,13 +8,14 @@ import { icon } from '../ui/controls/index.ts'
 import { symbol } from '../ui/pictures.ts'
 import { movementKey } from '../ui/settings.ts'
 import { frameIndoorView, indoorHeading, indoorRenderer } from '../world/indoor-view.ts'
-import { createClickGate, createTap, keepPath, type PathOrigin } from '../world/tap.ts'
+import { createTap, keepPath, type PathOrigin } from '../world/tap.ts'
 import type { RentalBusiness } from './layout.ts'
 import type { Point } from './paths.ts'
 import { shopActors } from './shop-actors.ts'
 import { perfumeShopActors } from './shop-perfume-actors.ts'
 import { shopFurniture } from './shop-furniture.ts'
 import { shopFrameDue, shopShadowDue } from './shop-frame.ts'
+import { bindShopPinActivation } from './shop-pin.ts'
 import { shopLayout, shopTask, fitShopPrompt, distance, point, type PromptBox, type ShopTarget, type Spot, type Station } from './shop-layout.ts'
 
 const directions: Record<string, readonly [right: number, up: number]> = {
@@ -63,7 +64,6 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   const controls = new AbortController()
   const { signal } = controls
   const tap = createTap()
-  const clickGate = createClickGate()
   const page = host.ownerDocument
   const win = page.defaultView!
   const touch = win.matchMedia('(pointer: coarse)')
@@ -145,25 +145,14 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     const shape = spot.icon === 'Pipette' ? icon(Pipette) : spot.icon === 'Ribbon' ? icon(Ribbon) : symbol(spot.icon)
     shape.classList.add('symbol')
     button.append(shape,label)
-    button.onclick = event => {
-      const type = (event as PointerEvent).pointerType ?? ''
-      if (!clickGate.swallows(key,type,performance.now())) use(key,isScentBar(key) || event.detail === 0)
-    }
-    let touchGuestId: number | undefined
+    bindShopPinActivation(button,tap,signal,allowed,() => targets.get(key)?.guestId,
+      canApproach => use(key,canApproach || isScentBar(key)))
     button.addEventListener('pointerdown',event => {
       if (!allowed()) return
       if (event.pointerType === 'mouse' && event.button === 2 && mouseMovement()) {
         event.preventDefault()
         approach(key,'mouse')
-      } else if (event.pointerType !== 'mouse' && tap.down(event)) {
-        touchGuestId = targets.get(key)?.guestId
       }
-    },{ signal })
-    button.addEventListener('pointermove',event => tap.move(event),{ signal })
-    button.addEventListener('pointerup',event => {
-      if (event.pointerType === 'mouse') return
-      clickGate.arm(key,performance.now())
-      if (tap.up(event) && touchGuestId === targets.get(key)?.guestId) use(key)
     },{ signal })
     button.addEventListener('pointerenter',() => { button.classList.add('hover') },{ signal })
     button.addEventListener('pointerleave',() => {

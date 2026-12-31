@@ -1,5 +1,5 @@
 import { language } from '../i18n/index.ts'
-import type { Blend, MixFeedback, Pour } from '../content/perfume.ts'
+import type { Blend, MixFeedback, Packaging, Pour, SavedMixBlend } from '../content/perfume.ts'
 
 export function mixFeedbackText(feedback: MixFeedback) {
   return blendText(({ perfect: 'feedbackPerfect', ingredient: 'feedbackIngredient', measure: 'feedbackMeasure', order: 'feedbackOrder', packaging: 'feedbackPackaging' } as const)[feedback])
@@ -9,9 +9,15 @@ export function mixSummary(pours: readonly Pour[]) {
   return pours.map(pour => `${blendText(pour.ingredient)} · ${blendText(pour.drops === 1 ? 'oneDrop' : 'dropCount', { count: pour.drops })}`).join(', ')
 }
 
-export function mixBlendSummary(blend: import('../content/perfume.ts').MixBlend) {
-  return [mixSummary(blend.pours), blendText('bottle') + ' · ' + blendText(blend.bottle),
-    blendText('ribbon') + ' · ' + blendText(blend.ribbon)].join(', ')
+export function packagingSummary(pack: Packaging) {
+  return [blendText('paper') + ' · ' + blendText(pack.paper),
+    blendText('decoration') + ' · ' + blendText(pack.decoration)].join(', ')
+}
+
+export function mixBlendSummary(blend: SavedMixBlend) {
+  return 'paper' in blend ? [mixSummary(blend.pours), packagingSummary(blend)].join(', ') :
+    [mixSummary(blend.pours), blendText('bottle') + ' · ' + blendText(blend.bottle),
+      blendText('ribbon') + ' · ' + blendText(blend.ribbon)].join(', ')
 }
 
 export function blendSummary(blend: Blend) {
@@ -44,6 +50,16 @@ const words = {
   ribbon: ['Ribbon', 'Ruy băng'],
   gold: ['Gold', 'Vàng kim'],
   sage: ['Sage', 'Xanh xô thơm'],
+  paper: ['Paper', 'Giấy gói'],
+  decoration: ['Decoration', 'Trang trí'],
+  ivory: ['Ivory', 'Ngà'],
+  blush: ['Blush', 'Hồng phấn'],
+  kraft: ['Kraft', 'Giấy nâu'],
+  bow: ['Bow', 'Nơ'],
+  flower: ['Flower', 'Hoa'],
+  seal: ['Seal', 'Tem niêm phong'],
+  tag: ['Tag', 'Thẻ quà'],
+  wrappingHint: ['Choose paper and a decoration, then finish the gift.', 'Chọn giấy gói và đồ trang trí, rồi hoàn tất món quà.'],
   notesHint: ['Pick one scent for each layer.', 'Chọn một mùi cho mỗi tầng hương.'],
   dropsHint: ['Use the pipettes to add one to four drops per layer.', 'Dùng ống nhỏ giọt để thêm từ một đến bốn giọt vào mỗi tầng hương.'],
   packagingHint: ['Choose a bottle and ribbon, then wrap the gift.', 'Chọn chai và ruy băng, rồi gói quà.'],
@@ -58,6 +74,7 @@ const words = {
   wrapGift: ['Wrap gift', 'Gói quà'],
   wrapped: ['Gift wrapped', 'Đã gói quà'],
   finish: ['Finish blend', 'Hoàn tất pha chế'],
+  finishWrapping: ['Finish wrapping', 'Hoàn tất gói quà'],
   mixing: ['Mix a fragrance', 'Pha nước hoa'],
   mixHint: ['Choose a bottle for each drop. Select the main bottle to pour. You can make any blend.', 'Chọn chai nguyên liệu cho từng giọt. Chọn chai lớn để rót. Bạn có thể pha tùy ý.'],
   held: ['{note}: {count} drops in the dropper', '{note}: {count} giọt trong ống nhỏ'],

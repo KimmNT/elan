@@ -1,14 +1,115 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { OrthographicCamera, Scene, Vector3 } from 'three'
+import { Frustum, Matrix4, OrthographicCamera, Scene, Vector3 } from 'three'
 import { serviceQueueCapacity } from '../src/game/spa.ts'
 import { perfumeMaxGuests } from '../src/game/perfume.ts'
 import { shopActors } from '../src/town/shop-actors.ts'
 import { perfumeShopActors } from '../src/town/shop-perfume-actors.ts'
+import { shopFurniture } from '../src/town/shop-furniture.ts'
+import { shopFrameDue, shopShadowDue } from '../src/town/shop-frame.ts'
 import { distance, fitShopPrompt, shopLayout, shopTask } from '../src/town/shop-layout.ts'
 import { frameIndoorView, indoorHeading } from '../src/world/indoor-view.ts'
 
 const businesses = ['perfume', 'spa']
+
+test('shop movement draws on every 60 Hz tick for both keyboard and floor paths', () => {
+  for (const input of ['keyboard','mouse']) {
+    const layout = shopLayout('perfume',4)
+    const game = { state:{ hunger:100,thirst:100,stamina:100 },walk() {},uniformFor() { return null } }
+    const state = { orders:[], team:{ technicians:[] }, wrapQueue:[], till:[], receipts:[], dry:[], dirt:[] }
+    const actors = perfumeShopActors(new Scene(),game,() => layout)
+    const direction = input === 'keyboard' ? { x:1,z:0 } : undefined
+    if (!direction) assert.ok(actors.owner.go({ x:4.5,z:3.6 }))
+    let lastDraw = 0, draws = 0
+    for (let i = 1; i <= 30; i++) {
+      const now = i*1000/60
+      const frame = actors.update(1/60,state,direction)
+      if (shopFrameDue(now,lastDraw,false,frame.moving || !!direction)) {
+        draws++
+        lastDraw = now
+      }
+    }
+    actors.dispose()
+    assert.equal(draws,30,input)
+  }
+  assert.equal(shopFrameDue(1000/60,0,false,false),false,'idle frames are throttled')
+  assert.equal(shopFrameDue(100,0,false,false),true,'idle animation still advances')
+  assert.equal(shopFrameDue(100,0,true,true),false,'paused rooms do not animate')
+})
+
+test('walking frames refresh shadows at half rate and redraw them immediately on room changes', () => {
+  let lastShadow = 0, passes = 0
+  for (let frame = 1; frame <= 60; frame++) {
+    const now = frame*1000/60
+    if (shopShadowDue(now,lastShadow,false)) {
+      lastShadow = now
+      passes++
+    }
+  }
+  assert.equal(passes,30)
+  assert.equal(shopShadowDue(lastShadow+1,lastShadow,true),true)
+})
+
+test('a moving four-desk Perfume floor keeps fixture draw submissions within budget', () => {
+  const scene = new Scene()
+  const layout = shopLayout('perfume',4)
+  const camera = new OrthographicCamera()
+  frameIndoorView(camera,1200/780,layout.frame)
+  const view = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) })
+  const document = globalThis.document
+  globalThis.document = { createElement: () => ({ getContext: () => context }) }
+  try {
+    const room = shopFurniture(scene,'perfume')
+    const centres = layout.mixing.map(desk => desk.centre)
+    room.setDesks(centres.slice(0,1))
+    room.setDesks(centres)
+    room.style()
+    const fixtures = new Set()
+    scene.traverseVisible(object => { if (object.isMesh) fixtures.add(object) })
+    room.setDesks(centres.slice(0,2))
+    const reduced = new Set()
+    scene.traverseVisible(object => { if (object.isMesh) reduced.add(object) })
+    assert.ok(reduced.size < fixtures.size,'hidden desks and wings do not submit fixtures')
+    room.setDesks(centres)
+    const restored = new Set()
+    scene.traverseVisible(object => { if (object.isMesh) restored.add(object) })
+    assert.deepEqual(restored,fixtures,'reopening the wing reuses its batches')
+    const state = {
+      orders:layout.mixing.map((_,desk) => ({ id:desk+1,name:'Caleb',stage:'mixing',desk,technician:desk })),
+      team:{ technicians:['junior','junior','junior','junior'], greeter:true, cashier:true, cleaner:true, manager:true },
+      queue:[], wrapQueue:[], till:[], receipts:[], dry:[], dirt:[],
+    }
+    let walked = 0
+    const game = { state:{ hunger:100,thirst:100,stamina:100 },walk(distance) { walked += distance },uniformFor() { return null } }
+    const actors = perfumeShopActors(scene,game,() => layout)
+    let peak = 0, casters = 0, total = 0
+    for (let frame = 0; frame < 120; frame++) {
+      actors.update(1/60,state,{ x:frame < 60 ? 1 : -1,z:0 })
+      scene.updateMatrixWorld()
+      let visible = 0, shadow = 0, submissions = 0
+      scene.traverseVisible(object => {
+        if (!object.isMesh || !object.material.visible) return
+        if (!object.frustumCulled || view.intersectsObject(object)) {
+          submissions++
+          if (fixtures.has(object)) visible++
+        }
+        if (fixtures.has(object) && object.castShadow) shadow++
+      })
+      peak = Math.max(peak,visible)
+      casters = Math.max(casters,shadow)
+      total = Math.max(total,submissions)
+    }
+    actors.dispose()
+    room.dispose()
+    assert.ok(walked > 3,'the fixture drives the real walking path')
+    // Fixtures used to submit 696 meshes and 678 potential casters at this camera angle.
+    assert.ok(peak <= 430 && casters <= 410 && total <= 1200,
+      `moving frame: ${peak} fixture draws, ${casters} fixture shadow casters, ${total} camera draws with people`)
+  } finally {
+    globalThis.document = document
+  }
+})
 
 test('each Perfume expansion adds a reachable mixing and greeting station with one wrapper', () => {
   for (const count of [1,2,3,4]) {

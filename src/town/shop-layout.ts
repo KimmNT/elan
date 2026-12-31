@@ -28,6 +28,12 @@ type ScreenSize = { width: number; height: number }
 export function fitShopPrompt(anchor: ScreenPoint, size: ScreenSize, viewport: ScreenSize, covered: readonly PromptBox[]) {
   const gap = 6
   const half = size.width / 2
+  const anchorBox = { left:anchor.x-half, right:anchor.x+half, top:anchor.y-size.height, bottom:anchor.y }
+  if (anchorBox.left >= gap && anchorBox.right <= viewport.width-gap && anchorBox.top >= gap &&
+    anchorBox.bottom <= viewport.height-gap && covered.every(area => area.right <= anchorBox.left ||
+      area.left >= anchorBox.right || area.bottom <= anchorBox.top || area.top >= anchorBox.bottom)) {
+    return { left:anchor.x, top:anchor.y, box:anchorBox, overlap:0, drift:0 }
+  }
   const xs = [anchor.x]
   const ys = [anchor.y]
   for (const box of covered) {

@@ -478,12 +478,15 @@ if (trip) {
     // Asleep (the write is done and the waking page is loading, or Retry is up): nothing more ticks or saves here.
     if (bedtime === 'sleeping') return
     refresh()
-    dress()
-    petLine()
-    syncLight()
-    needs()
-    seatLily()
-    listen(now)
+    // A rental has its own scene and HUD. Catch the covered town up when the owner returns.
+    if (!business) {
+      dress()
+      petLine()
+      syncLight()
+      needs()
+      seatLily()
+      listen(now)
+    }
     bag?.update()
     // Talking to a host, studying, applying for a permit, shopping or doing a gym workout pauses the
     // shift; walking about the room does not. A frame delivered while the tab is hidden is not shift time either.
@@ -494,14 +497,16 @@ if (trip) {
       trip!.tick(Math.max(0, Math.min(0.2, (now - last) / 1000)), paused, shiftPreference.get())
     }
     last = now
-    business?.update()
-    drawPurse()
-    showStatus()
-    // A door that opens or closes while the owner stands at it changes its button.
-    const note = map?.walk.near ? closedNote(map.walk.near) : ''
-    if (note !== doorNote) {
-      doorNote = note
-      promptFor(map.walk.near)
+    if (business) business.update()
+    else {
+      drawPurse()
+      showStatus()
+      // A door that opens or closes while the owner stands at it changes its button.
+      const note = map?.walk.near ? closedNote(map.walk.near) : ''
+      if (note !== doorNote) {
+        doorNote = note
+        promptFor(map.walk.near)
+      }
     }
     if (game && !away) bedClock()
     requestAnimationFrame(run)

@@ -14,6 +14,7 @@ import type { Point } from './paths.ts'
 import { shopActors } from './shop-actors.ts'
 import { perfumeShopActors } from './shop-perfume-actors.ts'
 import { shopFurniture } from './shop-furniture.ts'
+import { shopFrameDue, shopShadowDue } from './shop-frame.ts'
 import { shopLayout, shopTask, fitShopPrompt, distance, point, type PromptBox, type ShopTarget, type Spot, type Station } from './shop-layout.ts'
 
 const directions: Record<string, readonly [right: number, up: number]> = {
@@ -37,6 +38,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   const camera = new T.OrthographicCamera()
   const renderer = indoorRenderer()
   const canvas = renderer.domElement
+  renderer.shadowMap.autoUpdate = false
   host.tabIndex = -1
   host.append(canvas)
   let deskCount = id === 'perfume' ? perfumeState(game)?.desks ?? 1 : 1
@@ -68,7 +70,8 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   let current: Station | undefined
   let ready = false
   let dirty = true, disposed = false
-  let previous = performance.now(), lastDraw = 0, lastStyle = '', lastCare = '', lastLight = -1
+  let wasMoving = false
+  let previous = performance.now(), lastDraw = 0, lastShadow = 0, lastStyle = '', lastCare = '', lastLight = -1
   let width = 0, height = 0
   let pointer: { x: number; y: number } | undefined
   let pressed: { id: number; x: number; y: number } | undefined
@@ -381,6 +384,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
     const hovered = !held && pointer ? hit(pointer.x,pointer.y) : undefined
     const covered = held ? [] : coveredAreas()
     const ordered = [...spots].sort(([a],[b]) => Number(b === current)-Number(a === current))
+    const visiblePins: { key: Station; spot: Spot; button: HTMLButtonElement }[] = []
     for (const [key,spot] of ordered) {
       const { button,label } = markers.get(key)!
       const close = available(key) && near(key)
@@ -397,19 +401,32 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       else if (button.dataset.guest !== String(target.guestId)) button.dataset.guest = String(target.guestId)
       const text = close && !touch.matches ? 'E · '+name : name
       if (label.textContent !== text) label.textContent = text
+      visiblePins.push({ key,spot,button })
+    }
+    // Read all pin sizes before applying positions so each pin shares the same layout pass.
+    const measured = visiblePins.map(pin => ({ ...pin,
+      size:{ width:pin.button.offsetWidth,height:pin.button.offsetHeight } }))
+    for (const { key,spot,button,size } of measured) {
       const anchor = atScreen(spot)
-      const size = { width:button.offsetWidth,height:button.offsetHeight }
       if (key === 'door') anchor.y += size.height*.75
       const placed = fitShopPrompt(anchor,size,{ width,height },covered)
       covered.push(placed.box)
-      button.style.left = placed.left+'px'
-      button.style.top = placed.top+'px'
+      const left = placed.left+'px', top = placed.top+'px'
+      if (button.style.left !== left) button.style.left = left
+      if (button.style.top !== top) button.style.top = top
     }
-    if (dirty || (!held && now-lastDraw >= (state.moving || keys.size ? 1000/40 : 1000/12))) {
+    const moving = !held && (state.moving || keys.size > 0)
+    // Draw the last step as movement settles, before dropping to the idle cadence.
+    if (dirty || shopFrameDue(now,lastDraw,held,moving || wasMoving)) {
+      if (shopShadowDue(now,lastShadow,dirty || wasMoving && !moving)) {
+        renderer.shadowMap.needsUpdate = true
+        lastShadow = now
+      }
       renderer.render(scene,camera)
       lastDraw = now
       dirty = false
     }
+    wasMoving = moving
   }
   return {
     update, use, near, stop,

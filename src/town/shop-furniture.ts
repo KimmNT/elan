@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { box, counter, cylinder, flowers, group, oval, plant, taskLamp } from '../world/props.ts'
 import { createPerfumeRoom } from '../perfume/art.ts'
 import { createSpaRoom } from '../spa/art.ts'
@@ -15,6 +16,34 @@ const roomArt: Record<RentalBusiness, (scene: T.Group) => ShopArt> = {
   perfume: createPerfumeRoom,
 }
 
+function batchFixtureParts(group: T.Group, retired: Set<T.BufferGeometry>) {
+  const batches = new Map<T.Material,T.Mesh[]>()
+  for (const part of group.children) {
+    if (part instanceof T.Group) batchFixtureParts(part,retired)
+    if (!(part instanceof T.Mesh) || Array.isArray(part.material) || part.material.transparent) continue
+    const batch = batches.get(part.material) ?? []
+    batch.push(part)
+    batches.set(part.material,batch)
+  }
+  for (const [material,parts] of batches) {
+    if (parts.length < 2) continue
+    const geometries = parts.map(part => {
+      part.updateMatrix()
+      return part.geometry.clone().applyMatrix4(part.matrix)
+    })
+    const geometry = mergeGeometries(geometries)
+    geometries.forEach(source => source.dispose())
+    if (!geometry) continue
+    const mesh = new T.Mesh(geometry,material)
+    mesh.castShadow = mesh.receiveShadow = true
+    group.add(mesh)
+    for (const part of parts) {
+      retired.add(part.geometry)
+      part.removeFromParent()
+    }
+  }
+}
+
 export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   const perfume = service === 'perfume'
   const palette = {
@@ -27,6 +56,7 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
   const walnut = 0x6f4739, gold = 0xcda258, ivory = 0xffefd4
   const details = group(scene, 0, 0, 0)
   const release = roomArt[service](details)
+  const retiredFixtures = new Set<T.BufferGeometry>()
   details.traverse(object => {
     if (object instanceof T.Mesh) object.castShadow = object.receiveShadow = true
   })
@@ -51,6 +81,8 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     if (!release.setDesks || !wingFloor) return
     release.setDesks(centres)
     details.traverse(object => { if (object instanceof T.Mesh) object.castShadow = object.receiveShadow = true })
+    // Batch each cabinet/desk group once. The expansion still controls whole desk visibility.
+    batchFixtureParts(details,retiredFixtures)
     while (wings.length < centres.length-1) {
       const index = wings.length
       const x = 6.7+3*index
@@ -183,6 +215,8 @@ export function shopFurniture(scene: T.Scene, service: RentalBusiness) {
     },
     parcel,tillParcel,
     dispose() {
+      details.traverse(object => { if (object instanceof T.Mesh) retiredFixtures.delete(object.geometry) })
+      retiredFixtures.forEach(geometry => geometry.dispose())
       release()
       releaseRoom(); updateLight.dispose()
       for (const surface of wingSurfaces) surface.dispose()

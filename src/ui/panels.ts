@@ -3,6 +3,7 @@ import { handle } from '../content/handles.ts'
 import { drawSamples, shopPanel } from './shop.ts'
 import type { Bill, Design, Guest, SalonGame } from '../game/api.ts'
 import { reportBody } from './report.ts'
+import { allStoresClosed } from '../game/spa.ts'
 import { shopImage } from '../world/index.ts'
 import { pets, pots, type Pet, type Pot } from '../content/home.ts'
 import { symbol, iconLabel, nailPicture as swatch } from './pictures.ts'
@@ -162,8 +163,9 @@ export function panels(game:SalonGame, canReport:()=>boolean, walkOut:()=>void, 
     if (!canReport()) return
     const finances=()=>shopPanel(game,'Bills',report,practice)
     const actions:Action[]=[['Stay in salon',back],['Decorate',upgrades],['Bills',finances],['Walk outside',()=>{back();walkOut()},'primary']]
-    game.readReport()
-    panel(t('Day {n} · Salon closed',{n:s.day}),t('Closing report'),
+    const closed = allStoresClosed(s)
+    if (closed) game.readReport()
+    panel(t('Day {n} · Salon closed',{n:s.day}),t(closed ? 'Closing report' : 'Today so far'),
       reportBody(s),actions,'receipt')
   }
 

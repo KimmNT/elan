@@ -104,24 +104,21 @@ test('shop movement draws on every 60 Hz tick for both keyboard and floor paths'
     const layout = shopLayout('perfume',4)
     const game = { state:{ hunger:100,thirst:100,stamina:100 },walk() {},uniformFor() { return null } }
     const state = { orders:[], team:{ technicians:[] }, wrapQueue:[], till:[], receipts:[], dry:[], dirt:[] }
+    Object.assign(game.state,{ phase:'open',elapsed:0,duration:240,perfume:state })
     const actors = perfumeShopActors(new Scene(),game,() => layout)
     const direction = input === 'keyboard' ? { x:1,z:0 } : undefined
     if (!direction) assert.ok(actors.owner.go({ x:4.5,z:3.6 }))
-    let lastDraw = 0, draws = 0
+    let draws = 0
     for (let i = 1; i <= 30; i++) {
-      const now = i*1000/60
-      const frame = actors.update(1/60,state,direction)
-      if (shopFrameDue(now,lastDraw,false,frame.moving || !!direction)) {
-        draws++
-        lastDraw = now
-      }
+      actors.update(1/60,state,direction)
+      if (shopFrameDue(false,false)) draws++
     }
     actors.dispose()
     assert.equal(draws,30,input)
   }
-  assert.equal(shopFrameDue(1000/60,0,false,false),false,'idle frames are throttled')
-  assert.equal(shopFrameDue(100,0,false,false),true,'idle animation still advances')
-  assert.equal(shopFrameDue(100,0,true,true),false,'paused rooms do not animate')
+  assert.equal(shopFrameDue(false,false),true,'idle animation draws while active')
+  assert.equal(shopFrameDue(true,false),false,'paused unchanged rooms do not draw')
+  assert.equal(shopFrameDue(true,true),true,'a changed paused room draws')
 })
 
 test('walking frames refresh shadows at half rate and redraw them immediately on room changes', () => {
@@ -169,6 +166,7 @@ test('a moving four-desk Perfume floor keeps fixture draw submissions within bud
     }
     let walked = 0
     const game = { state:{ hunger:100,thirst:100,stamina:100 },walk(distance) { walked += distance },uniformFor() { return null } }
+    Object.assign(game.state,{ phase:'open',elapsed:0,duration:240,perfume:state })
     const actors = perfumeShopActors(scene,game,() => layout)
     let peak = 0, casters = 0, total = 0
     for (let frame = 0; frame < 120; frame++) {
@@ -255,6 +253,7 @@ test('Perfume prompts identify each guest and protect the heads of the wrapping 
     wrapQueue:[3,4], till:[5,6], queue:[], receipts:[], dry:['plant'], dirt:[0],
   }
   const game = { state:{ hunger:100,thirst:100,stamina:100 },walk() {},uniformFor() { return null } }
+  Object.assign(game.state,{ phase:'open',elapsed:0,duration:240,perfume:shop })
   const actors = perfumeShopActors(scene,game,()=>layout)
   const frame = actors.update(.016,shop)
   assert.equal(frame.targets.get('bench').guestId,1)
@@ -354,8 +353,8 @@ test('a waiting guest keeps their actor and walks to the next station after prom
     const layout = shopLayout(id)
     const first = { id: 1, name: 'Alice', stage: 'checkout', deadline: null }
     const second = { id: 2, name: 'Chloe' }
-    const shop = { guest: first, queue: [second], receipts: [], team: { technicians: [] } }
-    const game = { state: { [id]: shop, hunger: 100, thirst: 100, stamina: 100 }, walk() {} }
+    const shop = { guest: first, orders: [], dry: [], dirt: [], queue: [second], receipts: [], team: { technicians: [] } }
+    const game = { state: { [id]: shop, phase:'open', elapsed:0, duration:240, hunger: 100, thirst: 100, stamina: 100 }, walk() {} }
     const actors = shopActors(scene,game,id,layout)
     assert.ok(actors.update(1/60).ready)
     const mark = scene.children.find(node => node.material?.opacity === .21 && distance(node.position,layout.posts.queue[0]) < .01)
@@ -374,4 +373,25 @@ test('a waiting guest keeps their actor and walks to the next station after prom
     actors.dispose()
     assert.equal(scene.children.length,0)
   }
+})
+
+test('owner care waits for the visible action, pauses, and commits exactly once', async () => {
+  const { shopCareAction } = await import('../src/town/shop-frame.ts')
+  const action = shopCareAction()
+  let commits = 0
+  assert.equal(action.start(() => commits++),true)
+  assert.equal(action.start(() => commits++),false)
+  action.step(1,true)
+  assert.equal(action.time,0)
+  action.step(1,false)
+  assert.equal(commits,0)
+  action.step(.34,false)
+  assert.equal(commits,1)
+  action.step(1,false)
+  assert.equal(commits,1)
+  assert.equal(action.active,false)
+  assert.equal(action.start(() => commits++),true)
+  action.cancel()
+  action.step(2,false)
+  assert.equal(commits,1)
 })

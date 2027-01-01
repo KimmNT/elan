@@ -6,6 +6,7 @@ import { staffOutfit } from '../content/uniform.ts'
 import { Person } from '../world/people.ts'
 import { t } from '../i18n/index.ts'
 import type { Point } from './paths.ts'
+import { departStaff, staffOnDuty } from './shop-staff-hours.ts'
 import { shopActorRig, type ShopPerson } from './shop-actor-rig.ts'
 import { distance, point, type ShopCare, type ShopTarget, type Station, type shopLayout } from './shop-layout.ts'
 
@@ -21,7 +22,6 @@ export function perfumeShopActors(scene: T.Scene, game: Salon, room: () => Retur
   const visitors = new Map<number, { person: ShopPerson; arrival: 'entry' | 'browse' | 'ready'; linger: number }>()
   const employees = new Map<string,ShopPerson>()
   let entered = false
-  let animation = 0
   let cleanerPost: ShopCare | undefined
   let cleanerSpeed = 3.2
 
@@ -30,7 +30,7 @@ export function perfumeShopActors(scene: T.Scene, game: Salon, room: () => Retur
     if (!worker) {
       const model = new Person(scene,index,'staff',undefined,0x7d9183,key === 'cashier')
       model.dress(staffOutfit(game.uniformFor('perfume')) ?? { clothes:0xffead1, apron:room().details.apron })
-      worker = actor(model,idle)
+      worker = actor(model,entered ? room().posts.entry : idle)
       employees.set(key,worker)
     }
     return worker
@@ -45,7 +45,7 @@ export function perfumeShopActors(scene: T.Scene, game: Salon, room: () => Retur
     const wrapHead = state.orders.find(order => order.id === state.wrapQueue[0])
     const tillHead = state.orders.find(order => order.id === state.till[0])
     let moving = false
-    animation += dt
+    const onDuty=staffOnDuty(game.state,'perfume')
     rig.tick(dt)
     owner.model.mood(unhappy(game.state))
     const walked = owner.step(dt,2.9*walkFactor(game.state),false,false,direction)
@@ -106,7 +106,6 @@ export function perfumeShopActors(scene: T.Scene, game: Salon, room: () => Retur
       visit.person.step(dt,2.6)
       moving ||= !visit.person.arrived
     }
-    entered = true
     for (const [id,{ person }] of visitors) if (!active.has(id)) {
       const paid = state.receipts.some(receipt => receipt.guestId === id)
       const post = paid && person.pos.z < posts.register.z-.25 && person.pos.x > 2 ? posts.register : posts.exit
@@ -118,55 +117,62 @@ export function perfumeShopActors(scene: T.Scene, game: Salon, room: () => Retur
       } else moving = true
     }
 
-    for (let index=0;index<team.technicians.length;index++) {
-      const desk = layout.mixing[index]
-      if (!desk) break
-      const idle = point(desk.centre.x+1,-1.54)
-      const worker = employee(`technician${index}`,4+index,idle)
-      const job = state.orders.find(order => order.technician === index &&
-        (order.stage === 'mixing' || order === wrapHead))
-      const wrapping = job && job === wrapHead
-      const station = wrapping ? stations.wrap! : layout.mixing[job?.desk ?? index]?.spot ?? desk.spot
-      const post = job ? station.stand : idle
-      worker.go(post,face(post,station.at))
-      const guest = job && visitors.get(job.id)?.person
-      const service = wrapping ? layout.wrapLine[0] : layout.mixing[job?.desk ?? index]?.guest
-      worker.step(dt,3,!!guest && !!service && at(guest,service))
-      moving ||= !worker.arrived
-    }
-    if (team.greeter) {
-      const worker = employee('greeter',7,posts.greeter)
-      const arriving = waiting.find(order => visitors.get(order.id)?.arrival === 'entry') ?? waiting[0]
-      const front = arriving && visitors.get(arriving.id)
-      const post = front?.arrival === 'entry' ? posts.greet : front ? posts.guide : posts.greeter
-      worker.go(post,face(post,front?.person.pos ?? posts.welcome))
-      worker.step(dt,3.1,!!front && at(front.person,posts.threshold))
-      moving ||= !worker.arrived
-    }
-    if (team.cashier) {
-      const worker = employee('cashier',2,posts.cashierIdle)
-      const customer = tillHead && visitors.get(tillHead.id)
-      const helping = !!customer
-      const post = helping ? posts.cashier : posts.cashierIdle
-      worker.go(post,face(post,stations.till.at))
-      worker.step(dt,3,helping && at(customer.person,posts.register))
-      moving ||= !worker.arrived
-    }
-    if (team.cleaner) {
-      const worker = employee('cleaner',6,layout.cleanerIdle)
-      const chore = state.dry[0] ?? (state.dirt.length ? `dirt${state.dirt[0]}` as const : undefined)
-      const spot = chore && stations[chore]
-      const post = spot?.stand ?? layout.cleanerIdle
-      worker.go(post,face(post,spot?.at ?? posts.service))
-      if (cleanerPost !== chore) {
-        cleanerPost = chore
-        cleanerSpeed = Math.max(3.2,worker.remainingWalk/1.9)
+    if (!onDuty) {
+      moving=departStaff(employees,posts.exit,dt)||moving
+      cleanerPost=undefined
+    } else {
+      for (let index=0;index<team.technicians.length;index++) {
+        const desk = layout.mixing[index]
+        if (!desk) break
+        const idle = point(desk.centre.x+1,-1.54)
+        const worker = employee(`technician${index}`,4+index,idle)
+        const job = state.orders.find(order => order.technician === index &&
+          (order.stage === 'mixing' || order === wrapHead))
+        const wrapping = job && job === wrapHead
+        const station = wrapping ? stations.wrap! : layout.mixing[job?.desk ?? index]?.spot ?? desk.spot
+        const post = job ? station.stand : idle
+        worker.go(post,face(post,station.at))
+        const guest = job && visitors.get(job.id)?.person
+        const service = wrapping ? layout.wrapLine[0] : layout.mixing[job?.desk ?? index]?.guest
+        worker.step(dt,3,!!guest && !!service && at(guest,service))
+        moving ||= !worker.arrived
       }
-      const inPlace = !!spot && at(worker,post)
-      worker.step(dt,cleanerSpeed,inPlace && !!state.dry.length,false,undefined,
-        inPlace && !state.dry.length ? Math.sin(animation*6) : undefined)
-      moving ||= !worker.arrived
+      if (team.greeter) {
+        const worker = employee('greeter',7,posts.greeter)
+        const arriving = waiting.find(order => visitors.get(order.id)?.arrival === 'entry') ?? waiting[0]
+        const front = arriving && visitors.get(arriving.id)
+        const post = front?.arrival === 'entry' ? posts.greet : front ? posts.guide : posts.greeter
+        worker.go(post,face(post,front?.person.pos ?? posts.welcome))
+        worker.step(dt,3.1,!!front && at(front.person,posts.threshold))
+        moving ||= !worker.arrived
+      }
+      if (team.cashier) {
+        const worker = employee('cashier',2,posts.cashierIdle)
+        const customer = tillHead && visitors.get(tillHead.id)
+        const helping = !!customer
+        const post = helping ? posts.cashier : posts.cashierIdle
+        worker.go(post,face(post,stations.till.at))
+        worker.step(dt,3,helping && at(customer.person,posts.register))
+        moving ||= !worker.arrived
+      }
+      if (team.cleaner) {
+        const worker = employee('cleaner',6,layout.cleanerIdle)
+        const chore = state.dry[0] ?? (state.dirt.length ? `dirt${state.dirt[0]}` as const : undefined)
+        const spot = chore && stations[chore]
+        const post = spot?.stand ?? layout.cleanerIdle
+        worker.go(post,face(post,spot?.at ?? posts.service))
+        if (cleanerPost !== chore) {
+          cleanerPost = chore
+          cleanerSpeed = Math.max(3.2,worker.remainingWalk/1.9)
+        }
+        const inPlace = !!spot && at(worker,post)
+        worker.step(dt,cleanerSpeed)
+        if (inPlace && spot) worker.chore(state.dry.length?'water':'sweep',spot.at,dt)
+        else worker.clearChore()
+        moving ||= !worker.arrived || inPlace
+      }
     }
+    entered=true
     for (const pot of state.dry) if (stations[pot]) targets.set(pot,{ ready:true })
     for (const index of state.dirt) {
       const key = `dirt${index}` as const

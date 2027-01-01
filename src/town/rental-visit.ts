@@ -3,7 +3,7 @@ import { greetingStations, mixingStations, type Station } from './shop-layout.ts
 import type { Salon } from '../game/salon.ts'
 import { clockMinutes, clockText } from '../game/clock.ts'
 import { canManage } from '../game/team.ts'
-import { servicePrices, packSize, cabinetPrice, finishes, type SpaRole } from '../game/spa.ts'
+import { servicePrices, packSize, cabinetPrice, finishes, shopPhase, type SpaRole } from '../game/spa.ts'
 import { t } from '../i18n/index.ts'
 import { createTreatment } from '../spa/treatment-session.ts'
 import { startTreatment } from '../spa/treatment.ts'
@@ -25,7 +25,7 @@ function perfumeFeedback(bill: PerfumeBill) {
 
 /** A shop visit shares the town's clock, wallet and active-tab claim. */
 export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalLot, active: () => boolean, leave: () => void,
-  host: { mount(root: HTMLElement, bar: HTMLElement): void; settings(button: HTMLButtonElement): void; busy(): boolean }) {
+  host: { mount(root: HTMLElement, bar: HTMLElement): void; settings(button: HTMLButtonElement): void; busy(): boolean; report?(trigger: HTMLButtonElement): void }) {
   const perfume = service === 'perfume'
   const perfumeShop = () => {
     const shop = game.state.perfume
@@ -150,6 +150,7 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     })
     b.disabled = disabled
     actions.append(b)
+    return b
   }
   function show(nextMenu: typeof menu) {
     room.stop()
@@ -176,11 +177,16 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     if (station === 'door') return leave()
     if (station === 'computer') return show('computer')
     if (perfume && (station.startsWith('dirt') || isPot(station))) {
-      if (room.target(station)?.ready && act(() => game.carePerfume(station as CareTarget))) {
-        const value = perfumeShop()?.cleanliness ?? 100
-        const message = isPot(station) ? t('Plants watered') : t('Floor swept · {n}% clean',{n:value})
-        result.textContent = hud.task.textContent = message
-      }
+      if (room.target(station)?.ready) room.care(station, () => {
+        const shop = perfumeShop()
+        const pending = shop && (isPot(station) ? shop.dry.includes(station) : shop.dirt.includes(Number(station.slice(4))))
+        if (!pending) return
+        if (act(() => game.carePerfume(station as CareTarget))) {
+          const value = perfumeShop()?.cleanliness ?? 100
+          const message = isPot(station) ? t('Plants watered') : t('Floor swept · {n}% clean',{n:value})
+          result.textContent = hud.task.textContent = message
+        }
+      })
       return
     }
     const shop = game.state[service]!
@@ -221,10 +227,12 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     const guest = menu === 'consult' ? guestWithId(consultation) : perfume
       ? guestWithId(target?.guestId) ?? perfumeStore?.orders[0] : shop.guest
     const now = clockText(clockMinutes(s))
-    hud.update(t('Day {n}', { n: s.day }), now, t(s.phase === 'morning' ? 'Opens at 09:00' : s.phase === 'open' ? 'Open until 17:00' : s.phase === 'closing' ? 'Finishing visits' : 'After hours'), t('Level {level} · {reputation} reputation', { level, reputation }), coins(s.cash))
+    const phase = shopPhase(s,service)
+    const cleanup = phase === 'closing' && !!perfumeStore && !perfumeStore.orders.length && !perfumeStore.queue?.length
+    hud.update(t('Day {n}', { n: s.day }), now, t(phase === 'morning' ? 'Opens at 09:00' : phase === 'open' ? 'Open until 17:00' : phase === 'closing' ? (cleanup ? 'Finishing cleanup' : 'Finishing visits') : 'After hours'), t('Level {level} · {reputation} reputation', { level, reputation }), coins(s.cash))
     if (perfume && menu === 'computer') return
     const key = [guest?.id, guest?.stage, shop.nextArrival, stock, level, reputation, receipts.length,
-      team.manager, team.greeter, team.cashier, team.technicians.length, menu, s.phase, s.cash, shop.finish, shop.cabinet, !!guest?.formula,
+      team.manager, team.greeter, team.cashier, team.technicians.length, menu, phase, cleanup, s.cash, shop.finish, shop.cabinet, !!guest?.formula,
       room.ready, room.current, room.current && room.near(room.current), room.near('door'), room.near('computer')].join('/')
     if (last === key) return
     last = key
@@ -241,6 +249,9 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
       detail.textContent = storeMovementHint()
       button(t('Resume'), () => show('shop'))
       button(t('Computer'), () => { show('shop'); room.use('computer') })
+      if (host.report) {
+        const report = button(t('Bills & report'), () => { show('shop'); host.report?.(report) })
+      }
       button(t('Walk outside'), () => { show('shop'); room.use('door') })
     } else if (menu === 'computer') {
       title.textContent = t('Supplies & team')
@@ -292,7 +303,8 @@ export function visitBusiness(game: Salon, service: RentalBusiness, lot: RentalL
     } else {
       const waiting = guest?.stage === 'waiting'
       const request = guest && t('Order for {name}', {name: guest.name})
-      title.textContent = team.manager ? t('Manager mode') + (guest ? ' · ' + guest.name : '') :
+      title.textContent = cleanup ? t('Finishing cleanup') : phase === 'closed' && !guest ? t('No more appointments today') :
+        team.manager ? t('Manager mode') + (guest ? ' · ' + guest.name : '') :
         !guest ? (shop.nextArrival !== null ? t('Next guest at {time}', { time: clockText(shop.nextArrival) }) :
           t('No more appointments today')) :
         waiting ? (room.ready ? t('Meet {name}', {name:guest.name}) :

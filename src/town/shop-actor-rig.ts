@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Person } from '../world/people.ts'
 import type { Point } from './paths.ts'
+import { careTools } from '../world/care-tools.ts'
 import { distance, point, type shopLayout } from './shop-layout.ts'
 
 export function shopActorRig(scene: T.Scene, layout: () => ReturnType<typeof shopLayout>) {
@@ -33,6 +34,8 @@ export function shopActorRig(scene: T.Scene, layout: () => ReturnType<typeof sho
     let lastLayout = layout()
     let yaw = 0
     let bed = 0
+    let tools: ReturnType<typeof careTools> | undefined
+    let choreTime=0
     function go(to: Point, face = 0) {
       yaw = face
       const room = layout()
@@ -46,6 +49,20 @@ export function shopActorRig(scene: T.Scene, layout: () => ReturnType<typeof sho
       path = []
       target = { ...pos }
       yaw = root.rotation.y
+    }
+    function clearChore() {
+      tools?.hide()
+      choreTime=0
+    }
+    function chore(kind:'sweep'|'water',target:Point,dt:number) {
+      tools??=careTools(scene)
+      choreTime+=dt
+      const swing=Math.sin(choreTime*Math.PI*3)
+      yaw=Math.atan2(target.x-pos.x,target.z-pos.z)
+      const offset=Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y))
+      root.rotation.y+=offset*(1-Math.exp(-14*dt))
+      model.pose(0,false,false,swing)
+      tools.show(root,target,kind==='water',swing)
     }
     function step(dt: number, speed: number, serving = false, lying = false, direction?: Point, sweep?: number) {
       const before = { ...pos }
@@ -88,13 +105,13 @@ export function shopActorRig(scene: T.Scene, layout: () => ReturnType<typeof sho
       model.pose(dt, walking, false, sweep, serving && !path.length && !walking && !bed)
       return moved
     }
-    return { model, pos, go, stop, step, get arrived() { return path.length === 0 }, get settled() { return bed === 1 },
+    return { model, pos, go, stop, step, chore, clearChore, get arrived() { return path.length === 0 }, get settled() { return bed === 1 },
       get remainingWalk() {
         let previous = pos, length = 0
         for (const next of path) { length += distance(previous,next); previous = next }
         return length
       },
-      dispose() { mark.removeFromParent(); model.dispose() } }
+      dispose() { tools?.dispose(); mark.removeFromParent(); model.dispose() } }
   }
   return { actor, tick(dt: number) { elapsed += dt }, dispose() {
     for (const asset of [shadow,shade,ring,amber,arrowShape,arrowGold]) asset.dispose()

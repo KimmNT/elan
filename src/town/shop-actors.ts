@@ -7,6 +7,7 @@ import type { Salon } from '../game/salon.ts'
 import type { SpaRole, WaitingServiceGuest } from '../game/spa.ts'
 import type { RentalBusiness } from './layout.ts'
 import type { Point } from './paths.ts'
+import { departStaff, staffOnDuty } from './shop-staff-hours.ts'
 import { shopActorRig } from './shop-actor-rig.ts'
 import { distance, type shopLayout } from './shop-layout.ts'
 
@@ -68,7 +69,6 @@ export function shopActors(scene: T.Scene, game: Salon, id: RentalBusiness, layo
       person.go(seat,face(seat,posts.welcome))
       person.step(dt,2.6)
     }
-    entered = true
     for (const [old, viaRegister] of leaving) {
       old.go(viaRegister ? posts.register : exit)
       old.step(dt,2.65)
@@ -81,14 +81,16 @@ export function shopActors(scene: T.Scene, game: Salon, id: RentalBusiness, layo
     const paying = order?.stage === 'checkout'
     const packing = !!details.packing && working && (!!order.formula ||
       (manager && order.deadline !== null && order.deadline - clockMinutes(game.state) <= 10))
+    const onDuty=staffOnDuty(game.state,id)
+    const staffLeaving=!onDuty && departStaff(staff,exit,dt)
     function employee(role: SpaRole, hired: boolean, start: Point) {
-      if (!hired) return
+      if (!hired || !onDuty) return
       let worker = staff.get(role)
       if (!worker) {
         const index = { technician: 4, greeter: 7, cashier: 2 }[role]
         const person = new Person(scene,index,'staff',undefined,0x7d9183,role === 'cashier')
         person.dress(staffOutfit(game.uniformFor(id)) ?? { clothes: 0xffead1, apron: details.apron })
-        worker = actor(person,start)
+        worker = actor(person,entered?entry:start)
         staff.set(role,worker)
       }
       return worker
@@ -144,7 +146,8 @@ export function shopActors(scene: T.Scene, game: Salon, id: RentalBusiness, layo
     }
     const ready = at(guest,waiting ? posts.welcome : paying ? posts.register : workPost)
       && (!working || !details.bed || !!guest?.settled)
-    const moving = !owner.arrived || !!leaving.size || (!!guest && !ready)
+    entered=true
+    const moving = staffLeaving || !owner.arrived || !!leaving.size || (!!guest && !ready)
       || [...staff.values(), ...queued.values()].some(a => !a.arrived)
     return { packing, paying, ready, moving }
   }

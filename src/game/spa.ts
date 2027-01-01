@@ -4,7 +4,7 @@ import { canManage, hirePrices, initialTeam } from './team.ts'
 import { spaStore } from '../content/uniform.ts'
 import { balance } from '../content/salon.ts'
 import type { Formula } from '../content/perfume.ts'
-import { advancePerfume, closePerfumeForNight, nextPerfumeEvent } from './perfume.ts'
+import { advancePerfume, closePerfumeForNight, nextPerfumeEvent, perfumeCleaningPending } from './perfume.ts'
 import type { PerfumeBill, PerfumePour } from './perfume.ts'
 export type { Perfume, PerfumeBill } from './perfume.ts'
 import type { RentalLot } from '../town/layout.ts'
@@ -136,13 +136,28 @@ function promoteWaitingGuest(shop: AnyShop, minutes: number) {
   if (!shop.queue?.length) delete shop.queue
 }
 
-export function spaPhase(s: State): 'morning' | 'open' | 'closing' | 'closed' {
+export function shopPhase(s: State, id: ServiceShopId): State['phase'] {
+  if (!s[id]) return 'closed'
   const minutes = clockMinutes(s)
-  if (!s.spa && !s.perfume) return 'closed'
   if (minutes < opens) return 'morning'
   if (beforeClose(minutes)) return 'open'
-  return s.spa?.guest || s.perfume?.orders.length ||
-    (s.perfume?.team.cleaner && (s.perfume.dry.length || s.perfume.dirt.length)) ? 'closing' : 'closed'
+  if (id === 'spa') return s.spa!.guest || s.spa!.queue?.length ? 'closing' : 'closed'
+  const perfume = s.perfume!
+  const cleaning = perfumeCleaningPending(perfume, minutes)
+  return perfume.orders.length || perfume.queue?.length || cleaning ? 'closing' : 'closed'
+}
+
+/** Combined rental status for the shared closing report and bedtime. */
+export function spaPhase(s: State): State['phase'] {
+  const phases = [shopPhase(s, 'spa'), shopPhase(s, 'perfume')]
+  for (const phase of ['morning', 'open', 'closing'] as const) {
+    if (phases.includes(phase)) return phase
+  }
+  return 'closed'
+}
+
+export function allStoresClosed(s: State) {
+  return s.phase === 'closed' && spaPhase(s) === 'closed'
 }
 
 export function furnishShop(s: State, shop: AnyShop | null, item: ShopFinish | 'cabinet') {

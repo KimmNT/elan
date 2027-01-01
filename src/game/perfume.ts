@@ -415,6 +415,10 @@ function freeTech(shop: Perfume) {
     o.technician === i && (o.stage === 'mixing' || o.stage === 'wrapping')))
 }
 
+export function perfumeCleaningPending(shop: Perfume, at: number) {
+  return shop.team.cleaner && at < midnight && (shop.dry.length > 0 || shop.dirt.length > 0)
+}
+
 function schedulePerfume(s: State, shop: Perfume, at: number) {
   const tech = freeTech(shop)
   if (open(at)) for (const o of shop.orders) {
@@ -426,7 +430,7 @@ function schedulePerfume(s: State, shop: Perfume, at: number) {
   if (wrapper?.technician != null) wrapper.deadline ??= deadline(at, wrappingTime)
   const cashier = shop.team.cashier && find(shop, shop.till[0])
   if (cashier) cashier.deadline ??= deadline(at, cashierTime)
-  if (shop.team.cleaner && (shop.dry.length || shop.dirt.length) && at < midnight) shop.cleanAt ??= deadline(at, cleanerTime)
+  if (perfumeCleaningPending(shop, at)) shop.cleanAt ??= deadline(Math.max(at, opens), cleanerTime)
   else shop.cleanAt = null
 }
 
@@ -487,7 +491,9 @@ export function nextPerfumeEvent(s: State) {
   const shop = s.perfume
   if (!shop) return Infinity
   const now = clockMinutes(s)
-  return Math.min(shop.nextArrival ?? Infinity, shop.queue?.[0]?.deadline ?? Infinity, shop.cleanAt ?? Infinity,
+  // Older saves may have mess and a hired cleaner but no deadline. Wake the scheduler immediately.
+  const cleanup = shop.cleanAt ?? (perfumeCleaningPending(shop, now) ? Math.max(opens, now) : Infinity)
+  return Math.min(shop.nextArrival ?? Infinity, shop.queue?.[0]?.deadline ?? Infinity, cleanup,
     ...(open(now) ? thirsty(s, shop).map(pot => wiltAt(s.day, pot)) : []),
     ...shop.orders.map(o => o.deadline ?? Infinity))
 }
@@ -496,7 +502,7 @@ export function advancePerfume(s: State) {
   const shop = s.perfume
   if (!shop) return false
   const now = clockMinutes(s)
-  let changed = false
+  let changed = shop.cleanAt === null && perfumeCleaningPending(shop, now) && now >= opens
   if (open(now)) for (const pot of thirsty(s, shop)) {
     if (!due(wiltAt(s.day, pot), now)) continue
     if (!shop.dry.length && shop.dirt.length) shop.cleanAt = null

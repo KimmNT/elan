@@ -7,6 +7,7 @@ import { hours, isOpen, opensAt, type HoursPlace } from '../content/hours.ts'
 import { clockMinutes, clockText, warning } from '../game/clock.ts'
 import { shiftPreference } from '../game/shift-preference.ts'
 import { reportBody } from '../ui/report.ts'
+import { allStoresClosed } from '../game/spa.ts'
 import { cutoff, showRetry, sleeper, type BedtimeCheck } from '../ui/bedtime.ts'
 import { defaultLook } from '../content/wardrobe.ts'
 import type { Pet } from '../content/home.ts'
@@ -404,6 +405,15 @@ function bed() {
   use.hidden = true
   fade(t('Good night'), t('élan is closed for the night'))
 }
+function openReport(trigger: HTMLButtonElement) {
+  if (!game || !canOpenPanel() || stale() || !claim?.stillHere()) return
+  const s = game.state
+  const closed = allStoresClosed(s)
+  if (closed) game.readReport()
+  openPanel(trigger, t('Day {n}', { n: s.day }),
+    t(closed ? 'Closing report' : 'Today so far'), reportBody(s))
+}
+
 if (trip) {
   showStatus()
   // In Manager mode the staff keep working while the owner is out, at the same pace as inside.
@@ -438,13 +448,7 @@ if (trip) {
   reportButton.className = 'town-bills'
   reportButton.setAttribute('aria-haspopup', 'dialog')
   reportButton.append(createElement(Receipt), t('Bills & report'))
-  reportButton.onclick = () => {
-    if (!game || !canOpenPanel() || stale() || !claim?.stillHere()) return
-    const s = game.state
-    if (s.phase === 'closed') game.readReport()
-    openPanel(reportButton, t('Day {n}', { n: s.day }),
-      t(s.phase === 'closed' ? 'Closing report' : 'Today so far'), reportBody(s))
-  }
+  reportButton.onclick = () => openReport(reportButton)
   needsBar.querySelector('.needs')!.append(purse, reportButton)
   let purseShown: number | null = null
   let purseGame = game
@@ -959,6 +963,9 @@ function visitShop(lot: RentalLot) {
       busy: () => !!bag?.open || roomBusy(),
       settings: trigger => {
         if (!bag?.open && canOpenPanel() && active()) openPanel(trigger, 'élan', t('Settings'), settingsBody(settingsHost), true)
+      },
+      report: trigger => {
+        if (!bag?.open && active()) openReport(trigger)
       },
     })
   }

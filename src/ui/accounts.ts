@@ -1,5 +1,6 @@
 import type { SalonGame, State } from '../game/api.ts'
 import { bills, interestPercent, loanSize, supportPay } from '../game/studio.ts'
+import { allStoresClosed } from '../game/spa.ts'
 import { t } from '../i18n/index.ts'
 
 // Paying principal can reduce tonight's interest, so reserve the post-payment bill.
@@ -18,7 +19,7 @@ export function accounts(s: State) {
   const due = bills(s)
   const { debt, borrowed, repaid } = s.studio
   const limit = payable(s)
-  const closed = s.phase === 'closed'
+  const closed = allStoresClosed(s)
   const gel = s.receipts.filter(b => b.service === 'gel').length
   const row = (title:string, amount:number, note:string) =>
     '<div class="expense"><div><b>'+t(title)+'</b><small>'+note+'</small></div><strong>'+amount+'</strong></div>'

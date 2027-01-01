@@ -1,7 +1,7 @@
 import { walls, floors } from '../content/finishes.ts'
 import type { Pet } from '../content/home.ts'
 import type { State } from './api.ts'
-import { servicePrices, type Perfume, type Spa } from './spa.ts'
+import { allStoresClosed, servicePrices, type Perfume, type Spa } from './spa.ts'
 
 export const petPrice: Record<Pet, number> = { cat: 0, kitten: 40, dog: 65, rabbit: 50 }
 export const loanSize = 500
@@ -90,7 +90,7 @@ function serviceBills(shop: Spa | Perfume) {
 }
 
 export function borrow(s: State) {
-  if (s.phase !== 'closed' || !bills(s).shortfall) return false
+  if (!allStoresClosed(s) || !bills(s).shortfall) return false
   s.cash += loanSize
   s.studio.debt += loanSize
   s.studio.borrowed += loanSize
@@ -109,7 +109,7 @@ export function repay(s: State, amount: number) {
 }
 
 export function settleDay(s: State) {
-  if (s.phase !== 'closed') return false
+  if (!allStoresClosed(s)) return false
   const due = bills(s)
   if (due.shortfall) return false
   s.cash -= due.total

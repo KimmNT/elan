@@ -1095,7 +1095,7 @@ export class Salon implements SalonGame {
    */
   private endDay(loans: boolean) {
     const s = this.state
-    if (s.phase !== 'closed') return false
+    if (!spa.allStoresClosed(s)) return false
     const debt = s.studio.debt
     if (loans) while (bills(s).shortfall && borrow(s)) { /* one loan at a time until the bills are covered */ }
     const due = bills(s).total
@@ -1111,7 +1111,7 @@ export class Salon implements SalonGame {
   /** Whether the bed can end the day: only once élan has closed, and not straight after waking. */
   canSleep(): 'ok' | 'morning' | 'open' {
     const phase = this.state.phase
-    return phase === 'closed' && spa.spaPhase(this.state) === 'closed' ? 'ok' : phase === 'morning' ? 'morning' : 'open'
+    return spa.allStoresClosed(this.state) ? 'ok' : phase === 'morning' ? 'morning' : 'open'
   }
 
   /** Midnight has come and the owner has not gone to bed: the day must end now, staff and guests or not. */

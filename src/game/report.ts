@@ -1,6 +1,6 @@
 import type { DayReport, SpaDayReport, State } from './api.ts'
 import { bills, loanSize } from './studio.ts'
-import { spaPhase, type ServiceShop, type ServiceShopId, type SpaBill } from './spa.ts'
+import { allStoresClosed, type ServiceShop, type ServiceShopId, type SpaBill } from './spa.ts'
 
 function serviceReport<B extends SpaBill>(spa: ServiceShop<ServiceShopId, B> | null,
   due: ReturnType<typeof bills>['spa']): SpaDayReport<B> | null {
@@ -23,8 +23,9 @@ export function daySummary(s: State) {
   const spent = s.spent + (spa?.spent ?? 0) + (perfume?.spent ?? 0)
   const { borrowed, repaid } = s.studio
   const opening = s.cash - earned + spent + repaid - borrowed
-  const automaticLoan = s.phase === 'closed' && spaPhase(s) === 'closed' ? Math.ceil(due.shortfall / loanSize) * loanSize : 0
-  return { due, spa, perfume, earned, spent, opening, automaticLoan, afterBills: s.cash + automaticLoan - due.total }
+  const closed = allStoresClosed(s)
+  const automaticLoan = closed ? Math.ceil(due.shortfall / loanSize) * loanSize : 0
+  return { due, spa, perfume, earned, spent, opening, closed, automaticLoan, afterBills: s.cash + automaticLoan - due.total }
 }
 
 /** Today's closing report as it stands now. Unread, and not yet settled (no bills paid, no loan). */

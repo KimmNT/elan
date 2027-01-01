@@ -4,7 +4,7 @@ import { isPet, isPot, visiblePot, type Pet } from '../content/home.ts'
 import { createFollowers } from './follow.ts'
 import { walkingPet } from './pets.ts'
 import { careTargets, dirtTargets, type CareTarget } from './care.ts'
-import { box, cylinder, group } from './props.ts'
+import { careTools, CARE_ACTION_SECONDS } from './care-tools.ts'
 import { Person } from './people.ts'
 import { buildRoom, benchX, benchZ, deskX, deskZ, door, till, width, wingWidth, wingBenchX } from './room.ts'
 import type { SalonWorld, WorldState } from './index.ts'
@@ -55,8 +55,8 @@ export class World implements SalonWorld {
   // Metres the owner walked since the page last asked (takeWalked); the page charges them to Stamina.
   private walked = 0
   private destinationRing: T.Mesh<T.RingGeometry, T.MeshBasicMaterial>
-  private cleanerBroom: T.Group
-  private wateringCan: T.Group
+  private cleanerTools = careTools(this.scene)
+  private ownerTools = careTools(this.scene)
   private cleanerChore: CareTarget | null = null
   private cleanerPath: Point[] = []
   private cleanerSpeed = 3.2
@@ -72,7 +72,6 @@ export class World implements SalonWorld {
   private iw = 0
   private ih = 0
   private pointer?: { x: number; y: number }
-  private broom = group(this.scene, 0, 0, 0)
   private sweeping?: { point: Point; time: number; done: () => void }
   private elapsed = 0
   private petTime = -Infinity
@@ -92,21 +91,6 @@ export class World implements SalonWorld {
     this.light(0)
     frameIndoorView(this.camera, 1, { vertical: 9.38, horizontal: 11.95 })
     this.room = buildRoom(this.scene)
-    this.broom.visible = false
-    cylinder(this.broom,0,.65,0,.022,.022,1.3,0xb57a44)
-    box(this.broom,0,.135,0,.44,.078,.115,0x466354)
-    for (let i=-5;i<=5;i++) box(this.broom,.039*i,.062,0,.037,.12,.095,i%2?0xd59a50:0xe7b968,.008)
-    this.cleanerBroom=this.broom.clone(true)
-    this.scene.add(this.cleanerBroom)
-    this.wateringCan=group(this.scene,0,0,0)
-    cylinder(this.wateringCan,0,.07,0,.095,.095,.14,0x77968b)
-    cylinder(this.wateringCan,.12,.13,.01,.022,.037,.20,0x77968b).rotation.z=-1.0
-    cylinder(this.wateringCan,.20,.18,0,.038,.038,.028,0xcaac79).rotation.z=-1.0
-    const handle=new T.Mesh(new T.TorusGeometry(.079,.014,8,20,Math.PI*1.5),new T.MeshStandardMaterial({color:0x77968b}))
-    handle.rotation.y=Math.PI/2
-    handle.position.set(-.09,.11,0)
-    this.wateringCan.add(handle)
-    this.wateringCan.visible=false
     this.player = new Person(this.scene, 2, 'player')
     this.playerShadow = contact(this.player.root,0,0,.82,.59,.7)
     this.player.root.position.set(-3.06, 0, 1.42)
@@ -296,7 +280,7 @@ export class World implements SalonWorld {
       const chore=state.dry?.[0] ?? (state.dirt?.length ? dirtTargets[state.dirt[0]] : null)
       if (chore!==this.cleanerChore && !cleaner.leaving && !cleaner.away) {
         this.cleanerChore=chore ?? null
-        this.cleanerBroom.visible=this.wateringCan.visible=false
+        this.cleanerTools.hide()
         const target=chore ? careTargets[chore].stand : {x:-1.9,z:2.82}
         this.cleanerPath=this.route(root.position,target)
         this.cleanerSpeed=Math.max(3.2,this.pathLength(root.position,this.cleanerPath)/1.9)
@@ -304,7 +288,7 @@ export class World implements SalonWorld {
     } else {
       this.cleanerChore=null
       this.cleanerPath=[]
-      this.cleanerBroom.visible=this.wateringCan.visible=false
+      this.cleanerTools.hide()
     }
     for (const [key,employee] of this.employees) {
       if (active.has(key)) continue
@@ -608,7 +592,7 @@ export class World implements SalonWorld {
         if (key==='cleaner') {
           this.cleanerChore=null
           this.cleanerPath=[]
-          this.cleanerBroom.visible=this.wateringCan.visible=false
+          this.cleanerTools.hide()
         }
       }
       if (employee.path.length) {
@@ -651,8 +635,7 @@ export class World implements SalonWorld {
     }
     const chore=this.cleanerChore
     const moving=this.cleanerPath.length>0
-    this.cleanerBroom.visible=false
-    this.wateringCan.visible=false
+    this.cleanerTools.hide()
     if (moving) {
       this.walkActor(root,this.cleanerPath,this.cleanerSpeed*dt,dt)
       employee.model.pose(dt,true,false)
@@ -663,25 +646,9 @@ export class World implements SalonWorld {
       this.rotate(root,yaw,dt)
       const swing=Math.sin(this.elapsed*Math.PI*3)
       employee.model.pose(dt,false,false,swing)
-      if (isPot(chore)) {
-        this.wateringCan.position.copy(new T.Vector3(.23,.74,.24).applyQuaternion(root.quaternion).add(root.position))
-        this.wateringCan.quaternion.copy(root.quaternion)
-        this.wateringCan.rotateZ(-.45-.12*swing)
-        this.wateringCan.visible=true
-      } else {
-        this.positionBroom(this.cleanerBroom,root,point,yaw,swing*.34)
-        this.cleanerBroom.visible=true
-      }
+      this.cleanerTools.show(root,point,isPot(chore),swing)
       this.redraw=true
     } else if (employee.model.pose(dt,false,false)) this.redraw=true
-  }
-
-  private positionBroom(broom:T.Group,root:T.Group,point:Point,yaw:number,offset:number) {
-    const head=broom.position
-    head.set(point.x+offset*Math.cos(yaw),.025,point.z-offset*Math.sin(yaw))
-    const hand=new T.Vector3(.04,.84,.29).applyQuaternion(root.quaternion).add(root.position)
-    broom.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),hand.sub(head).normalize())
-    broom.rotateY(yaw)
   }
 
   private updateActors(dt: number) {
@@ -723,12 +690,11 @@ export class World implements SalonWorld {
       const yaw = Math.atan2(dx,dz)
       this.rotate(root,yaw,dt)
       this.player.pose(dt,false,false,offset/.34)
-      this.positionBroom(this.broom,root,sweep.point,yaw,offset)
-      this.broom.visible = true
+      this.ownerTools.show(root,sweep.point,false,offset/.34)
       this.settle = .35
-      if (sweep.time >= 1.34) {
+      if (sweep.time >= CARE_ACTION_SECONDS) {
         this.sweeping = undefined
-        this.broom.visible = false
+        this.ownerTools.hide()
         sweep.done()
       }
       return
@@ -1077,6 +1043,8 @@ export class World implements SalonWorld {
     this.canvas.removeEventListener('pointerup', this.pointerUp)
     this.canvas.removeEventListener('pointercancel', this.pointerLeave)
     this.canvas.style.cursor = ''
+    this.ownerTools.dispose()
+    this.cleanerTools.dispose()
     this.room.care.dispose()
     this.room.disposeFinishes()
     if(this.scene.background instanceof T.Texture)this.scene.background.dispose()

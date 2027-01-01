@@ -14,7 +14,8 @@ import type { Point } from './paths.ts'
 import { shopActors } from './shop-actors.ts'
 import { perfumeShopActors } from './shop-perfume-actors.ts'
 import { shopFurniture } from './shop-furniture.ts'
-import { shopFrameDue, shopShadowDue } from './shop-frame.ts'
+import { shopFrameDue, shopShadowDue, shopCareAction } from './shop-frame.ts'
+import { isPot } from '../content/home.ts'
 import { bindShopPinActivation } from './shop-pin.ts'
 import { shopLayout, shopTask, fitShopPrompt, distance, point, type PromptBox, type ShopTarget, type Spot, type Station } from './shop-layout.ts'
 
@@ -50,6 +51,8 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   const actors = perfumeActors ?? spaActors!
   if (perfumeActors) room.setDesks(layout.mixing.map(desk => desk.centre))
   const { owner } = actors
+  const careAction = shopCareAction()
+  let careStation: Station | undefined
   const keys = new Set<string>()
   const markers = new Map<Station, { button: HTMLButtonElement; label: HTMLSpanElement }>()
   let spots = Object.entries(layout.stations) as [Station,Spot][]
@@ -71,7 +74,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   let ready = false
   let dirty = true, disposed = false
   let wasMoving = false
-  let previous = performance.now(), lastDraw = 0, lastShadow = 0, lastStyle = '', lastCare = '', lastLight = -1
+  let previous = performance.now(), lastShadow = 0, lastStyle = '', lastCare = '', lastLight = -1
   let width = 0, height = 0
   let pointer: { x: number; y: number } | undefined
   let pressed: { id: number; x: number; y: number } | undefined
@@ -107,7 +110,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   }
 
   function walkTo(target: Point, origin: PathOrigin, face = 0) {
-    if (!allowed() || disposed || !layout.free(target)) return
+    if (!allowed() || disposed || careAction.active || !layout.free(target)) return
     stop()
     const endpoint = owner.go(target,face)
     if (!endpoint) return
@@ -125,7 +128,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   }
 
   function use(key: Station, allowApproach = true) {
-    if (!allowed() || disposed || !available(key)) return
+    if (!allowed() || disposed || careAction.active || !available(key)) return
     if (!near(key)) {
       if (allowApproach) approach(key,'tap')
       return
@@ -288,7 +291,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
   win.addEventListener('blur',() => { pointer = undefined; stop() },{ signal })
   win.addEventListener('keyup',event => { keys.delete(event.code) },{ signal })
   win.addEventListener('keydown',event => {
-    if (event.ctrlKey || event.metaKey || event.altKey || !allowed() ||
+    if (event.ctrlKey || event.metaKey || event.altKey || !allowed() || careAction.active ||
       event.target instanceof HTMLElement &&
       event.target.closest('button:not(.shop-pin), a[href], input, textarea, select, [contenteditable]')) return
     if (directions[event.code]) {
@@ -358,6 +361,14 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       if (current) targets.set(current,{ ready, guestId:guest?.id, label:current === 'guest' ? guest?.name : undefined })
       state = frame
     } else return
+    if (careAction.active && careStation) {
+      const spot = layout.stations[careStation]
+      if (spot) {
+        owner.chore(isPot(careStation) ? 'water' : 'sweep',spot.at,walkingTime)
+      }
+      careAction.step(dt,held)
+      if (!careAction.active) { owner.clearChore(); careStation = undefined }
+    }
     if (destination.visible && owner.arrived) cancelWalk()
 
     const style = [shop.finish,shop.cabinet,state.packing,state.paying].join('/')
@@ -385,7 +396,7 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       const { button,label } = markers.get(key)!
       const close = available(key) && near(key)
       const pointed = hovered === key
-      const visible = !held && available(key) && (targets.has(key) || close || pointed || button.matches(':focus,:hover'))
+      const visible = !held && !careAction.active && available(key) && (targets.has(key) || close || pointed || button.matches(':focus,:hover'))
       if (button.hidden === visible) button.hidden = !visible
       button.classList.toggle('next',key === current)
       button.classList.toggle('near',close)
@@ -412,25 +423,31 @@ export function shopFloor(host: HTMLElement, game: Salon, id: RentalBusiness, al
       if (button.style.top !== top) button.style.top = top
     }
     const moving = !held && (state.moving || keys.size > 0)
-    // Draw the last step as movement settles, before dropping to the idle cadence.
-    if (dirty || shopFrameDue(now,lastDraw,held,moving || wasMoving)) {
+    if (shopFrameDue(held,dirty)) {
       if (shopShadowDue(now,lastShadow,dirty || wasMoving && !moving)) {
         renderer.shadowMap.needsUpdate = true
         lastShadow = now
       }
       renderer.render(scene,camera)
-      lastDraw = now
       dirty = false
     }
     wasMoving = moving
   }
   return {
     update, use, near, stop,
+    care(key: Station, done: () => void) {
+      if (!layout.stations[key] || !available(key) || !near(key) || careAction.active) return false
+      stop()
+      careStation = key
+      return careAction.start(done)
+    },
     get current() { return current },
     get ready() { return ready },
     target(key: Station) { return targets.get(key) },
     dispose() {
       disposed = true
+      careAction.cancel()
+      owner.clearChore()
       observer.disconnect()
       controls.abort()
       actors.dispose()
